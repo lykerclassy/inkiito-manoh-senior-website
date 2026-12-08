@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized CMS administrator account verified for managing Inkiito Manoh Senior School content and subscriber records.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google email address of the administrator.",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Administrator display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "editor"],
+          "description": "CMS access tier."
+        },
+        "addedByUid": {
+          "type": "string",
+          "description": "UID of the administrator who authorized this record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was created."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "addedByUid", "createdAt"]
+    },
+    "NewsletterSubscriberRecord": {
+      "title": "NewsletterSubscriberRecord",
+      "description": "Archived parent or student newsletter subscription captured via the website footer and synced by an authenticated CMS admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique subscriber record identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Subscriber email address.",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Parent / Guardian",
+            "Prospective Student",
+            "Current Student",
+            "Alumni / Community"
+          ],
+          "description": "Subscriber group."
+        },
+        "subscribedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp from capture."
+        },
+        "syncedByUid": {
+          "type": "string",
+          "description": "UID of the administrator who synced the record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of Firestore persistence."
+        }
+      },
+      "required": ["id", "email", "role", "subscribedAt", "syncedByUid", "createdAt"]
+    },
+    "CmsAuditLog": {
+      "title": "CmsAuditLog",
+      "description": "Immutable administrative activity log recording CMS content updates and exports.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Audit entry identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "description": "Short action title.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "section": {
+          "type": "string",
+          "description": "CMS module affected.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "summary": {
+          "type": "string",
+          "description": "Brief summary of the CMS change.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "actorUid": {
+          "type": "string",
+          "description": "Authenticated admin UID performing the action.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Authenticated admin email.",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the event."
+        }
+      },
+      "required": ["id", "action", "section", "summary", "actorUid", "actorEmail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Authorized CMS administrator profiles keyed by Firebase Auth UID."
+    },
+    "/newsletter_subscribers/{subscriberId}": {
+      "schema": {
+        "$ref": "#/entities/NewsletterSubscriberRecord"
+      },
+      "description": "PII-protected subscriber leads archived by CMS administrators."
+    },
+    "/cms_audit_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/CmsAuditLog"
+      },
+      "description": "Immutable admin action audit trail."
+    }
+  }
+}

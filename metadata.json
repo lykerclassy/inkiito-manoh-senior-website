@@ -1,0 +1,6 @@
+{
+  "name": "Inkiito Manoh Senior School",
+  "description": "Official web portal for Inkiito Manoh Senior School in Kenya — showcasing CBE Senior School pathways, student achievements, upcoming events, and admissions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
