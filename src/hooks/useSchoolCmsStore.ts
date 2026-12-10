@@ -1,17 +1,65 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ACADEMIC_DEPARTMENTS,
+  ACADEMIC_PATHWAYS,
   ACHIEVEMENTS,
+  ADMISSIONS_FAQS,
+  BOARDING_HOUSES,
   CAMPUS_GALLERY_ITEMS,
+  CORE_VALUES,
+  DAILY_TIMETABLE,
+  DEFAULT_ACADEMICS_SETTINGS,
+  DEFAULT_CLOUDINARY_CONFIG,
+  DEPARTMENT_CONTACTS,
+  EXTERNAL_PORTALS,
+  FEE_SCHEDULE,
   HERO_SLIDES,
   INITIAL_ANNOUNCEMENTS,
   INITIAL_NEWS_POSTS,
+  LEADERSHIP_TEAM,
   PAGE_SEO,
+  SCHOOL_HISTORY,
+  SCHOOL_PROFILE,
+  STUDENT_SOCIETIES,
+  SUBJECT_TEACHERS,
+  TERM_DATES,
+  TESTIMONIALS,
   UPCOMING_EVENTS,
 } from '../data/schoolData';
+import { testFirestoreConnection } from '../lib/firebase';
+import {
+  createAdmissionsInquiryDoc,
+  createContactMessageDoc,
+  createEventRsvpDoc,
+  createNewsletterSubscriberDoc,
+  deleteInboxDocument,
+  fetchAdminInboxRecords,
+  fetchLivePublicSiteContent,
+  publishAllSiteSections,
+  saveSiteContentSection,
+  seedMissingSiteSections,
+  type CloudAdminActor,
+  type SiteSectionId,
+} from '../lib/cmsFirestore';
 import type {
+  AcademicDepartment,
+  AcademicPathway,
+  AcademicsPageSettings,
   AchievementItem,
+  AdmissionsFaqItem,
+  AdmissionsInquiry,
+  BoardingHouseItem,
   CampusGalleryItem,
+  CloudSyncStatus,
+  CloudinaryConfig,
+  ContactMessage,
+  CoreValueItem,
+  DepartmentContact,
+  EventRsvpRecord,
+  ExternalPortalLink,
+  FeeStructureRow,
   HeroSlide,
+  LeadershipMember,
   NewsletterSubscriber,
   NewsletterSubscriberRole,
   PageRoute,
@@ -19,94 +67,242 @@ import type {
   SchoolAnnouncement,
   SchoolCmsState,
   SchoolEvent,
+  SchoolHistory,
   SchoolNewsPost,
+  SchoolProfile,
+  StudentSocietyItem,
+  SubjectTeacher,
+  TermDateItem,
+  TestimonialItem,
+  TimetableSlot,
 } from '../types/school';
 
-const CMS_STORAGE_KEY = 'inkiito_manoh_cms_store_v1';
-const LEGACY_ANNOUNCEMENTS_KEY = 'inkiito_manoh_announcements_v1';
+const CMS_STORAGE_KEY = 'inkiito_manoh_cms_store_v2';
+const LEGACY_CMS_KEY = 'inkiito_manoh_cms_store_v1';
 
-function createDefaultCmsState(): SchoolCmsState {
+export function createDefaultCmsState(): SchoolCmsState {
   return {
+    schoolProfile: {
+      ...SCHOOL_PROFILE,
+      welcomeParagraphs: [...SCHOOL_PROFILE.welcomeParagraphs],
+      joiningChecklist: [...SCHOOL_PROFILE.joiningChecklist],
+      metrics: SCHOOL_PROFILE.metrics.map((m) => ({ ...m })),
+      socialLinks: { ...(SCHOOL_PROFILE.socialLinks ?? {}) },
+    },
+    history: {
+      ...SCHOOL_HISTORY,
+      paragraphs: [...SCHOOL_HISTORY.paragraphs],
+    },
+    coreValues: CORE_VALUES.map((v) => ({ ...v })),
+    leadershipTeam: LEADERSHIP_TEAM.map((m) => ({ ...m })),
+    academicPathways: ACADEMIC_PATHWAYS.map((p) => ({
+      ...p,
+      tracks: [...p.tracks],
+      coreSubjects: [...p.coreSubjects],
+      careerDirections: [...p.careerDirections],
+    })),
+    academicDepartments: ACADEMIC_DEPARTMENTS.map((d) => ({
+      ...d,
+      subjects: [...d.subjects],
+    })),
+    subjectTeachers: SUBJECT_TEACHERS.map((t) => ({
+      ...t,
+      subjects: [...t.subjects],
+    })),
+    academicsSettings: {
+      pathwaysHeader: { ...DEFAULT_ACADEMICS_SETTINGS.pathwaysHeader },
+      departmentsHeader: { ...DEFAULT_ACADEMICS_SETTINGS.departmentsHeader },
+      calendarHeader: { ...DEFAULT_ACADEMICS_SETTINGS.calendarHeader },
+      advisoryTitle: DEFAULT_ACADEMICS_SETTINGS.advisoryTitle,
+      advisoryDescription: DEFAULT_ACADEMICS_SETTINGS.advisoryDescription,
+    },
+    dailyTimetable: DAILY_TIMETABLE.map((t) => ({ ...t })),
+    feeSchedule: FEE_SCHEDULE.map((f) => ({ ...f })),
+    termDates: TERM_DATES.map((t) => ({ ...t })),
+    admissionsFaqs: ADMISSIONS_FAQS.map((q) => ({ ...q })),
+    boardingHouses: BOARDING_HOUSES.map((h) => ({ ...h })),
+    studentSocieties: STUDENT_SOCIETIES.map((s) => ({ ...s })),
+    departmentContacts: DEPARTMENT_CONTACTS.map((d) => ({ ...d })),
+    testimonials: TESTIMONIALS.map((t) => ({ ...t })),
     newsPosts: INITIAL_NEWS_POSTS,
     announcements: INITIAL_ANNOUNCEMENTS,
     events: UPCOMING_EVENTS,
     achievements: ACHIEVEMENTS,
     heroSlides: HERO_SLIDES,
     galleryItems: CAMPUS_GALLERY_ITEMS,
+    externalPortals: EXTERNAL_PORTALS.map((p) => ({ ...p })),
+    cloudinary: { ...DEFAULT_CLOUDINARY_CONFIG },
     newsletterSubscribers: [],
+    admissionsInquiries: [],
+    contactMessages: [],
+    eventRsvps: [],
     seoByRoute: { ...PAGE_SEO },
     lastUpdated: new Date().toISOString(),
   };
 }
 
+function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
+  const defaults = createDefaultCmsState();
+  return {
+    schoolProfile: parsed.schoolProfile
+      ? {
+          ...defaults.schoolProfile,
+          ...parsed.schoolProfile,
+          welcomeParagraphs: Array.isArray(parsed.schoolProfile.welcomeParagraphs)
+            ? parsed.schoolProfile.welcomeParagraphs
+            : defaults.schoolProfile.welcomeParagraphs,
+          joiningChecklist: Array.isArray(parsed.schoolProfile.joiningChecklist)
+            ? parsed.schoolProfile.joiningChecklist
+            : defaults.schoolProfile.joiningChecklist,
+          metrics: Array.isArray(parsed.schoolProfile.metrics)
+            ? parsed.schoolProfile.metrics
+            : defaults.schoolProfile.metrics,
+          socialLinks: parsed.schoolProfile.socialLinks
+            ? {
+                ...(defaults.schoolProfile.socialLinks ?? {}),
+                ...parsed.schoolProfile.socialLinks,
+              }
+            : defaults.schoolProfile.socialLinks,
+        }
+      : defaults.schoolProfile,
+    history: parsed.history
+      ? {
+          ...defaults.history,
+          ...parsed.history,
+          paragraphs: Array.isArray(parsed.history.paragraphs)
+            ? parsed.history.paragraphs
+            : defaults.history.paragraphs,
+        }
+      : defaults.history,
+    coreValues: Array.isArray(parsed.coreValues) ? parsed.coreValues : defaults.coreValues,
+    leadershipTeam: Array.isArray(parsed.leadershipTeam)
+      ? parsed.leadershipTeam
+      : defaults.leadershipTeam,
+    academicPathways: Array.isArray(parsed.academicPathways)
+      ? parsed.academicPathways
+      : defaults.academicPathways,
+    academicDepartments: Array.isArray(parsed.academicDepartments)
+      ? parsed.academicDepartments
+      : defaults.academicDepartments,
+    subjectTeachers: Array.isArray(parsed.subjectTeachers)
+      ? parsed.subjectTeachers
+      : defaults.subjectTeachers,
+    academicsSettings: parsed.academicsSettings
+      ? {
+          pathwaysHeader: {
+            ...defaults.academicsSettings.pathwaysHeader,
+            ...(parsed.academicsSettings.pathwaysHeader ?? {}),
+          },
+          departmentsHeader: {
+            ...defaults.academicsSettings.departmentsHeader,
+            ...(parsed.academicsSettings.departmentsHeader ?? {}),
+          },
+          calendarHeader: {
+            ...defaults.academicsSettings.calendarHeader,
+            ...(parsed.academicsSettings.calendarHeader ?? {}),
+          },
+          advisoryTitle:
+            typeof parsed.academicsSettings.advisoryTitle === 'string' &&
+            parsed.academicsSettings.advisoryTitle.trim()
+              ? parsed.academicsSettings.advisoryTitle
+              : defaults.academicsSettings.advisoryTitle,
+          advisoryDescription:
+            typeof parsed.academicsSettings.advisoryDescription === 'string' &&
+            parsed.academicsSettings.advisoryDescription.trim()
+              ? parsed.academicsSettings.advisoryDescription
+              : defaults.academicsSettings.advisoryDescription,
+        }
+      : defaults.academicsSettings,
+    dailyTimetable: Array.isArray(parsed.dailyTimetable)
+      ? parsed.dailyTimetable
+      : defaults.dailyTimetable,
+    feeSchedule: Array.isArray(parsed.feeSchedule) ? parsed.feeSchedule : defaults.feeSchedule,
+    termDates: Array.isArray(parsed.termDates) ? parsed.termDates : defaults.termDates,
+    admissionsFaqs: Array.isArray(parsed.admissionsFaqs)
+      ? parsed.admissionsFaqs
+      : defaults.admissionsFaqs,
+    boardingHouses: Array.isArray(parsed.boardingHouses)
+      ? parsed.boardingHouses
+      : defaults.boardingHouses,
+    studentSocieties: Array.isArray(parsed.studentSocieties)
+      ? parsed.studentSocieties
+      : defaults.studentSocieties,
+    departmentContacts: Array.isArray(parsed.departmentContacts)
+      ? parsed.departmentContacts
+      : defaults.departmentContacts,
+    testimonials: Array.isArray(parsed.testimonials)
+      ? parsed.testimonials
+      : defaults.testimonials,
+    // Respect empty arrays intentionally cleared in Admin CMS — no length > 0 false fallback
+    newsPosts: Array.isArray(parsed.newsPosts) ? parsed.newsPosts : defaults.newsPosts,
+    announcements: Array.isArray(parsed.announcements)
+      ? parsed.announcements
+      : defaults.announcements,
+    events: Array.isArray(parsed.events) ? parsed.events : defaults.events,
+    achievements: Array.isArray(parsed.achievements)
+      ? parsed.achievements
+      : defaults.achievements,
+    heroSlides: Array.isArray(parsed.heroSlides) ? parsed.heroSlides : defaults.heroSlides,
+    galleryItems: Array.isArray(parsed.galleryItems)
+      ? parsed.galleryItems
+      : defaults.galleryItems,
+    externalPortals: Array.isArray(parsed.externalPortals)
+      ? parsed.externalPortals
+      : defaults.externalPortals,
+    cloudinary: parsed.cloudinary
+      ? {
+          cloudName:
+            typeof parsed.cloudinary.cloudName === 'string' && parsed.cloudinary.cloudName.trim()
+              ? parsed.cloudinary.cloudName
+              : defaults.cloudinary.cloudName,
+          uploadPreset:
+            typeof parsed.cloudinary.uploadPreset === 'string' &&
+            parsed.cloudinary.uploadPreset.trim()
+              ? parsed.cloudinary.uploadPreset
+              : defaults.cloudinary.uploadPreset,
+          folder:
+            typeof parsed.cloudinary.folder === 'string' && parsed.cloudinary.folder.trim()
+              ? parsed.cloudinary.folder
+              : defaults.cloudinary.folder,
+        }
+      : defaults.cloudinary,
+    newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers)
+      ? parsed.newsletterSubscribers
+      : defaults.newsletterSubscribers,
+    admissionsInquiries: Array.isArray(parsed.admissionsInquiries)
+      ? parsed.admissionsInquiries
+      : defaults.admissionsInquiries,
+    contactMessages: Array.isArray(parsed.contactMessages)
+      ? parsed.contactMessages
+      : defaults.contactMessages,
+    eventRsvps: Array.isArray(parsed.eventRsvps) ? parsed.eventRsvps : defaults.eventRsvps,
+    seoByRoute: {
+      ...defaults.seoByRoute,
+      ...(parsed.seoByRoute ?? {}),
+    },
+    lastUpdated: parsed.lastUpdated ?? defaults.lastUpdated,
+  };
+}
+
 function loadInitialCmsState(): SchoolCmsState {
   const defaults = createDefaultCmsState();
-
   try {
     const raw = window.localStorage.getItem(CMS_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<SchoolCmsState>;
-      return {
-        newsPosts:
-          Array.isArray(parsed.newsPosts) && parsed.newsPosts.length > 0
-            ? parsed.newsPosts
-            : defaults.newsPosts,
-        announcements:
-          Array.isArray(parsed.announcements) && parsed.announcements.length > 0
-            ? parsed.announcements
-            : defaults.announcements,
-        events:
-          Array.isArray(parsed.events) && parsed.events.length > 0
-            ? parsed.events
-            : defaults.events,
-        achievements:
-          Array.isArray(parsed.achievements) && parsed.achievements.length > 0
-            ? parsed.achievements
-            : defaults.achievements,
-        heroSlides:
-          Array.isArray(parsed.heroSlides) && parsed.heroSlides.length > 0
-            ? parsed.heroSlides
-            : defaults.heroSlides,
-        galleryItems:
-          Array.isArray(parsed.galleryItems) && parsed.galleryItems.length > 0
-            ? parsed.galleryItems
-            : defaults.galleryItems,
-        newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers)
-          ? parsed.newsletterSubscribers
-          : defaults.newsletterSubscribers,
-        seoByRoute: {
-          ...defaults.seoByRoute,
-          ...(parsed.seoByRoute ?? {}),
-        },
-        lastUpdated: parsed.lastUpdated ?? defaults.lastUpdated,
-      };
+      return hydrateCmsState(JSON.parse(raw) as Partial<SchoolCmsState>);
     }
-
-    // Migrate legacy announcements storage key cleanly if present
-    const legacyRaw = window.localStorage.getItem(LEGACY_ANNOUNCEMENTS_KEY);
+    const legacyRaw = window.localStorage.getItem(LEGACY_CMS_KEY);
     if (legacyRaw) {
-      const legacyAnnouncements = JSON.parse(legacyRaw) as SchoolAnnouncement[];
-      if (Array.isArray(legacyAnnouncements) && legacyAnnouncements.length > 0) {
-        return {
-          ...defaults,
-          announcements: legacyAnnouncements,
-        };
-      }
+      return hydrateCmsState(JSON.parse(legacyRaw) as Partial<SchoolCmsState>);
     }
   } catch {
-    // Fallback cleanly to bundled static defaults
+    return defaults;
   }
-
   return defaults;
 }
 
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+function escapeCsv(val: string): string {
+  return `"${val.replace(/"/g, '""')}"`;
 }
 
 function triggerFileDownload(filename: string, mimeType: string, contents: string) {
@@ -124,7 +320,23 @@ function triggerFileDownload(filename: string, mimeType: string, contents: strin
 
 export function useSchoolCmsStore() {
   const [cms, setCms] = useState<SchoolCmsState>(() => loadInitialCmsState());
+  const cmsRef = useRef<SchoolCmsState>(cms);
+  cmsRef.current = cms;
 
+  const cloudActorRef = useRef<CloudAdminActor | null>(null);
+  const seededForUidRef = useRef<string | null>(null);
+  const lastSyncSectionRef = useRef<SiteSectionId | 'all'>('all');
+  const lastLocalMutationAtRef = useRef<number>(0);
+  const lastCloudFetchAtRef = useRef<number>(0);
+  const isFetchingLiveContentRef = useRef<boolean>(false);
+  const isSyncingCloudRef = useRef<boolean>(false);
+
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('idle');
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const [lastCloudSyncAt, setLastCloudSyncAt] = useState<string | null>(null);
+  const [isRefreshingInbox, setIsRefreshingInbox] = useState(false);
+
+  // Persist locally as offline/fast-boot cache
   useEffect(() => {
     try {
       window.localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(cms));
@@ -133,11 +345,420 @@ export function useSchoolCmsStore() {
     }
   }, [cms]);
 
+  const refreshLiveContentFromCloud = useCallback(async (force = false) => {
+    if (isFetchingLiveContentRef.current || isSyncingCloudRef.current) return;
+    const now = Date.now();
+    if (!force && now - lastLocalMutationAtRef.current < 10_000) return;
+    if (!force && now - lastCloudFetchAtRef.current < 15_000) return;
+
+    isFetchingLiveContentRef.current = true;
+    try {
+      const { patch, syncedCount, error } = await fetchLivePublicSiteContent();
+      lastCloudFetchAtRef.current = Date.now();
+
+      if (error) return;
+      if (syncedCount > 0 && (force || Date.now() - lastLocalMutationAtRef.current >= 10_000)) {
+        setCms((prev) => {
+          const merged = hydrateCmsState({
+            ...prev,
+            ...patch,
+            admissionsInquiries: prev.admissionsInquiries,
+            contactMessages: prev.contactMessages,
+            eventRsvps: prev.eventRsvps,
+            newsletterSubscribers: prev.newsletterSubscribers,
+          });
+          cmsRef.current = merged;
+          return merged;
+        });
+        setCloudSyncStatus('synced');
+        setLastCloudSyncAt(new Date().toISOString());
+      }
+    } finally {
+      isFetchingLiveContentRef.current = false;
+    }
+  }, []);
+
+  // Background Firestore boot check + public site content hydration (zero blocking splash)
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const online = await testFirestoreConnection();
+      if (!online || !active) return;
+
+      isFetchingLiveContentRef.current = true;
+      try {
+        const { patch, syncedCount, error } = await fetchLivePublicSiteContent();
+        lastCloudFetchAtRef.current = Date.now();
+        if (!active) return;
+
+        if (error) {
+          setCloudSyncError(error);
+          setCloudSyncStatus('error');
+          return;
+        }
+
+        if (syncedCount > 0) {
+          setCms((prev) => {
+            const merged = hydrateCmsState({
+              ...prev,
+              ...patch,
+              // Preserve local inbox caches cleanly until admin inbox refresh merges cloud records
+              admissionsInquiries: prev.admissionsInquiries,
+              contactMessages: prev.contactMessages,
+              eventRsvps: prev.eventRsvps,
+              newsletterSubscribers: prev.newsletterSubscribers,
+            });
+            cmsRef.current = merged;
+            return merged;
+          });
+          setCloudSyncStatus('synced');
+          setLastCloudSyncAt(new Date().toISOString());
+        }
+      } finally {
+        isFetchingLiveContentRef.current = false;
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Cross-tab instant localStorage sync + throttled background cloud refresh on focus/visibility
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== CMS_STORAGE_KEY || !event.newValue) return;
+      try {
+        const parsed = JSON.parse(event.newValue) as Partial<SchoolCmsState>;
+        if (!parsed || typeof parsed !== 'object') return;
+        const hydrated = hydrateCmsState(parsed);
+        cmsRef.current = hydrated;
+        setCms(hydrated);
+      } catch {
+        // Ignore malformed cross-tab storage payloads
+      }
+    };
+
+    const handleFocus = () => {
+      void refreshLiveContentFromCloud(false);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshLiveContentFromCloud(false);
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [refreshLiveContentFromCloud]);
+
   const stamp = () => new Date().toISOString();
 
-  // News CRUD
+  const pushSectionInBackground = useCallback(
+    async (section: SiteSectionId | 'all', snapshot: SchoolCmsState) => {
+      const actor = cloudActorRef.current;
+      if (!actor) return;
+
+      lastSyncSectionRef.current = section;
+      isSyncingCloudRef.current = true;
+      setCloudSyncStatus('syncing');
+      setCloudSyncError(null);
+
+      try {
+        if (section === 'all') {
+          await publishAllSiteSections(snapshot, actor);
+        } else {
+          await saveSiteContentSection(section, snapshot, actor);
+        }
+        lastCloudFetchAtRef.current = Date.now();
+        setCloudSyncStatus('synced');
+        setLastCloudSyncAt(new Date().toISOString());
+      } catch (err) {
+        const raw = err instanceof Error ? err.message : 'Unable to save live changes to cloud.';
+        let readable = raw;
+        try {
+          const parsed = JSON.parse(raw) as { error?: string };
+          if (parsed?.error) readable = parsed.error;
+        } catch {
+          // Keep plain error message
+        }
+        setCloudSyncStatus('error');
+        setCloudSyncError(readable);
+      } finally {
+        isSyncingCloudRef.current = false;
+      }
+    },
+    []
+  );
+
+  const mutateSection = useCallback(
+    (section: SiteSectionId | 'all', updater: (prev: SchoolCmsState) => SchoolCmsState) => {
+      lastLocalMutationAtRef.current = Date.now();
+      const next = updater(cmsRef.current);
+      cmsRef.current = next;
+      setCms(next);
+      void pushSectionInBackground(section, next);
+    },
+    [pushSectionInBackground]
+  );
+
+  const refreshInboxFromCloud = useCallback(async (): Promise<void> => {
+    if (!cloudActorRef.current) return;
+    setIsRefreshingInbox(true);
+    try {
+      const cloudInbox = await fetchAdminInboxRecords();
+      setCms((prev) => {
+        const next: SchoolCmsState = {
+          ...prev,
+          admissionsInquiries: cloudInbox.admissionsInquiries,
+          contactMessages: cloudInbox.contactMessages,
+          eventRsvps: cloudInbox.eventRsvps,
+          newsletterSubscribers: cloudInbox.newsletterSubscribers,
+        };
+        cmsRef.current = next;
+        return next;
+      });
+    } finally {
+      setIsRefreshingInbox(false);
+    }
+  }, []);
+
+  const setCloudAdminActor = useCallback(
+    (actor: CloudAdminActor | null) => {
+      cloudActorRef.current = actor;
+      if (!actor) {
+        seededForUidRef.current = null;
+        return;
+      }
+      if (seededForUidRef.current === actor.uid) return;
+      seededForUidRef.current = actor.uid;
+
+      void (async () => {
+        isSyncingCloudRef.current = true;
+        setCloudSyncStatus('syncing');
+        setCloudSyncError(null);
+        try {
+          await seedMissingSiteSections(cmsRef.current, actor);
+          const { patch, syncedCount } = await fetchLivePublicSiteContent();
+          lastCloudFetchAtRef.current = Date.now();
+          if (syncedCount > 0) {
+            setCms((prev) => {
+              const merged = hydrateCmsState({
+                ...prev,
+                ...patch,
+                admissionsInquiries: prev.admissionsInquiries,
+                contactMessages: prev.contactMessages,
+                eventRsvps: prev.eventRsvps,
+                newsletterSubscribers: prev.newsletterSubscribers,
+              });
+              cmsRef.current = merged;
+              return merged;
+            });
+          }
+          await refreshInboxFromCloud();
+          setCloudSyncStatus('synced');
+          setLastCloudSyncAt(new Date().toISOString());
+        } catch (err) {
+          setCloudSyncStatus('error');
+          setCloudSyncError(
+            err instanceof Error ? err.message : 'Unable to synchronize live admin workspace.'
+          );
+        } finally {
+          isSyncingCloudRef.current = false;
+        }
+      })();
+    },
+    [refreshInboxFromCloud]
+  );
+
+  const publishAllToCloud = useCallback(async (): Promise<void> => {
+    const actor = cloudActorRef.current;
+    if (!actor) {
+      throw new Error('Sign in as an authorized administrator to publish live to Firestore.');
+    }
+    isSyncingCloudRef.current = true;
+    lastLocalMutationAtRef.current = Date.now();
+    setCloudSyncStatus('syncing');
+    setCloudSyncError(null);
+    try {
+      await publishAllSiteSections(cmsRef.current, actor);
+      lastCloudFetchAtRef.current = Date.now();
+      setCloudSyncStatus('synced');
+      setLastCloudSyncAt(new Date().toISOString());
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to publish CMS state.';
+      setCloudSyncStatus('error');
+      setCloudSyncError(msg);
+      throw err;
+    } finally {
+      isSyncingCloudRef.current = false;
+    }
+  }, []);
+
+  const retryCloudSync = useCallback(async () => {
+    await pushSectionInBackground(lastSyncSectionRef.current, cmsRef.current);
+  }, [pushSectionInBackground]);
+
+  // ==================== IDENTITY SECTION ====================
+  const updateSchoolProfile = (nextProfile: SchoolProfile) => {
+    mutateSection('identity', (prev) => ({
+      ...prev,
+      schoolProfile: nextProfile,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateHistory = (nextHistory: SchoolHistory) => {
+    mutateSection('identity', (prev) => ({
+      ...prev,
+      history: nextHistory,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateCoreValues = (nextValues: CoreValueItem[]) => {
+    mutateSection('identity', (prev) => ({
+      ...prev,
+      coreValues: nextValues,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateLeadershipTeam = (nextTeam: LeadershipMember[]) => {
+    mutateSection('identity', (prev) => ({
+      ...prev,
+      leadershipTeam: nextTeam,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateTestimonials = (nextTestimonials: TestimonialItem[]) => {
+    mutateSection('identity', (prev) => ({
+      ...prev,
+      testimonials: nextTestimonials,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateExternalPortals = (nextPortals: ExternalPortalLink[]) => {
+    mutateSection('identity', (prev) => ({
+      ...prev,
+      externalPortals: nextPortals,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  // ==================== ACADEMICS SECTION ====================
+  const updateAcademicPathways = (nextPathways: AcademicPathway[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      academicPathways: nextPathways,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateAcademicDepartments = (nextDepartments: AcademicDepartment[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      academicDepartments: nextDepartments,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateSubjectTeachers = (nextTeachers: SubjectTeacher[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      subjectTeachers: nextTeachers,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateAcademicFacultyCatalog = (
+    nextDepartments: AcademicDepartment[],
+    nextTeachers: SubjectTeacher[]
+  ) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      academicDepartments: nextDepartments,
+      subjectTeachers: nextTeachers,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateAcademicsSettings = (nextSettings: AcademicsPageSettings) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      academicsSettings: nextSettings,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateDailyTimetable = (nextTimetable: TimetableSlot[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      dailyTimetable: nextTimetable,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateFeeSchedule = (nextFees: FeeStructureRow[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      feeSchedule: nextFees,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateTermDates = (nextTermDates: TermDateItem[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      termDates: nextTermDates,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateAdmissionsFaqs = (nextFaqs: AdmissionsFaqItem[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      admissionsFaqs: nextFaqs,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateBoardingHouses = (nextHouses: BoardingHouseItem[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      boardingHouses: nextHouses,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateStudentSocieties = (nextSocieties: StudentSocietyItem[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      studentSocieties: nextSocieties,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateDepartmentContacts = (nextContacts: DepartmentContact[]) => {
+    mutateSection('academics', (prev) => ({
+      ...prev,
+      departmentContacts: nextContacts,
+      lastUpdated: stamp(),
+    }));
+  };
+
+  // ==================== BULLETINS SECTION (NEWS, NOTICES, EVENTS, ACHIEVEMENTS) ====================
   const addNewsPost = (post: SchoolNewsPost) => {
-    setCms((prev) => ({
+    mutateSection('bulletins', (prev) => ({
       ...prev,
       newsPosts: [post, ...prev.newsPosts],
       lastUpdated: stamp(),
@@ -145,7 +766,7 @@ export function useSchoolCmsStore() {
   };
 
   const updateNewsPost = (updated: SchoolNewsPost) => {
-    setCms((prev) => ({
+    mutateSection('bulletins', (prev) => ({
       ...prev,
       newsPosts: prev.newsPosts.map((item) => (item.id === updated.id ? updated : item)),
       lastUpdated: stamp(),
@@ -153,16 +774,15 @@ export function useSchoolCmsStore() {
   };
 
   const deleteNewsPost = (id: string) => {
-    setCms((prev) => ({
+    mutateSection('bulletins', (prev) => ({
       ...prev,
       newsPosts: prev.newsPosts.filter((item) => item.id !== id),
       lastUpdated: stamp(),
     }));
   };
 
-  // Announcements & Adverts CRUD
   const addAnnouncement = (newItem: SchoolAnnouncement) => {
-    setCms((prev) => {
+    mutateSection('bulletins', (prev) => {
       const normalized = newItem.pinned
         ? prev.announcements.map((item) => ({ ...item, pinned: false }))
         : prev.announcements;
@@ -175,7 +795,7 @@ export function useSchoolCmsStore() {
   };
 
   const updateAnnouncement = (updated: SchoolAnnouncement) => {
-    setCms((prev) => {
+    mutateSection('bulletins', (prev) => {
       const normalized = updated.pinned
         ? prev.announcements.map((item) =>
             item.id === updated.id ? updated : { ...item, pinned: false }
@@ -190,7 +810,7 @@ export function useSchoolCmsStore() {
   };
 
   const togglePinAnnouncement = (id: string) => {
-    setCms((prev) => {
+    mutateSection('bulletins', (prev) => {
       const target = prev.announcements.find((item) => item.id === id);
       const willPin = !(target?.pinned ?? false);
       return {
@@ -205,50 +825,64 @@ export function useSchoolCmsStore() {
   };
 
   const deleteAnnouncement = (id: string) => {
-    setCms((prev) => ({
+    mutateSection('bulletins', (prev) => ({
       ...prev,
       announcements: prev.announcements.filter((item) => item.id !== id),
       lastUpdated: stamp(),
     }));
   };
 
-  // Events CRUD
   const addEvent = (evt: SchoolEvent) => {
-    setCms((prev) => ({
+    mutateSection('bulletins', (prev) => ({
       ...prev,
       events: [evt, ...prev.events],
       lastUpdated: stamp(),
     }));
   };
 
+  const updateEvent = (updated: SchoolEvent) => {
+    mutateSection('bulletins', (prev) => ({
+      ...prev,
+      events: prev.events.map((item) => (item.id === updated.id ? updated : item)),
+      lastUpdated: stamp(),
+    }));
+  };
+
   const deleteEvent = (id: string) => {
-    setCms((prev) => ({
+    mutateSection('bulletins', (prev) => ({
       ...prev,
       events: prev.events.filter((item) => item.id !== id),
       lastUpdated: stamp(),
     }));
   };
 
-  // Achievements CRUD
   const addAchievement = (ach: AchievementItem) => {
-    setCms((prev) => ({
+    mutateSection('bulletins', (prev) => ({
       ...prev,
       achievements: [ach, ...prev.achievements],
       lastUpdated: stamp(),
     }));
   };
 
+  const updateAchievement = (updated: AchievementItem) => {
+    mutateSection('bulletins', (prev) => ({
+      ...prev,
+      achievements: prev.achievements.map((item) => (item.id === updated.id ? updated : item)),
+      lastUpdated: stamp(),
+    }));
+  };
+
   const deleteAchievement = (id: string) => {
-    setCms((prev) => ({
+    mutateSection('bulletins', (prev) => ({
       ...prev,
       achievements: prev.achievements.filter((item) => item.id !== id),
       lastUpdated: stamp(),
     }));
   };
 
-  // Hero Slider CRUD
+  // ==================== MEDIA SECTION (HERO & GALLERY) ====================
   const addHeroSlide = (slide: HeroSlide) => {
-    setCms((prev) => ({
+    mutateSection('media', (prev) => ({
       ...prev,
       heroSlides: [...prev.heroSlides, slide],
       lastUpdated: stamp(),
@@ -256,7 +890,7 @@ export function useSchoolCmsStore() {
   };
 
   const updateHeroSlide = (updated: HeroSlide) => {
-    setCms((prev) => ({
+    mutateSection('media', (prev) => ({
       ...prev,
       heroSlides: prev.heroSlides.map((s) => (s.id === updated.id ? updated : s)),
       lastUpdated: stamp(),
@@ -264,105 +898,40 @@ export function useSchoolCmsStore() {
   };
 
   const deleteHeroSlide = (id: string) => {
-    setCms((prev) => {
-      if (prev.heroSlides.length <= 1) return prev;
-      return {
-        ...prev,
-        heroSlides: prev.heroSlides.filter((s) => s.id !== id),
-        lastUpdated: stamp(),
-      };
-    });
+    mutateSection('media', (prev) => ({
+      ...prev,
+      heroSlides: prev.heroSlides.filter((s) => s.id !== id),
+      lastUpdated: stamp(),
+    }));
   };
 
-  // Gallery CRUD
   const addGalleryItem = (item: CampusGalleryItem) => {
-    setCms((prev) => ({
+    mutateSection('media', (prev) => ({
       ...prev,
       galleryItems: [item, ...prev.galleryItems],
       lastUpdated: stamp(),
     }));
   };
 
+  const updateGalleryItem = (updated: CampusGalleryItem) => {
+    mutateSection('media', (prev) => ({
+      ...prev,
+      galleryItems: prev.galleryItems.map((item) => (item.id === updated.id ? updated : item)),
+      lastUpdated: stamp(),
+    }));
+  };
+
   const deleteGalleryItem = (id: string) => {
-    setCms((prev) => ({
+    mutateSection('media', (prev) => ({
       ...prev,
       galleryItems: prev.galleryItems.filter((item) => item.id !== id),
       lastUpdated: stamp(),
     }));
   };
 
-  // Newsletter Subscribers CRUD & CSV Export
-  const addNewsletterSubscriber = (
-    rawEmail: string,
-    role: NewsletterSubscriberRole = 'Parent / Guardian'
-  ): {
-    ok: boolean;
-    alreadySubscribed?: boolean;
-    subscriber?: NewsletterSubscriber;
-    error?: string;
-  } => {
-    const normalizedEmail = rawEmail.trim().toLowerCase();
-    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      return { ok: false, error: 'Please enter a valid email address.' };
-    }
-
-    const existing = cms.newsletterSubscribers.find(
-      (item) => item.email.toLowerCase() === normalizedEmail
-    );
-    if (existing) {
-      return { ok: true, alreadySubscribed: true, subscriber: existing };
-    }
-
-    const newSubscriber: NewsletterSubscriber = {
-      id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      email: normalizedEmail,
-      role,
-      subscribedAt: stamp(),
-    };
-
-    setCms((prev) => {
-      if (
-        prev.newsletterSubscribers.some(
-          (item) => item.email.toLowerCase() === normalizedEmail
-        )
-      ) {
-        return prev;
-      }
-      return {
-        ...prev,
-        newsletterSubscribers: [newSubscriber, ...prev.newsletterSubscribers],
-        lastUpdated: stamp(),
-      };
-    });
-
-    return { ok: true, subscriber: newSubscriber };
-  };
-
-  const deleteNewsletterSubscriber = (id: string) => {
-    setCms((prev) => ({
-      ...prev,
-      newsletterSubscribers: prev.newsletterSubscribers.filter((item) => item.id !== id),
-      lastUpdated: stamp(),
-    }));
-  };
-
-  const exportSubscribersCsv = () => {
-    const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`;
-    const header = 'Email,Subscriber Role,Subscribed At';
-    const rows = cms.newsletterSubscribers.map((sub) =>
-      [escapeCsv(sub.email), escapeCsv(sub.role), escapeCsv(sub.subscribedAt)].join(',')
-    );
-    const csv = [header, ...rows].join('\n');
-    triggerFileDownload(
-      'inkiito-manoh-newsletter-subscribers.csv',
-      'text/csv;charset=utf-8',
-      csv
-    );
-  };
-
-  // SEO Metadata Update
+  // ==================== SETTINGS SECTION (SEO & CLOUDINARY) ====================
   const updatePageSeo = (route: PageRoute, config: PageSEOConfig) => {
-    setCms((prev) => ({
+    mutateSection('settings', (prev) => ({
       ...prev,
       seoByRoute: {
         ...prev.seoByRoute,
@@ -372,40 +941,250 @@ export function useSchoolCmsStore() {
     }));
   };
 
-  // Static Deployment Export & Import Helpers
-  const exportStaticBundleJson = () => {
-    const payload = JSON.stringify(cms, null, 2);
-    triggerFileDownload('inkiito-manoh-static-cms-bundle.json', 'application/json', payload);
+  const updateCloudinaryConfig = (nextConfig: CloudinaryConfig) => {
+    mutateSection('settings', (prev) => ({
+      ...prev,
+      cloudinary: {
+        cloudName: nextConfig.cloudName.trim(),
+        uploadPreset: nextConfig.uploadPreset.trim(),
+        folder: nextConfig.folder.trim() || 'inkiito-manoh',
+      },
+      lastUpdated: stamp(),
+    }));
   };
 
-  const exportSitemapXml = () => {
-    const origin =
-      typeof window !== 'undefined' ? window.location.origin : 'https://inkiitomanoh.sc.ke';
-    const today = new Date().toISOString().split('T')[0];
+  // ==================== PUBLIC FORM SUBMISSIONS (LIVE FIRESTORE) ====================
+  const addAdmissionsInquiry = async (
+    payload: Omit<AdmissionsInquiry, 'id' | 'reference' | 'submittedAt'>
+  ): Promise<AdmissionsInquiry> => {
+    const record = await createAdmissionsInquiryDoc(payload);
+    setCms((prev) => {
+      const next = {
+        ...prev,
+        admissionsInquiries: [record, ...prev.admissionsInquiries],
+        lastUpdated: stamp(),
+      };
+      cmsRef.current = next;
+      return next;
+    });
+    return record;
+  };
 
-    const publicRoutes = (Object.keys(cms.seoByRoute) as PageRoute[]).filter(
-      (route) => route !== 'admin'
+  const deleteAdmissionsInquiry = async (id: string) => {
+    if (cloudActorRef.current) {
+      await deleteInboxDocument('admissions_inquiries', id);
+    }
+    setCms((prev) => {
+      const next = {
+        ...prev,
+        admissionsInquiries: prev.admissionsInquiries.filter((item) => item.id !== id),
+        lastUpdated: stamp(),
+      };
+      cmsRef.current = next;
+      return next;
+    });
+  };
+
+  const exportAdmissionsInquiriesCsv = () => {
+    const header = 'Reference,Parent Name,Phone,Student Name,Pathway,Boarding Option,Submitted At';
+    const rows = cms.admissionsInquiries.map((r) =>
+      [
+        escapeCsv(r.reference),
+        escapeCsv(r.parentName),
+        escapeCsv(r.phone),
+        escapeCsv(r.studentName),
+        escapeCsv(r.pathway),
+        escapeCsv(r.boardingOption),
+        escapeCsv(r.submittedAt),
+      ].join(',')
     );
+    triggerFileDownload(
+      'inkiito-manoh-admissions-inquiries.csv',
+      'text/csv;charset=utf-8',
+      [header, ...rows].join('\n')
+    );
+  };
 
-    const urlEntries = publicRoutes
-      .map((route) => {
-        const cfg = cms.seoByRoute[route];
-        const loc = route === 'home' ? `${origin}/` : `${origin}/#${cfg.path}`;
-        const priority =
-          route === 'home' ? '1.0' : route === 'admissions' || route === 'news' ? '0.9' : '0.8';
-        return [
-          '  <url>',
-          `    <loc>${escapeXml(loc)}</loc>`,
-          `    <lastmod>${today}</lastmod>`,
-          '    <changefreq>weekly</changefreq>',
-          `    <priority>${priority}</priority>`,
-          '  </url>',
-        ].join('\n');
-      })
-      .join('\n');
+  const addContactMessage = async (
+    payload: Omit<ContactMessage, 'id' | 'reference' | 'submittedAt'>
+  ): Promise<ContactMessage> => {
+    const record = await createContactMessageDoc(payload);
+    setCms((prev) => {
+      const next = {
+        ...prev,
+        contactMessages: [record, ...prev.contactMessages],
+        lastUpdated: stamp(),
+      };
+      cmsRef.current = next;
+      return next;
+    });
+    return record;
+  };
 
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries}\n</urlset>\n`;
-    triggerFileDownload('sitemap.xml', 'application/xml', xml);
+  const deleteContactMessage = async (id: string) => {
+    if (cloudActorRef.current) {
+      await deleteInboxDocument('contact_messages', id);
+    }
+    setCms((prev) => {
+      const next = {
+        ...prev,
+        contactMessages: prev.contactMessages.filter((item) => item.id !== id),
+        lastUpdated: stamp(),
+      };
+      cmsRef.current = next;
+      return next;
+    });
+  };
+
+  const exportContactMessagesCsv = () => {
+    const header = 'Reference,Sender Name,Phone,Email,Department,Message,Submitted At';
+    const rows = cms.contactMessages.map((r) =>
+      [
+        escapeCsv(r.reference),
+        escapeCsv(r.name),
+        escapeCsv(r.phone),
+        escapeCsv(r.email),
+        escapeCsv(r.department),
+        escapeCsv(r.message),
+        escapeCsv(r.submittedAt),
+      ].join(',')
+    );
+    triggerFileDownload(
+      'inkiito-manoh-contact-messages.csv',
+      'text/csv;charset=utf-8',
+      [header, ...rows].join('\n')
+    );
+  };
+
+  const addEventRsvp = async (
+    payload: Omit<EventRsvpRecord, 'id' | 'submittedAt'>
+  ): Promise<EventRsvpRecord> => {
+    const record = await createEventRsvpDoc(payload);
+    setCms((prev) => {
+      const next = {
+        ...prev,
+        eventRsvps: [record, ...prev.eventRsvps],
+        lastUpdated: stamp(),
+      };
+      cmsRef.current = next;
+      return next;
+    });
+    return record;
+  };
+
+  const deleteEventRsvp = async (id: string) => {
+    if (cloudActorRef.current) {
+      await deleteInboxDocument('event_rsvps', id);
+    }
+    setCms((prev) => {
+      const next = {
+        ...prev,
+        eventRsvps: prev.eventRsvps.filter((item) => item.id !== id),
+        lastUpdated: stamp(),
+      };
+      cmsRef.current = next;
+      return next;
+    });
+  };
+
+  const exportEventRsvpsCsv = () => {
+    const header = 'Event Title,Event Date,Guest Name,Email,Phone,Guests,Role,Submitted At';
+    const rows = cms.eventRsvps.map((r) =>
+      [
+        escapeCsv(r.eventTitle),
+        escapeCsv(r.eventDate),
+        escapeCsv(r.fullName),
+        escapeCsv(r.email),
+        escapeCsv(r.phone),
+        escapeCsv(String(r.guestCount)),
+        escapeCsv(r.role),
+        escapeCsv(r.submittedAt),
+      ].join(',')
+    );
+    triggerFileDownload(
+      'inkiito-manoh-event-rsvps.csv',
+      'text/csv;charset=utf-8',
+      [header, ...rows].join('\n')
+    );
+  };
+
+  const addNewsletterSubscriber = async (
+    rawEmail: string,
+    role: NewsletterSubscriberRole = 'Parent / Guardian'
+  ): Promise<{
+    ok: boolean;
+    alreadySubscribed?: boolean;
+    subscriber?: NewsletterSubscriber;
+    error?: string;
+  }> => {
+    const normalizedEmail = rawEmail.trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return { ok: false, error: 'Please enter a valid email address.' };
+    }
+
+    const existing = cmsRef.current.newsletterSubscribers.find(
+      (item) => item.email.toLowerCase() === normalizedEmail
+    );
+    if (existing) {
+      return { ok: true, alreadySubscribed: true, subscriber: existing };
+    }
+
+    try {
+      const newSubscriber = await createNewsletterSubscriberDoc(normalizedEmail, role);
+      setCms((prev) => {
+        if (
+          prev.newsletterSubscribers.some((item) => item.email.toLowerCase() === normalizedEmail)
+        ) {
+          return prev;
+        }
+        const next = {
+          ...prev,
+          newsletterSubscribers: [newSubscriber, ...prev.newsletterSubscribers],
+          lastUpdated: stamp(),
+        };
+        cmsRef.current = next;
+        return next;
+      });
+      return { ok: true, subscriber: newSubscriber };
+    } catch {
+      return {
+        ok: false,
+        error: 'Unable to save subscription to cloud right now. Please try again shortly.',
+      };
+    }
+  };
+
+  const deleteNewsletterSubscriber = async (id: string) => {
+    if (cloudActorRef.current) {
+      await deleteInboxDocument('newsletter_subscribers', id);
+    }
+    setCms((prev) => {
+      const next = {
+        ...prev,
+        newsletterSubscribers: prev.newsletterSubscribers.filter((item) => item.id !== id),
+        lastUpdated: stamp(),
+      };
+      cmsRef.current = next;
+      return next;
+    });
+  };
+
+  const exportSubscribersCsv = () => {
+    const header = 'Email,Subscriber Role,Subscribed At';
+    const rows = cms.newsletterSubscribers.map((sub) =>
+      [escapeCsv(sub.email), escapeCsv(sub.role), escapeCsv(sub.subscribedAt)].join(',')
+    );
+    triggerFileDownload(
+      'inkiito-manoh-newsletter-subscribers.csv',
+      'text/csv;charset=utf-8',
+      [header, ...rows].join('\n')
+    );
+  };
+
+  // Full CMS Backup & Restore Helpers
+  const exportStaticBundleJson = () => {
+    const payload = JSON.stringify(cms, null, 2);
+    triggerFileDownload('inkiito-manoh-cms-backup.json', 'application/json', payload);
   };
 
   const importStaticBundleJson = (jsonText: string): { ok: boolean; error?: string } => {
@@ -414,33 +1193,10 @@ export function useSchoolCmsStore() {
       if (!parsed || typeof parsed !== 'object') {
         return { ok: false, error: 'Invalid JSON structure.' };
       }
-
-      const defaults = createDefaultCmsState();
-      setCms({
-        newsPosts: Array.isArray(parsed.newsPosts) ? parsed.newsPosts : defaults.newsPosts,
-        announcements: Array.isArray(parsed.announcements)
-          ? parsed.announcements
-          : defaults.announcements,
-        events: Array.isArray(parsed.events) ? parsed.events : defaults.events,
-        achievements: Array.isArray(parsed.achievements)
-          ? parsed.achievements
-          : defaults.achievements,
-        heroSlides:
-          Array.isArray(parsed.heroSlides) && parsed.heroSlides.length > 0
-            ? parsed.heroSlides
-            : defaults.heroSlides,
-        galleryItems: Array.isArray(parsed.galleryItems)
-          ? parsed.galleryItems
-          : defaults.galleryItems,
-        newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers)
-          ? parsed.newsletterSubscribers
-          : defaults.newsletterSubscribers,
-        seoByRoute: {
-          ...defaults.seoByRoute,
-          ...(parsed.seoByRoute ?? {}),
-        },
+      mutateSection('all', () => ({
+        ...hydrateCmsState(parsed),
         lastUpdated: stamp(),
-      });
+      }));
       return { ok: true };
     } catch {
       return { ok: false, error: 'Could not parse JSON file. Please export a valid CMS bundle.' };
@@ -449,9 +1205,9 @@ export function useSchoolCmsStore() {
 
   const resetAllToDefaults = () => {
     const defaults = createDefaultCmsState();
-    setCms(defaults);
+    mutateSection('all', () => defaults);
     try {
-      window.localStorage.removeItem(LEGACY_ANNOUNCEMENTS_KEY);
+      window.localStorage.removeItem(LEGACY_CMS_KEY);
     } catch {
       // Ignore storage errors cleanly
     }
@@ -459,6 +1215,33 @@ export function useSchoolCmsStore() {
 
   return {
     cms,
+    cloudSyncStatus,
+    cloudSyncError,
+    lastCloudSyncAt,
+    isRefreshingInbox,
+    setCloudAdminActor,
+    publishAllToCloud,
+    retryCloudSync,
+    refreshInboxFromCloud,
+    updateSchoolProfile,
+    updateHistory,
+    updateCoreValues,
+    updateLeadershipTeam,
+    updateAcademicPathways,
+    updateAcademicDepartments,
+    updateSubjectTeachers,
+    updateAcademicFacultyCatalog,
+    updateAcademicsSettings,
+    updateDailyTimetable,
+    updateFeeSchedule,
+    updateTermDates,
+    updateAdmissionsFaqs,
+    updateBoardingHouses,
+    updateStudentSocieties,
+    updateDepartmentContacts,
+    updateTestimonials,
+    updateExternalPortals,
+    updateCloudinaryConfig,
     addNewsPost,
     updateNewsPost,
     deleteNewsPost,
@@ -467,22 +1250,32 @@ export function useSchoolCmsStore() {
     togglePinAnnouncement,
     deleteAnnouncement,
     addEvent,
+    updateEvent,
     deleteEvent,
     addAchievement,
+    updateAchievement,
     deleteAchievement,
     addHeroSlide,
     updateHeroSlide,
     deleteHeroSlide,
     addGalleryItem,
+    updateGalleryItem,
     deleteGalleryItem,
+    addAdmissionsInquiry,
+    deleteAdmissionsInquiry,
+    exportAdmissionsInquiriesCsv,
+    addContactMessage,
+    deleteContactMessage,
+    exportContactMessagesCsv,
+    addEventRsvp,
+    deleteEventRsvp,
+    exportEventRsvpsCsv,
     addNewsletterSubscriber,
     deleteNewsletterSubscriber,
     exportSubscribersCsv,
     updatePageSeo,
     exportStaticBundleJson,
-    exportSitemapXml,
     importStaticBundleJson,
     resetAllToDefaults,
   };
 }
-

@@ -1,39 +1,96 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, MapPin, X } from 'lucide-react';
-import type { SchoolEvent } from '../types/school';
+import type { EventRsvpRecord, SchoolEvent } from '../types/school';
 
 interface EventRsvpModalProps {
   event: SchoolEvent | null;
+  onSubmitRsvp: (payload: Omit<EventRsvpRecord, 'id' | 'submittedAt'>) => Promise<EventRsvpRecord>;
   onClose: () => void;
 }
 
-export function EventRsvpModal({ event, onClose }: EventRsvpModalProps) {
+export function EventRsvpModal({
+  event,
+  onSubmitRsvp,
+  onClose,
+}: EventRsvpModalProps) {
   const [fullName, setFullName] = useState('');
-  const [phoneOrEmail, setPhoneOrEmail] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [guests, setGuests] = useState('2');
-  const [role, setRole] = useState('Prospective Parent / Guardian');
+  const [role, setRole] = useState<EventRsvpRecord['role']>('Prospective Family');
   const [error, setError] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState<EventRsvpRecord | null>(null);
+
+  const handleResetAndClose = () => {
+    setSubmitted(null);
+    setFullName('');
+    setEmail('');
+    setPhone('');
+    setGuests('2');
+    setRole('Prospective Family');
+    setError('');
+    onClose();
+  };
+
+  useEffect(() => {
+    setSubmitted(null);
+    setError('');
+  }, [event?.id]);
+
+  useEffect(() => {
+    if (!event) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSubmitted(null);
+        setFullName('');
+        setEmail('');
+        setPhone('');
+        setGuests('2');
+        setRole('Prospective Family');
+        setError('');
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [event, onClose]);
 
   if (!event) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !phoneOrEmail.trim()) {
-      setError('Please enter your full name and phone number or email address.');
+    if (!fullName.trim() || (!phone.trim() && !email.trim())) {
+      setError('Please enter your full name and a phone number or email address.');
       return;
     }
     setError('');
-    setSubmitted(true);
-  };
-
-  const handleResetAndClose = () => {
-    setSubmitted(false);
-    setFullName('');
-    setPhoneOrEmail('');
-    setGuests('2');
-    setError('');
-    onClose();
+    setSubmitting(true);
+    try {
+      const saved = await onSubmitRsvp({
+        eventId: event.id,
+        eventTitle: event.title,
+        eventDate: event.date,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        guestCount: Number(guests) || 1,
+        role,
+      });
+      setSubmitted(saved);
+    } catch {
+      setError('Unable to save your RSVP right now. Please try again in a moment.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -41,76 +98,86 @@ export function EventRsvpModal({ event, onClose }: EventRsvpModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="rsvp-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071426]/70 p-4 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          handleResetAndClose();
+        }
+      }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#08162B]/70 p-2.5 backdrop-blur-xs sm:items-center sm:p-6"
     >
-      <div className="relative w-full max-w-lg rounded-lg border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
-        <button
-          type="button"
-          onClick={handleResetAndClose}
-          aria-label="Close RSVP dialog"
-          className="absolute top-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#0B1F3A]"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
-        {submitted ? (
-          <div className="py-4">
-            <CheckCircle2 className="h-10 w-10 text-[#7A1C24]" aria-hidden="true" />
+      <div className="relative flex max-h-[calc(100dvh-1.25rem)] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-[#E4DFD5] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+        {/* Sticky Modal Header */}
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E4DFD5] bg-[#FAF8F5] px-5 py-4 sm:px-7 sm:py-5">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+              {submitted ? 'Registration Confirmed' : 'Event Registration'}
+            </p>
             <h3
               id="rsvp-modal-title"
-              className="mt-4 font-serif text-2xl font-bold text-[#0B1F3A]"
+              className="mt-1 font-serif text-xl leading-snug font-bold text-[#0E233F] sm:text-2xl"
             >
-              Attendance Confirmed
+              {submitted ? 'Attendance Recorded' : event.title}
             </h3>
-            <p className="mt-3 text-base leading-relaxed text-slate-600">
-              Thank you, <span className="font-semibold text-[#0B1F3A]">{fullName}</span>. Your
-              registration for <span className="font-semibold text-[#0B1F3A]">{event.title}</span>{' '}
-              ({guests} {Number(guests) === 1 ? 'guest' : 'guests'}) has been recorded.
-            </p>
-            <div className="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-600">
-              <p className="font-medium text-[#0B1F3A]">{event.date}</p>
-              <p className="mt-1">
-                {event.time} · {event.venue}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleResetAndClose}
-              className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-[#0B1F3A] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#132D54]"
-            >
-              Done
-            </button>
+            {!submitted && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#4E5968]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-[#7D1D25]" aria-hidden="true" />
+                  <span className="tabular-nums">{event.date}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#7D1D25]" aria-hidden="true" />
+                  <span>{event.venue}</span>
+                </span>
+              </div>
+            )}
           </div>
-        ) : (
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-[#7A1C24] uppercase">
-              Event Registration
-            </p>
-            <h3
-              id="rsvp-modal-title"
-              className="mt-2 pr-8 font-serif text-2xl font-bold text-[#0B1F3A]"
-            >
-              {event.title}
-            </h3>
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-[#7A1C24]" aria-hidden="true" />
-                {event.date}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-[#7A1C24]" aria-hidden="true" />
-                {event.venue}
-              </span>
+          <button
+            type="button"
+            onClick={handleResetAndClose}
+            aria-label="Close RSVP dialog"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-[#4E5968] transition-colors hover:bg-[#E4DFD5]/60 hover:text-[#0E233F]"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Scrollable Modal Body */}
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-7">
+          {submitted ? (
+            <div role="status" aria-live="polite" className="py-2">
+              <CheckCircle2 className="h-10 w-10 text-[#7D1D25]" aria-hidden="true" />
+              <p className="mt-4 text-base leading-relaxed text-[#4E5968]">
+                Thank you,{' '}
+                <span className="font-semibold text-[#0E233F]">{submitted.fullName}</span>. Your
+                registration for{' '}
+                <span className="font-semibold text-[#0E233F]">{submitted.eventTitle}</span> (
+                <span className="tabular-nums">{submitted.guestCount}</span>{' '}
+                {submitted.guestCount === 1 ? 'guest' : 'guests'}) has been saved to the events
+                roster.
+              </p>
+              <div className="mt-5 border-t border-[#E4DFD5] pt-4 text-sm text-[#4E5968]">
+                <p className="font-medium text-[#0E233F] tabular-nums">{event.date}</p>
+                <p className="mt-1">
+                  {event.time} · {event.venue}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleResetAndClose}
+                className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-[#0E233F] px-5 py-2.5 text-sm font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#16355E]"
+              >
+                Done
+              </button>
             </div>
-
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <div>
                 <label
                   htmlFor="rsvp-name"
-                  className="block text-sm font-medium text-[#0B1F3A]"
+                  className="block text-sm font-medium text-[#0E233F]"
                 >
-                  Full Name
+                  Full Name *
                 </label>
                 <input
                   id="rsvp-name"
@@ -119,53 +186,70 @@ export function EventRsvpModal({ event, onClose }: EventRsvpModalProps) {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Grace Naserian"
-                  className="mt-1.5 block min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0B1F3A]"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="rsvp-contact"
-                  className="block text-sm font-medium text-[#0B1F3A]"
-                >
-                  Phone Number or Email
-                </label>
-                <input
-                  id="rsvp-contact"
-                  type="text"
-                  required
-                  value={phoneOrEmail}
-                  onChange={(e) => setPhoneOrEmail(e.target.value)}
-                  placeholder="+254 7XX XXX XXX or email@example.com"
-                  className="mt-1.5 block min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#0B1F3A]"
+                  className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white px-3.5 py-2 text-base text-[#0E233F] placeholder:text-slate-400 focus:border-[#0E233F] focus:outline-none sm:text-sm"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label
+                    htmlFor="rsvp-phone"
+                    className="block text-sm font-medium text-[#0E233F]"
+                  >
+                    Phone Number
+                  </label>
+                  <input
+                    id="rsvp-phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+254 7XX XXX XXX"
+                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white px-3.5 py-2 text-base text-[#0E233F] placeholder:text-slate-400 tabular-nums focus:border-[#0E233F] focus:outline-none sm:text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="rsvp-email"
+                    className="block text-sm font-medium text-[#0E233F]"
+                  >
+                    Email Address
+                  </label>
+                  <input
+                    id="rsvp-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="parent@example.com"
+                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white px-3.5 py-2 text-base text-[#0E233F] placeholder:text-slate-400 focus:border-[#0E233F] focus:outline-none sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
                     htmlFor="rsvp-role"
-                    className="block text-sm font-medium text-[#0B1F3A]"
+                    className="block text-sm font-medium text-[#0E233F]"
                   >
                     Visitor Category
                   </label>
                   <select
                     id="rsvp-role"
                     value={role}
-                    onChange={(e) => setRole(e.target.value)}
-                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B1F3A] focus:border-[#0B1F3A]"
+                    onChange={(e) => setRole(e.target.value as EventRsvpRecord['role'])}
+                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-base text-[#0E233F] focus:border-[#0E233F] focus:outline-none sm:text-sm"
                   >
-                    <option>Prospective Parent / Guardian</option>
-                    <option>Current Parent / Guardian</option>
-                    <option>Alumni</option>
-                    <option>Community Guest</option>
+                    <option value="Prospective Family">Prospective Family</option>
+                    <option value="Parent / Guardian">Parent / Guardian</option>
+                    <option value="Alumni">Alumni</option>
+                    <option value="Community Guest">Community Guest</option>
                   </select>
                 </div>
 
                 <div>
                   <label
                     htmlFor="rsvp-guests"
-                    className="block text-sm font-medium text-[#0B1F3A]"
+                    className="block text-sm font-medium text-[#0E233F]"
                   >
                     Number of Attendees
                   </label>
@@ -173,7 +257,7 @@ export function EventRsvpModal({ event, onClose }: EventRsvpModalProps) {
                     id="rsvp-guests"
                     value={guests}
                     onChange={(e) => setGuests(e.target.value)}
-                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B1F3A] tabular-nums focus:border-[#0B1F3A]"
+                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-base text-[#0E233F] tabular-nums focus:border-[#0E233F] focus:outline-none sm:text-sm"
                   >
                     <option value="1">1 Guest</option>
                     <option value="2">2 Guests</option>
@@ -184,29 +268,30 @@ export function EventRsvpModal({ event, onClose }: EventRsvpModalProps) {
               </div>
 
               {error && (
-                <p role="alert" className="text-sm font-medium text-[#7A1C24]">
+                <p role="alert" className="text-sm font-medium text-[#7D1D25]">
                   {error}
                 </p>
               )}
 
-              <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+              <div className="flex flex-col-reverse gap-3 border-t border-[#E4DFD5] pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={handleResetAndClose}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-slate-300 px-5 py-2.5 text-sm font-medium text-[#0B1F3A] transition-colors hover:bg-slate-50"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md border border-[#D6CFC2] px-5 py-2.5 text-sm font-medium text-[#0E233F] whitespace-nowrap transition-colors hover:bg-[#F2EFE9] sm:w-auto"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#7A1C24] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5E131A]"
+                  disabled={submitting}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-[#7D1D25] px-6 py-2.5 text-sm font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#5F1319] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
-                  Confirm RSVP
+                  {submitting ? 'Confirming RSVP...' : 'Confirm RSVP'}
                 </button>
               </div>
             </form>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

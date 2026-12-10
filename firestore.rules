@@ -11,6 +11,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidSectionId(sectionId) {
+      return sectionId in ['identity', 'academics', 'bulletins', 'media', 'settings'];
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -50,14 +54,72 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
-    function isValidSubscriber(data, subscriberId) {
-      return data.keys().hasAll(['id', 'email', 'role', 'subscribedAt', 'syncedByUid', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'email', 'role', 'subscribedAt', 'syncedByUid', 'createdAt']) &&
+    function isValidSiteContentSection(data, sectionId) {
+      return data.keys().hasAll(['sectionId', 'isPublic', 'data', 'updatedByUid', 'updatedByEmail', 'updatedAt']) &&
+        data.keys().hasOnly(['sectionId', 'isPublic', 'data', 'updatedByUid', 'updatedByEmail', 'updatedAt']) &&
+        data.sectionId is string && data.sectionId == sectionId && isValidSectionId(data.sectionId) &&
+        data.isPublic == true &&
+        data.data is map &&
+        data.updatedByUid is string && data.updatedByUid == request.auth.uid && isValidId(data.updatedByUid) &&
+        data.updatedByEmail is string && data.updatedByEmail == request.auth.token.email &&
+        data.updatedByEmail.size() >= 5 && data.updatedByEmail.size() <= 200 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdmissionsInquiry(data, inquiryId) {
+      return data.keys().hasAll(['id', 'reference', 'parentName', 'phone', 'studentName', 'pathway', 'boardingOption', 'submittedAt', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'reference', 'parentName', 'phone', 'studentName', 'pathway', 'boardingOption', 'submittedAt', 'createdAt']) &&
+        data.id is string && data.id == inquiryId && isValidId(data.id) &&
+        data.reference is string && data.reference.size() >= 3 && data.reference.size() <= 40 &&
+        data.parentName is string && data.parentName.size() >= 2 && data.parentName.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 40 &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120 &&
+        data.pathway is string && data.pathway.size() >= 2 && data.pathway.size() <= 120 &&
+        data.boardingOption in ['Full Boarding', 'Day Scholar'] &&
+        data.submittedAt is string && data.submittedAt.size() >= 4 && data.submittedAt.size() <= 64 &&
+        data.createdAt == request.time;
+    }
+
+    function isValidContactMessage(data, messageId) {
+      return data.keys().hasAll(['id', 'reference', 'name', 'phone', 'email', 'department', 'message', 'submittedAt', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'reference', 'name', 'phone', 'email', 'department', 'message', 'submittedAt', 'createdAt']) &&
+        data.id is string && data.id == messageId && isValidId(data.id) &&
+        data.reference is string && data.reference.size() >= 3 && data.reference.size() <= 40 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 200 &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 120 &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 2000 &&
+        data.submittedAt is string && data.submittedAt.size() >= 4 && data.submittedAt.size() <= 64 &&
+        data.createdAt == request.time;
+    }
+
+    function isValidEventRsvp(data, rsvpId) {
+      return data.keys().hasAll(['id', 'eventId', 'eventTitle', 'eventDate', 'fullName', 'email', 'phone', 'guestCount', 'role', 'submittedAt', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'eventId', 'eventTitle', 'eventDate', 'fullName', 'email', 'phone', 'guestCount', 'role', 'submittedAt', 'createdAt']) &&
+        data.id is string && data.id == rsvpId && isValidId(data.id) &&
+        data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 128 &&
+        data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 200 &&
+        data.eventDate is string && data.eventDate.size() >= 2 && data.eventDate.size() <= 80 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        (data.phone.size() >= 5 || data.email.size() >= 5) &&
+        data.guestCount is int && data.guestCount >= 1 && data.guestCount <= 20 &&
+        data.role in ['Parent / Guardian', 'Prospective Family', 'Alumni', 'Community Guest'] &&
+        data.submittedAt is string && data.submittedAt.size() >= 4 && data.submittedAt.size() <= 64 &&
+        data.createdAt == request.time;
+    }
+
+    function isValidSubscriberFields(data, subscriberId) {
+      return data.keys().hasAll(['id', 'email', 'role', 'subscribedAt', 'source', 'syncedByUid', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'email', 'role', 'subscribedAt', 'source', 'syncedByUid', 'createdAt']) &&
         data.id is string && data.id == subscriberId && isValidId(data.id) &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 200 &&
         data.role in ['Parent / Guardian', 'Prospective Student', 'Current Student', 'Alumni / Community'] &&
         data.subscribedAt is string && data.subscribedAt.size() >= 4 && data.subscribedAt.size() <= 64 &&
-        data.syncedByUid is string && data.syncedByUid == request.auth.uid && isValidId(data.syncedByUid) &&
+        data.source in ['public_footer', 'admin_sync'] &&
+        data.syncedByUid is string && isValidId(data.syncedByUid) &&
         data.createdAt is timestamp;
     }
 
@@ -75,7 +137,7 @@ service cloud.firestore {
 
     // 4. Collection Rules
 
-    // Admin registry: Bootstrapped super admin can manage all admins; admins can read their own profile
+    // Admin registry: Bootstrapped super admin manages all admins; admins can read their own profile
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && (
         isBootstrappedAdmin() ||
@@ -102,21 +164,54 @@ service cloud.firestore {
       allow delete: if isValidId(adminId) && isBootstrappedAdmin() && adminId != request.auth.uid;
     }
 
-    // Newsletter Subscribers (strict PII protection)
-    match /newsletter_subscribers/{subscriberId} {
-      allow get: if isValidId(subscriberId) && isAdmin();
-      allow list: if isEmailVerified() && (
-        isBootstrappedAdmin() ||
-        existing().syncedByUid == request.auth.uid
-      );
-      allow create: if isValidId(subscriberId) &&
+    // Public Live Website Content (5 partitioned CMS sections; public read, verified Admin write)
+    match /site_content/{sectionId} {
+      allow get: if isValidSectionId(sectionId) && (existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true || isAdmin();
+      allow create, update: if isValidSectionId(sectionId) &&
         isAdmin() &&
-        isValidSubscriber(incoming(), subscriberId) &&
-        incoming().createdAt == request.time;
+        isValidSiteContentSection(incoming(), sectionId);
+      allow delete: if isValidSectionId(sectionId) && isBootstrappedAdmin();
+    }
+
+    // Admissions Inquiries (public create only; strict PII read/delete restricted to Admins)
+    match /admissions_inquiries/{inquiryId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidAdmissionsInquiry(incoming(), inquiryId);
+      allow update: if false;
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // Contact Messages (public create only; strict PII read/delete restricted to Admins)
+    match /contact_messages/{messageId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming(), messageId);
+      allow update: if false;
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // Event RSVPs (public create only; strict PII read/delete restricted to Admins)
+    match /event_rsvps/{rsvpId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(rsvpId) && isValidEventRsvp(incoming(), rsvpId);
+      allow update: if false;
+      allow delete: if isValidId(rsvpId) && isAdmin();
+    }
+
+    // Newsletter Subscribers (public footer create OR admin sync; strict PII read/delete restricted to Admins)
+    match /newsletter_subscribers/{subscriberId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(subscriberId) &&
+        isValidSubscriberFields(incoming(), subscriberId) &&
+        incoming().createdAt == request.time && (
+          (incoming().source == 'public_footer' && incoming().syncedByUid == 'public') ||
+          (isAdmin() && incoming().syncedByUid == request.auth.uid)
+        );
       allow update: if isValidId(subscriberId) &&
         isAdmin() &&
-        isValidSubscriber(incoming(), subscriberId) &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['role', 'syncedByUid']) &&
+        isValidSubscriberFields(incoming(), subscriberId) &&
+        incoming().syncedByUid == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role', 'syncedByUid', 'source']) &&
         incoming().id == existing().id &&
         incoming().email == existing().email &&
         incoming().subscribedAt == existing().subscribedAt &&
@@ -126,11 +221,7 @@ service cloud.firestore {
 
     // Immutable CMS Audit Trail
     match /cms_audit_logs/{logId} {
-      allow get: if isValidId(logId) && isAdmin();
-      allow list: if isEmailVerified() && (
-        isBootstrappedAdmin() ||
-        existing().actorUid == request.auth.uid
-      );
+      allow get, list: if isAdmin();
       allow create: if isValidId(logId) &&
         isAdmin() &&
         isValidAuditLog(incoming(), logId) &&

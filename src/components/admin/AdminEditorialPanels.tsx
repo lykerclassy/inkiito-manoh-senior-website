@@ -1,0 +1,2532 @@
+import { useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  Cloud,
+  Copy,
+  Download,
+  Edit3,
+  ExternalLink,
+  Globe,
+  Pin,
+  RotateCcw,
+  Save,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { MEDIA_PRESETS, resolveNewsImage } from '../../data/schoolData';
+import type {
+  AchievementItem,
+  AnnouncementKind,
+  CampusGalleryItem,
+  CloudinaryConfig,
+  HeroSlide,
+  MediaPresetKey,
+  PageRoute,
+  PageSEOConfig,
+  SchoolAnnouncement,
+  SchoolCmsState,
+  SchoolEvent,
+  SchoolNewsPost,
+} from '../../types/school';
+import { getAnnouncementRealtimeStatus } from '../../utils/schoolUtils';
+import {
+  isCloudinaryConfigured,
+  uploadCmsImageAsset,
+} from '../../utils/cloudinaryUpload';
+import { ImageWithFallback } from '../ImageWithFallback';
+
+const ALL_MEDIA_KEYS = Object.keys(MEDIA_PRESETS) as MediaPresetKey[];
+const NEWS_IMAGE_KEYS: ('stem' | 'cultural' | 'athletics' | 'campus')[] = [
+  'stem',
+  'cultural',
+  'athletics',
+  'campus',
+];
+
+const ROUTE_LABELS: { route: PageRoute; label: string }[] = [
+  { route: 'home', label: 'Home Page (/)' },
+  { route: 'about', label: 'About & Heritage (/about)' },
+  { route: 'academics', label: 'Academics & CBE (/academics)' },
+  { route: 'events', label: 'Events & Achievements (/events)' },
+  { route: 'admissions', label: 'Admissions & Fees (/admissions)' },
+  { route: 'news', label: 'School News (/news)' },
+  { route: 'campus-life', label: 'Campus Life (/campus-life)' },
+  { route: 'gallery', label: 'Photo Gallery (/gallery)' },
+  { route: 'announcements', label: 'Notices & Adverts (/announcements)' },
+  { route: 'contact', label: 'Contact Office (/contact)' },
+];
+
+function formatKenyanDate(isoDate?: string): string {
+  const dateObj = isoDate ? new Date(`${isoDate}T00:00:00`) : new Date();
+  if (Number.isNaN(dateObj.getTime())) {
+    return new Intl.DateTimeFormat('en-KE', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date());
+  }
+  return new Intl.DateTimeFormat('en-KE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(dateObj);
+}
+
+async function handleImageUpload(
+  file: File,
+  cloudinaryConfig: CloudinaryConfig | undefined,
+  setBusy: (busy: boolean) => void,
+  onSuccess: (url: string, note: string) => void,
+  onError: (msg: string) => void
+) {
+  setBusy(true);
+  try {
+    const result = await uploadCmsImageAsset(file, cloudinaryConfig);
+    if (result.ok) {
+      onSuccess(result.url, result.sizeLabel);
+    } else {
+      onError(result.error);
+    }
+  } finally {
+    setBusy(false);
+  }
+}
+
+// ==================== 1. NEWS & SEO ARTICLES ====================
+interface AdminNewsPanelProps {
+  posts: SchoolNewsPost[];
+  cloudinaryConfig?: CloudinaryConfig;
+  onAdd: (post: SchoolNewsPost) => void;
+  onUpdate: (post: SchoolNewsPost) => void;
+  onDelete: (id: string) => void;
+  onNotifySuccess: (msg: string, auditInfo?: { action: string; section: string }) => void;
+  onNotifyError: (msg: string) => void;
+}
+
+export function AdminNewsPanel({
+  posts,
+  cloudinaryConfig,
+  onAdd,
+  onUpdate,
+  onDelete,
+  onNotifySuccess,
+  onNotifyError,
+}: AdminNewsPanelProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState<SchoolNewsPost['category']>('Student Life');
+  const [author, setAuthor] = useState('Inkiito Manoh Editorial Desk');
+  const [authorRole, setAuthorRole] = useState('School Communications');
+  const [isoDate, setIsoDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [readTime, setReadTime] = useState('4 min read');
+  const [excerpt, setExcerpt] = useState('');
+  const [bodyText, setBodyText] = useState('');
+  const [imageKey, setImageKey] = useState<SchoolNewsPost['imageKey']>('campus');
+  const [customImage, setCustomImage] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadNote, setUploadNote] = useState('');
+  const [imageAlt, setImageAlt] = useState('');
+  const [seoKeywords, setSeoKeywords] = useState('');
+  const [featured, setFeatured] = useState(false);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setTitle('');
+    setCategory('Student Life');
+    setAuthor('Inkiito Manoh Editorial Desk');
+    setAuthorRole('School Communications');
+    setIsoDate(new Date().toISOString().split('T')[0]);
+    setReadTime('4 min read');
+    setExcerpt('');
+    setBodyText('');
+    setImageKey('campus');
+    setCustomImage('');
+    setUploadNote('');
+    setImageAlt('');
+    setSeoKeywords('');
+    setFeatured(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !excerpt.trim() || !bodyText.trim()) {
+      onNotifyError('Please enter a headline, summary excerpt, and full article body.');
+      return;
+    }
+    const paragraphs = bodyText
+      .split(/\n\s*\n|\n/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    const payload: SchoolNewsPost = {
+      id: editingId ?? `news-cms-${Date.now()}`,
+      title: title.trim(),
+      category,
+      publishedDate: formatKenyanDate(isoDate),
+      isoDate: isoDate || new Date().toISOString().split('T')[0],
+      readTime: readTime.trim() || '3 min read',
+      author: author.trim() || 'Editorial Desk',
+      authorRole: authorRole.trim() || 'Communications',
+      excerpt: excerpt.trim(),
+      body: paragraphs,
+      imageKey,
+      customImage: customImage.trim() || undefined,
+      imageAlt: imageAlt.trim() || MEDIA_PRESETS[imageKey].defaultAlt,
+      seoKeywords: seoKeywords.trim() || undefined,
+      featured,
+    };
+
+    if (editingId) {
+      onUpdate(payload);
+      onNotifySuccess(`Updated news article “${payload.title}”.`, {
+        action: 'Updated News',
+        section: 'School News',
+      });
+    } else {
+      onAdd(payload);
+      onNotifySuccess(`Published news article “${payload.title}”.`, {
+        action: 'Published News',
+        section: 'School News',
+      });
+    }
+    resetForm();
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-12">
+      <form
+        onSubmit={handleSubmit}
+        className="min-w-0 space-y-4 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
+      >
+        <h2 className="font-serif text-xl font-bold text-[#0E233F]">
+          {editingId ? 'Edit News Article' : 'Publish News Dispatch'}
+        </h2>
+        <div>
+          <label className="block text-xs font-semibold text-[#0E233F]">Headline *</label>
+          <input
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-sm"
+          />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Category</label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as SchoolNewsPost['category'])}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            >
+              <option value="Student Life">Student Life</option>
+              <option value="Staff Achievements">Staff Achievements</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Publish Date</label>
+            <input
+              type="date"
+              value={isoDate}
+              onChange={(e) => setIsoDate(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 font-mono text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Author</label>
+            <input
+              type="text"
+              value={author}
+              onChange={(e) => setAuthor(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Read Time</label>
+            <input
+              type="text"
+              value={readTime}
+              onChange={(e) => setReadTime(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-[#0E233F]">Summary Excerpt *</label>
+          <textarea
+            rows={2}
+            required
+            value={excerpt}
+            onChange={(e) => setExcerpt(e.target.value)}
+            className="mt-1 w-full rounded-md border border-[#D4CEC2] bg-white p-2.5 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-[#0E233F]">Article Body *</label>
+          <textarea
+            rows={5}
+            required
+            value={bodyText}
+            onChange={(e) => setBodyText(e.target.value)}
+            className="mt-1 w-full rounded-md border border-[#D4CEC2] bg-white p-2.5 text-sm"
+          />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Campus Photo Preset</label>
+            <select
+              value={imageKey}
+              onChange={(e) => setImageKey(e.target.value as SchoolNewsPost['imageKey'])}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            >
+              {NEWS_IMAGE_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {MEDIA_PRESETS[k].label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">
+              Custom Photo {isCloudinaryConfigured(cloudinaryConfig) ? '(Cloudinary HD)' : '(Auto-Optimized)'}
+            </label>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#FAF8F5]">
+                <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
+                <span>{uploadingImage ? 'Uploading...' : 'Upload Photo'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploadingImage}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) {
+                      void handleImageUpload(
+                        file,
+                        cloudinaryConfig,
+                        setUploadingImage,
+                        (url, note) => {
+                          setCustomImage(url);
+                          setUploadNote(note);
+                        },
+                        onNotifyError
+                      );
+                    }
+                  }}
+                  className="sr-only"
+                />
+              </label>
+              {customImage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomImage('');
+                    setUploadNote('');
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D4CEC2] bg-white px-2.5 text-xs font-semibold text-[#7D1D25]"
+                >
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
+                  <span>Clear</span>
+                </button>
+              )}
+            </div>
+            {(uploadingImage || uploadNote) && (
+              <p className="mt-1 text-[11px] font-medium text-[#0F766E]">
+                {uploadingImage ? 'Uploading photograph...' : uploadNote}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">
+              Or Paste Image URL (Optional)
+            </label>
+            <input
+              type="url"
+              value={customImage}
+              onChange={(e) => setCustomImage(e.target.value)}
+              placeholder="https://..."
+              className="mt-1 min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">
+              Image Alt Text
+            </label>
+            <input
+              type="text"
+              value={imageAlt}
+              onChange={(e) => setImageAlt(e.target.value)}
+              placeholder="Describe the photograph"
+              className="mt-1 min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+        </div>
+        {customImage && (
+          <div className="flex items-center gap-3 rounded-md border border-[#D4CEC2] bg-white p-2.5">
+            <ImageWithFallback
+              src={customImage}
+              alt={imageAlt || title || 'News photo preview'}
+              className="h-12 w-16 shrink-0 rounded object-cover"
+            />
+            <span className="truncate text-xs font-medium text-[#0E233F]">
+              Custom cover image active
+            </span>
+          </div>
+        )}
+        <div>
+          <label className="block text-xs font-semibold text-[#0E233F]">SEO Keywords</label>
+          <input
+            type="text"
+            value={seoKeywords}
+            onChange={(e) => setSeoKeywords(e.target.value)}
+            placeholder="CBE STEM, Kajiado West, Science Fair"
+            className="mt-1 min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+          />
+        </div>
+        <label className="flex items-center gap-2 text-xs font-semibold text-[#0E233F]">
+          <input
+            type="checkbox"
+            checked={featured}
+            onChange={(e) => setFeatured(e.target.checked)}
+            className="h-4 w-4 accent-[#7D1D25]"
+          />
+          <span>Feature at top of School News page</span>
+        </label>
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md bg-[#7D1D25] px-4 py-2 text-xs font-semibold text-white hover:bg-[#61141B]"
+          >
+            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{editingId ? 'Save Changes' : 'Publish Article'}</span>
+          </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="min-h-[42px] rounded-md border border-[#D4CEC2] bg-white px-4 text-xs font-semibold text-[#0E233F]"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+
+      <div className="min-w-0 space-y-3 lg:col-span-7">
+        {posts.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-[#D4CEC2] bg-white p-10 text-center text-sm text-[#4A5568]">
+            No news articles published. Use the form on the left to publish one.
+          </div>
+        ) : (
+          posts.map((post) => (
+            <div
+              key={post.id}
+              className="flex flex-col justify-between gap-4 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:flex-row sm:items-center sm:p-5"
+            >
+              <div className="flex min-w-0 items-start gap-4">
+                <ImageWithFallback
+                  src={resolveNewsImage(post)}
+                  alt={post.imageAlt}
+                  className="h-16 w-20 shrink-0 rounded object-cover"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#7D1D25]">
+                    {post.category} · {post.publishedDate} {post.featured ? '· Featured' : ''}
+                  </p>
+                  <h3 className="font-serif text-base font-bold text-[#0E233F]">{post.title}</h3>
+                  <p className="mt-1 line-clamp-2 text-xs text-[#4A5568]">{post.excerpt}</p>
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingId(post.id);
+                    setTitle(post.title);
+                    setCategory(post.category);
+                    setAuthor(post.author);
+                    setAuthorRole(post.authorRole);
+                    setIsoDate(post.isoDate);
+                    setReadTime(post.readTime);
+                    setExcerpt(post.excerpt);
+                    setBodyText(post.body.join('\n\n'));
+                    setImageKey(post.imageKey);
+                    setCustomImage(post.customImage ?? '');
+                    setUploadNote('');
+                    setImageAlt(post.imageAlt);
+                    setSeoKeywords(post.seoKeywords ?? '');
+                    setFeatured(Boolean(post.featured));
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D4CEC2] px-3 text-xs font-semibold text-[#0E233F]"
+                >
+                  <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDelete(post.id);
+                    onNotifySuccess(`Deleted news article “${post.title}”.`);
+                  }}
+                  aria-label={`Delete ${post.title}`}
+                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-3 text-xs font-semibold text-[#7D1D25]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ==================== 2. NOTICES & ADVERTS ====================
+interface AdminNoticesPanelProps {
+  announcements: SchoolAnnouncement[];
+  cloudinaryConfig?: CloudinaryConfig;
+  onAdd: (item: SchoolAnnouncement) => void;
+  onUpdate: (item: SchoolAnnouncement) => void;
+  onTogglePin: (id: string) => void;
+  onDelete: (id: string) => void;
+  onNotifySuccess: (msg: string, auditInfo?: { action: string; section: string }) => void;
+  onNotifyError: (msg: string) => void;
+}
+
+export function AdminNoticesPanel({
+  announcements,
+  cloudinaryConfig,
+  onAdd,
+  onUpdate,
+  onTogglePin,
+  onDelete,
+  onNotifySuccess,
+  onNotifyError,
+}: AdminNoticesPanelProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [kind, setKind] = useState<AnnouncementKind>('Announcement');
+  const [title, setTitle] = useState('');
+  const [audience, setAudience] = useState('All School Community');
+  const [effectiveDate, setEffectiveDate] = useState('');
+  const [body, setBody] = useState('');
+  const [posterImage, setPosterImage] = useState('');
+  const [uploadingPoster, setUploadingPoster] = useState(false);
+  const [posterUploadNote, setPosterUploadNote] = useState('');
+  const [posterAlt, setPosterAlt] = useState('');
+  const [ctaLabel, setCtaLabel] = useState('');
+  const [targetRoute, setTargetRoute] = useState<PageRoute>('admissions');
+  const [pinned, setPinned] = useState(true);
+  const [tenderRef, setTenderRef] = useState('');
+  const [tenderCategory, setTenderCategory] =
+    useState<NonNullable<SchoolAnnouncement['tenderCategory']>>('Supply of Goods');
+  const [closingIsoDate, setClosingIsoDate] = useState('');
+  const [closingTime, setClosingTime] = useState('17:00');
+  const [submissionPlace, setSubmissionPlace] = useState(
+    'School Tender Box · Principal’s Administration Block'
+  );
+  const [tenderClosed, setTenderClosed] = useState(false);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setKind('Announcement');
+    setTitle('');
+    setAudience('All School Community');
+    setEffectiveDate('');
+    setBody('');
+    setPosterImage('');
+    setPosterAlt('');
+    setCtaLabel('');
+    setTargetRoute('admissions');
+    setPinned(true);
+    setTenderRef('');
+    setTenderCategory('Supply of Goods');
+    setClosingIsoDate('');
+    setClosingTime('17:00');
+    setSubmissionPlace('School Tender Box · Principal’s Administration Block');
+    setTenderClosed(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !effectiveDate.trim() || !body.trim()) {
+      onNotifyError('Please enter the notice title, deadline/effective date, and full notice details.');
+      return;
+    }
+    const cleanPoster = posterImage.trim();
+    const isTender = kind === 'Tender / Recruitment';
+    const cleanClosingDate = closingIsoDate.trim();
+    const payload: SchoolAnnouncement = {
+      id: editingId ?? `ann-cms-${Date.now()}`,
+      kind,
+      title: title.trim(),
+      audience: audience.trim() || 'All School Community',
+      publishedDate: formatKenyanDate(),
+      effectiveDate: effectiveDate.trim(),
+      body: body.trim(),
+      posterImage: cleanPoster || undefined,
+      posterAlt: cleanPoster ? posterAlt.trim() || title.trim() : undefined,
+      ctaLabel: ctaLabel.trim() || undefined,
+      targetRoute: ctaLabel.trim() ? targetRoute : undefined,
+      pinned,
+      isCustom: true,
+      tenderRef: isTender ? tenderRef.trim() || undefined : undefined,
+      tenderCategory: isTender ? tenderCategory : undefined,
+      closingIsoDate: cleanClosingDate || undefined,
+      closingTime: cleanClosingDate ? closingTime.trim() || '17:00' : undefined,
+      submissionPlace: isTender ? submissionPlace.trim() || undefined : undefined,
+      tenderClosed: isTender ? tenderClosed : undefined,
+    };
+
+    if (editingId) {
+      onUpdate(payload);
+      onNotifySuccess(`Updated notice “${payload.title}”.`, {
+        action: 'Updated Notice',
+        section: 'Notices & Adverts',
+      });
+    } else {
+      onAdd(payload);
+      onNotifySuccess(`Published notice “${payload.title}”.`, {
+        action: 'Published Notice',
+        section: 'Notices & Adverts',
+      });
+    }
+    resetForm();
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-12">
+      <form
+        onSubmit={handleSubmit}
+        className="min-w-0 space-y-4 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
+      >
+        <h2 className="font-serif text-xl font-bold text-[#0E233F]">
+          {editingId ? 'Edit Official Notice' : 'Publish Notice or Advert'}
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Category</label>
+            <select
+              value={kind}
+              onChange={(e) => setKind(e.target.value as AnnouncementKind)}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            >
+              <option value="Announcement">Announcement</option>
+              <option value="Admissions Notice">Admissions Notice</option>
+              <option value="School Advert">School Advert</option>
+              <option value="Tender / Recruitment">Tender / Recruitment</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Deadline / Effective Date *</label>
+            <input
+              type="text"
+              required
+              value={effectiveDate}
+              onChange={(e) => setEffectiveDate(e.target.value)}
+              placeholder="e.g. Jan 12, 2027"
+              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-[#0E233F]">Notice Headline *</label>
+          <input
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-[#0E233F]">Target Audience</label>
+          <input
+            type="text"
+            value={audience}
+            onChange={(e) => setAudience(e.target.value)}
+            className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-[#0E233F]">Notice Text *</label>
+          <textarea
+            rows={4}
+            required
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            className="mt-1 w-full rounded-md border border-[#D4CEC2] bg-white p-2.5 text-sm"
+          />
+        </div>
+
+        <div className="space-y-3 rounded-md border border-[#D4CEC2] bg-white p-4">
+          <p className="text-xs font-semibold tracking-wider text-[#0E233F] uppercase">
+            Auto-Close Schedule (East Africa Time)
+          </p>
+          <p className="text-[11px] leading-relaxed text-[#4A5568]">
+            Set an exact closing date and time so tenders, admissions adverts, or event notices close
+            automatically in real time.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-[#0E233F]">
+                Auto-Close Date (EAT)
+              </label>
+              <input
+                type="date"
+                value={closingIsoDate}
+                onChange={(e) => setClosingIsoDate(e.target.value)}
+                className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] px-3 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#0E233F]">
+                Closing Time (EAT, 24h)
+              </label>
+              <input
+                type="time"
+                value={closingTime}
+                onChange={(e) => setClosingTime(e.target.value)}
+                className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] px-3 font-mono text-xs"
+              />
+            </div>
+          </div>
+        </div>
+
+        {kind === 'Tender / Recruitment' && (
+          <div className="space-y-3 rounded-md border border-[#D4CEC2] bg-white p-4">
+            <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+              Procurement &amp; Tender Details
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#0E233F]">
+                  Tender Reference No.
+                </label>
+                <input
+                  type="text"
+                  value={tenderRef}
+                  onChange={(e) => setTenderRef(e.target.value)}
+                  placeholder="IMSS/TEND/2027/03"
+                  className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] px-3 font-mono text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#0E233F]">
+                  Procurement Category
+                </label>
+                <select
+                  value={tenderCategory}
+                  onChange={(e) =>
+                    setTenderCategory(
+                      e.target.value as NonNullable<SchoolAnnouncement['tenderCategory']>
+                    )
+                  }
+                  className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-2.5 text-xs"
+                >
+                  <option value="Supply of Goods">Supply of Goods</option>
+                  <option value="Works & Construction">Works &amp; Construction</option>
+                  <option value="Services & Consultancy">Services &amp; Consultancy</option>
+                  <option value="Staff Recruitment">Staff Recruitment</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-[#0E233F]">
+                  Submission Venue / Desk
+                </label>
+                <input
+                  type="text"
+                  value={submissionPlace}
+                  onChange={(e) => setSubmissionPlace(e.target.value)}
+                  className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] px-3 text-xs"
+                />
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#0E233F]">
+              <input
+                type="checkbox"
+                checked={tenderClosed}
+                onChange={(e) => setTenderClosed(e.target.checked)}
+                className="h-4 w-4 accent-[#7D1D25]"
+              />
+              <span>Mark tender as manually closed immediately</span>
+            </label>
+          </div>
+        )}
+
+        <div>
+          <label className="block text-xs font-semibold text-[#0E233F]">
+            Optional Poster Image Upload{' '}
+            {isCloudinaryConfigured(cloudinaryConfig) ? '(Cloudinary HD)' : '(Auto-Optimized)'}
+          </label>
+          <p className="mt-0.5 text-[11px] text-[#4A5568]">
+            Any uploaded image is automatically framed inside the downloadable school notice poster
+            PNG together with your headline, deadline, and full notice details.
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#FAF8F5]">
+              <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
+              <span>{uploadingPoster ? 'Uploading Poster...' : 'Upload Poster Image'}</span>
+              <input
+                type="file"
+                accept="image/*"
+                disabled={uploadingPoster}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) {
+                    void handleImageUpload(
+                      file,
+                      cloudinaryConfig,
+                      setUploadingPoster,
+                      (url, note) => {
+                        setPosterImage(url);
+                        setPosterUploadNote(note);
+                      },
+                      onNotifyError
+                    );
+                  }
+                }}
+                className="sr-only"
+              />
+            </label>
+            <input
+              type="url"
+              value={posterImage}
+              onChange={(e) => setPosterImage(e.target.value)}
+              placeholder="Or paste https:// poster URL"
+              className="min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs sm:min-w-[180px] sm:flex-1"
+            />
+          </div>
+          {(uploadingPoster || posterUploadNote) && (
+            <p className="mt-1 text-[11px] font-medium text-[#0F766E]">
+              {uploadingPoster ? 'Uploading poster image...' : posterUploadNote}
+            </p>
+          )}
+          {posterImage && (
+            <div className="mt-3 space-y-2.5 rounded-md border border-[#D4CEC2] bg-white p-3">
+              <div className="flex items-center gap-3">
+                <ImageWithFallback
+                  src={posterImage}
+                  alt={posterAlt || 'Uploaded poster preview'}
+                  className="h-14 w-14 shrink-0 rounded border border-[#E4DFD5] object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-[#0E233F]">Attached Poster Image</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPosterImage('');
+                      setPosterAlt('');
+                      setPosterUploadNote('');
+                    }}
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#7D1D25] hover:underline"
+                  >
+                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    <span>Remove Poster</span>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#0E233F]">
+                  Poster Image Alt Description
+                </label>
+                <input
+                  type="text"
+                  value={posterAlt}
+                  onChange={(e) => setPosterAlt(e.target.value)}
+                  placeholder="Describe poster visual for screen readers"
+                  className="mt-1 min-h-[36px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Button Label (optional)</label>
+            <input
+              type="text"
+              value={ctaLabel}
+              onChange={(e) => setCtaLabel(e.target.value)}
+              placeholder="View Fee Guide"
+              className="mt-1 min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Target Page</label>
+            <select
+              value={targetRoute}
+              onChange={(e) => setTargetRoute(e.target.value as PageRoute)}
+              className="mt-1 min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            >
+              <option value="admissions">Admissions &amp; Fees</option>
+              <option value="academics">Academics &amp; Terms</option>
+              <option value="events">Events &amp; Honours</option>
+              <option value="news">School News</option>
+              <option value="contact">Contact Office</option>
+            </select>
+          </div>
+        </div>
+        <label className="flex items-center gap-2 text-xs font-semibold text-[#0E233F]">
+          <input
+            type="checkbox"
+            checked={pinned}
+            onChange={(e) => setPinned(e.target.checked)}
+            className="h-4 w-4 accent-[#7D1D25]"
+          />
+          <span>Pin as featured homepage notice</span>
+        </label>
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md bg-[#7D1D25] px-4 py-2 text-xs font-semibold text-white hover:bg-[#61141B]"
+          >
+            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{editingId ? 'Save Notice' : 'Publish Notice'}</span>
+          </button>
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="min-h-[42px] rounded-md border border-[#D4CEC2] bg-white px-4 text-xs font-semibold text-[#0E233F]"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+
+      <div className="min-w-0 space-y-3 lg:col-span-7">
+        {announcements.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-[#D4CEC2] bg-white p-10 text-center text-sm text-[#4A5568]">
+            No official notices published.
+          </div>
+        ) : (
+          announcements.map((item) => {
+            const realtime = getAnnouncementRealtimeStatus(item);
+            return (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between gap-3 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:flex-row sm:items-start sm:p-5"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#7D1D25]">
+                    {item.kind}
+                    {realtime.label ? ` · ${realtime.label}` : ''}
+                    {realtime.countdownText ? ` (${realtime.countdownText})` : ''}
+                    {item.tenderRef ? ` · ${item.tenderRef}` : ''} · {item.effectiveDate}
+                    {item.pinned ? ' · Pinned' : ''}
+                  </p>
+                  <h3 className="font-serif text-base font-bold text-[#0E233F]">{item.title}</h3>
+                  <p className="mt-1 text-xs text-[#4A5568]">{item.body}</p>
+                </div>
+                <div className="flex shrink-0 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onTogglePin(item.id)}
+                    title="Toggle Pin"
+                    aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title}`}
+                    className={`inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border px-2.5 text-xs font-semibold ${
+                      item.pinned
+                        ? 'border-[#7D1D25] bg-[#FDF5F5] text-[#7D1D25]'
+                        : 'border-[#D4CEC2] text-[#0E233F]'
+                    }`}
+                  >
+                    <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(item.id);
+                      setKind(item.kind);
+                      setTitle(item.title);
+                      setAudience(item.audience);
+                      setEffectiveDate(item.effectiveDate);
+                      setBody(item.body);
+                      setPosterImage(item.posterImage ?? '');
+                      setPosterUploadNote('');
+                      setPosterAlt(item.posterAlt ?? '');
+                      setCtaLabel(item.ctaLabel ?? '');
+                      setTargetRoute(item.targetRoute ?? 'admissions');
+                      setPinned(Boolean(item.pinned));
+                      setTenderRef(item.tenderRef ?? '');
+                      setTenderCategory(item.tenderCategory ?? 'Supply of Goods');
+                      setClosingIsoDate(item.closingIsoDate ?? '');
+                      setClosingTime(item.closingTime ?? '17:00');
+                      setSubmissionPlace(
+                        item.submissionPlace ?? 'School Tender Box · Principal’s Administration Block'
+                      );
+                      setTenderClosed(Boolean(item.tenderClosed));
+                    }}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D4CEC2] px-3 text-xs font-semibold text-[#0E233F]"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDelete(item.id);
+                      onNotifySuccess(`Deleted notice “${item.title}”.`);
+                    }}
+                    aria-label={`Delete ${item.title}`}
+                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#7D1D25]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ==================== 3. EVENTS & HONOURS (FULL EDIT + ADD + DELETE) ====================
+interface AdminEventsHonoursPanelProps {
+  events: SchoolEvent[];
+  achievements: AchievementItem[];
+  cloudinaryConfig?: CloudinaryConfig;
+  onAddEvent: (evt: SchoolEvent) => void;
+  onUpdateEvent: (evt: SchoolEvent) => void;
+  onDeleteEvent: (id: string) => void;
+  onAddAchievement: (ach: AchievementItem) => void;
+  onUpdateAchievement: (ach: AchievementItem) => void;
+  onDeleteAchievement: (id: string) => void;
+  onNotifySuccess: (msg: string, auditInfo?: { action: string; section: string }) => void;
+  onNotifyError: (msg: string) => void;
+}
+
+export function AdminEventsHonoursPanel({
+  events,
+  achievements,
+  cloudinaryConfig,
+  onAddEvent,
+  onUpdateEvent,
+  onDeleteEvent,
+  onAddAchievement,
+  onUpdateAchievement,
+  onDeleteAchievement,
+  onNotifySuccess,
+  onNotifyError,
+}: AdminEventsHonoursPanelProps) {
+  const [editingEvtId, setEditingEvtId] = useState<string | null>(null);
+  const [evtTitle, setEvtTitle] = useState('');
+  const [evtCategory, setEvtCategory] = useState<SchoolEvent['category']>('Academic');
+  const [evtDate, setEvtDate] = useState('');
+  const [evtIsoDate, setEvtIsoDate] = useState('2027-03-14');
+  const [evtTime, setEvtTime] = useState('9:00 AM – 3:00 PM');
+  const [evtVenue, setEvtVenue] = useState('Main Quadrangle');
+  const [evtAudience, setEvtAudience] = useState('Students, Parents & Community');
+  const [evtDesc, setEvtDesc] = useState('');
+  const [evtRsvp, setEvtRsvp] = useState(true);
+
+  const resetEvtForm = () => {
+    setEditingEvtId(null);
+    setEvtTitle('');
+    setEvtCategory('Academic');
+    setEvtDate('');
+    setEvtIsoDate('2027-03-14');
+    setEvtTime('9:00 AM – 3:00 PM');
+    setEvtVenue('Main Quadrangle');
+    setEvtAudience('Students, Parents & Community');
+    setEvtDesc('');
+    setEvtRsvp(true);
+  };
+
+  const handleEvtSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!evtTitle.trim() || !evtDate.trim() || !evtDesc.trim()) {
+      onNotifyError('Please enter event title, display date, and description.');
+      return;
+    }
+    const payload: SchoolEvent = {
+      id: editingEvtId ?? `evt-cms-${Date.now()}`,
+      title: evtTitle.trim(),
+      category: evtCategory,
+      date: evtDate.trim(),
+      isoDate: evtIsoDate || '2027-03-14',
+      time: evtTime.trim() || '9:00 AM – 3:00 PM',
+      venue: evtVenue.trim() || 'Main Quadrangle',
+      audience: evtAudience.trim() || 'School Community',
+      description: evtDesc.trim(),
+      rsvpAvailable: evtRsvp,
+    };
+    if (editingEvtId) {
+      onUpdateEvent(payload);
+      onNotifySuccess(`Updated event “${payload.title}”.`, {
+        action: 'Updated Event',
+        section: 'Events & Honours',
+      });
+    } else {
+      onAddEvent(payload);
+      onNotifySuccess(`Added event “${payload.title}”.`, {
+        action: 'Added Event',
+        section: 'Events & Honours',
+      });
+    }
+    resetEvtForm();
+  };
+
+  const [editingAchId, setEditingAchId] = useState<string | null>(null);
+  const [achTitle, setAchTitle] = useState('');
+  const [achCategory, setAchCategory] =
+    useState<AchievementItem['category']>('Academics & STEM');
+  const [achYear, setAchYear] = useState('2026');
+  const [achLevel, setAchLevel] = useState('County / Regional Honours');
+  const [achDesc, setAchDesc] = useState('');
+  const [achOutcome, setAchOutcome] = useState('');
+  const [achMediaKey, setAchMediaKey] = useState<MediaPresetKey>('stem');
+  const [achCustomImage, setAchCustomImage] = useState('');
+  const [achImageAlt, setAchImageAlt] = useState('');
+  const [uploadingAchImg, setUploadingAchImg] = useState(false);
+  const [achUploadNote, setAchUploadNote] = useState('');
+
+  const resetAchForm = () => {
+    setEditingAchId(null);
+    setAchTitle('');
+    setAchCategory('Academics & STEM');
+    setAchYear('2026');
+    setAchLevel('County / Regional Honours');
+    setAchDesc('');
+    setAchOutcome('');
+    setAchCustomImage('');
+    setAchImageAlt('');
+    setAchUploadNote('');
+  };
+
+  const handleAchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!achTitle.trim() || !achDesc.trim() || !achOutcome.trim()) {
+      onNotifyError('Please fill in achievement title, outcome, and description.');
+      return;
+    }
+    const payload: AchievementItem = {
+      id: editingAchId ?? `ach-cms-${Date.now()}`,
+      title: achTitle.trim(),
+      category: achCategory,
+      year: achYear.trim() || '2026',
+      level: achLevel.trim() || 'Regional Honours',
+      description: achDesc.trim(),
+      outcome: achOutcome.trim(),
+      image: achCustomImage.trim() || MEDIA_PRESETS[achMediaKey].image,
+      imageAlt: achImageAlt.trim() || `${achTitle.trim()} — Inkiito Manoh Senior School`,
+    };
+    if (editingAchId) {
+      onUpdateAchievement(payload);
+      onNotifySuccess(`Updated achievement “${payload.title}”.`, {
+        action: 'Updated Achievement',
+        section: 'Events & Honours',
+      });
+    } else {
+      onAddAchievement(payload);
+      onNotifySuccess(`Added achievement “${payload.title}”.`, {
+        action: 'Added Achievement',
+        section: 'Events & Honours',
+      });
+    }
+    resetAchForm();
+  };
+
+  return (
+    <div className="space-y-10">
+      <div className="grid gap-6 lg:grid-cols-12">
+        <form
+          onSubmit={handleEvtSubmit}
+          className="min-w-0 space-y-3 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
+        >
+          <h2 className="font-serif text-lg font-bold text-[#0E233F]">
+            {editingEvtId ? 'Edit Upcoming Event' : 'Add School Event'}
+          </h2>
+          <input
+            type="text"
+            required
+            value={evtTitle}
+            onChange={(e) => setEvtTitle(e.target.value)}
+            placeholder="Event Title *"
+            className="min-h-[40px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-sm"
+          />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select
+              value={evtCategory}
+              onChange={(e) => setEvtCategory(e.target.value as SchoolEvent['category'])}
+              className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            >
+              <option value="Academic">Academic</option>
+              <option value="Cultural">Cultural</option>
+              <option value="Sports">Sports</option>
+              <option value="Admissions">Admissions</option>
+            </select>
+            <input
+              type="text"
+              required
+              value={evtDate}
+              onChange={(e) => setEvtDate(e.target.value)}
+              placeholder="Display Date e.g. Dec 5, 2026 *"
+              className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+            <div>
+              <label className="block text-[11px] font-semibold text-[#4A5568]">
+                Calendar Sort Date (ISO)
+              </label>
+              <input
+                type="date"
+                value={evtIsoDate}
+                onChange={(e) => setEvtIsoDate(e.target.value)}
+                className="mt-0.5 min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-[#4A5568]">
+                Time Window
+              </label>
+              <input
+                type="text"
+                value={evtTime}
+                onChange={(e) => setEvtTime(e.target.value)}
+                placeholder="9:00 AM – 3:00 PM"
+                className="mt-0.5 min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+              />
+            </div>
+            <input
+              type="text"
+              value={evtVenue}
+              onChange={(e) => setEvtVenue(e.target.value)}
+              placeholder="Venue"
+              className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+            <input
+              type="text"
+              value={evtAudience}
+              onChange={(e) => setEvtAudience(e.target.value)}
+              placeholder="Target Audience (e.g. Parents & Guardians)"
+              className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+          <textarea
+            rows={3}
+            required
+            value={evtDesc}
+            onChange={(e) => setEvtDesc(e.target.value)}
+            placeholder="Event Description *"
+            className="w-full rounded border border-[#D4CEC2] bg-white p-2.5 text-sm"
+          />
+          <label className="flex items-center gap-2 text-xs font-semibold text-[#0E233F]">
+            <input
+              type="checkbox"
+              checked={evtRsvp}
+              onChange={(e) => setEvtRsvp(e.target.checked)}
+              className="h-4 w-4 accent-[#7D1D25]"
+            />
+            <span>Enable public visitor RSVP button</span>
+          </label>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded bg-[#7D1D25] px-4 text-xs font-semibold text-white"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{editingEvtId ? 'Save Event' : 'Add Event'}</span>
+            </button>
+            {editingEvtId && (
+              <button
+                type="button"
+                onClick={resetEvtForm}
+                className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="min-w-0 space-y-3 lg:col-span-7">
+          <h3 className="font-serif text-lg font-bold text-[#0E233F]">
+            Calendar Events ({events.length})
+          </h3>
+          {events.map((evt) => (
+            <div
+              key={evt.id}
+              className="flex flex-col justify-between gap-2 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#7D1D25]">
+                  {evt.category} · {evt.date} · {evt.venue} · {evt.audience}
+                </p>
+                <p className="font-serif font-bold text-[#0E233F]">{evt.title}</p>
+                <p className="mt-1 text-xs text-[#4A5568]">{evt.description}</p>
+              </div>
+              <div className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingEvtId(evt.id);
+                    setEvtTitle(evt.title);
+                    setEvtCategory(evt.category);
+                    setEvtDate(evt.date);
+                    setEvtIsoDate(evt.isoDate);
+                    setEvtTime(evt.time);
+                    setEvtVenue(evt.venue);
+                    setEvtAudience(evt.audience);
+                    setEvtDesc(evt.description);
+                    setEvtRsvp(evt.rsvpAvailable);
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#0E233F]"
+                >
+                  <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteEvent(evt.id);
+                    onNotifySuccess(`Removed event “${evt.title}”.`);
+                  }}
+                  aria-label={`Delete ${evt.title}`}
+                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-2.5 text-xs text-[#7D1D25]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-6 border-t border-[#E4DFD5] pt-8 lg:grid-cols-12">
+        <form
+          onSubmit={handleAchSubmit}
+          className="min-w-0 space-y-3 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
+        >
+          <h2 className="font-serif text-lg font-bold text-[#0E233F]">
+            {editingAchId ? 'Edit Honour / Achievement' : 'Add Student Honour'}
+          </h2>
+          <input
+            type="text"
+            required
+            value={achTitle}
+            onChange={(e) => setAchTitle(e.target.value)}
+            placeholder="Achievement Title *"
+            className="min-h-[40px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-sm"
+          />
+          <div className="grid gap-2 sm:grid-cols-3">
+            <select
+              value={achCategory}
+              onChange={(e) => setAchCategory(e.target.value as AchievementItem['category'])}
+              className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-2.5 text-xs sm:col-span-2"
+            >
+              <option value="Academics & STEM">Academics &amp; STEM</option>
+              <option value="Sports & Athletics">Sports &amp; Athletics</option>
+              <option value="Arts & Culture">Arts &amp; Culture</option>
+            </select>
+            <input
+              type="text"
+              value={achYear}
+              onChange={(e) => setAchYear(e.target.value)}
+              placeholder="Year"
+              className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 font-mono text-xs"
+            />
+          </div>
+          <input
+            type="text"
+            value={achLevel}
+            onChange={(e) => setAchLevel(e.target.value)}
+            placeholder="Competition Level"
+            className="min-h-[40px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+          />
+          <input
+            type="text"
+            required
+            value={achOutcome}
+            onChange={(e) => setAchOutcome(e.target.value)}
+            placeholder="Verified Outcome (e.g. National Qualifiers) *"
+            className="min-h-[40px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+          />
+          <textarea
+            rows={3}
+            required
+            value={achDesc}
+            onChange={(e) => setAchDesc(e.target.value)}
+            placeholder="Achievement Description *"
+            className="w-full rounded border border-[#D4CEC2] bg-white p-2.5 text-sm"
+          />
+          <select
+            value={achMediaKey}
+            onChange={(e) => setAchMediaKey(e.target.value as MediaPresetKey)}
+            className="min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+          >
+            {ALL_MEDIA_KEYS.map((k) => (
+              <option key={k} value={k}>
+                Preset Photo: {MEDIA_PRESETS[k].label}
+              </option>
+            ))}
+          </select>
+          <div className="space-y-2 rounded-md border border-[#D4CEC2] bg-white p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
+                <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
+                <span>{uploadingAchImg ? 'Uploading...' : 'Upload Honour Photo'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploadingAchImg}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) {
+                      void handleImageUpload(
+                        file,
+                        cloudinaryConfig,
+                        setUploadingAchImg,
+                        (url, note) => {
+                          setAchCustomImage(url);
+                          setAchUploadNote(note);
+                        },
+                        onNotifyError
+                      );
+                    }
+                  }}
+                  className="sr-only"
+                />
+              </label>
+              <input
+                type="url"
+                value={achCustomImage}
+                onChange={(e) => setAchCustomImage(e.target.value)}
+                placeholder="Or paste https:// photo URL"
+                className="min-h-[38px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs sm:min-w-[180px] sm:flex-1"
+              />
+              {achCustomImage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAchCustomImage('');
+                    setAchUploadNote('');
+                  }}
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#7D1D25]"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            {(uploadingAchImg || achUploadNote) && (
+              <p className="text-[11px] font-medium text-[#0F766E]">
+                {uploadingAchImg ? 'Uploading honour photograph...' : achUploadNote}
+              </p>
+            )}
+            <input
+              type="text"
+              value={achImageAlt}
+              onChange={(e) => setAchImageAlt(e.target.value)}
+              placeholder="Photo alt text (optional)"
+              className="min-h-[36px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={uploadingAchImg}
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded bg-[#0E233F] px-4 text-xs font-semibold text-white disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{editingAchId ? 'Save Honour' : 'Add Honour'}</span>
+            </button>
+            {editingAchId && (
+              <button
+                type="button"
+                onClick={resetAchForm}
+                className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="min-w-0 space-y-3 lg:col-span-7">
+          <h3 className="font-serif text-lg font-bold text-[#0E233F]">
+            Honour Roll ({achievements.length})
+          </h3>
+          {achievements.map((ach) => (
+            <div
+              key={ach.id}
+              className="flex flex-col justify-between gap-3 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:flex-row sm:items-center"
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <ImageWithFallback
+                  src={ach.image || MEDIA_PRESETS.stem.image}
+                  alt={ach.imageAlt || ach.title}
+                  className="h-14 w-16 shrink-0 rounded object-cover"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#7D1D25]">
+                    {ach.category} · {ach.year} · {ach.outcome}
+                  </p>
+                  <p className="font-serif font-bold text-[#0E233F]">{ach.title}</p>
+                  <p className="mt-1 text-xs text-[#4A5568]">{ach.description}</p>
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAchId(ach.id);
+                    setAchTitle(ach.title);
+                    setAchCategory(ach.category);
+                    setAchYear(ach.year);
+                    setAchLevel(ach.level);
+                    setAchOutcome(ach.outcome);
+                    setAchDesc(ach.description);
+                    setAchCustomImage(ach.image ?? '');
+                    setAchImageAlt(ach.imageAlt ?? '');
+                    setAchUploadNote('');
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#0E233F]"
+                >
+                  <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteAchievement(ach.id);
+                    onNotifySuccess(`Removed honour “${ach.title}”.`);
+                  }}
+                  aria-label={`Delete ${ach.title}`}
+                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-2.5 text-xs text-[#7D1D25]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== 4. HERO SLIDER, PHOTO GALLERY & CLOUDINARY CDN ====================
+interface AdminMediaPanelProps {
+  heroSlides: HeroSlide[];
+  galleryItems: CampusGalleryItem[];
+  cloudinaryConfig: CloudinaryConfig;
+  onUpdateCloudinaryConfig: (config: CloudinaryConfig) => void;
+  onAddHeroSlide: (slide: HeroSlide) => void;
+  onUpdateHeroSlide: (slide: HeroSlide) => void;
+  onDeleteHeroSlide: (id: string) => void;
+  onAddGalleryItem: (item: CampusGalleryItem) => void;
+  onUpdateGalleryItem: (item: CampusGalleryItem) => void;
+  onDeleteGalleryItem: (id: string) => void;
+  onNotifySuccess: (msg: string, auditInfo?: { action: string; section: string }) => void;
+  onNotifyError: (msg: string) => void;
+}
+
+export function AdminMediaPanel({
+  heroSlides,
+  galleryItems,
+  cloudinaryConfig,
+  onUpdateCloudinaryConfig,
+  onAddHeroSlide,
+  onUpdateHeroSlide,
+  onDeleteHeroSlide,
+  onAddGalleryItem,
+  onUpdateGalleryItem,
+  onDeleteGalleryItem,
+  onNotifySuccess,
+  onNotifyError,
+}: AdminMediaPanelProps) {
+  const [cloudName, setCloudName] = useState(cloudinaryConfig.cloudName);
+  const [uploadPreset, setUploadPreset] = useState(cloudinaryConfig.uploadPreset);
+  const [cloudFolder, setCloudFolder] = useState(cloudinaryConfig.folder || 'inkiito-manoh');
+  const cloudinaryActive = isCloudinaryConfigured(cloudinaryConfig);
+
+  const [editingHeroId, setEditingHeroId] = useState<string | null>(null);
+  const [heroKind, setHeroKind] = useState<HeroSlide['kind']>('achievement');
+  const [heroKicker, setHeroKicker] = useState('');
+  const [heroDateOrYear, setHeroDateOrYear] = useState('2026 / 2027');
+  const [heroTitle, setHeroTitle] = useState('');
+  const [heroSummary, setHeroSummary] = useState('');
+  const [heroMetric, setHeroMetric] = useState('');
+  const [heroCta, setHeroCta] = useState('Learn More');
+  const [heroTarget, setHeroTarget] = useState<PageRoute>('admissions');
+  const [heroMediaKey, setHeroMediaKey] = useState<MediaPresetKey>('campus');
+  const [heroCustomImg, setHeroCustomImg] = useState('');
+  const [heroImageAlt, setHeroImageAlt] = useState('');
+  const [heroTabLabel, setHeroTabLabel] = useState('');
+  const [uploadingHeroImg, setUploadingHeroImg] = useState(false);
+  const [heroUploadNote, setHeroUploadNote] = useState('');
+
+  const resetHeroForm = () => {
+    setEditingHeroId(null);
+    setHeroKind('achievement');
+    setHeroKicker('');
+    setHeroDateOrYear('2026 / 2027');
+    setHeroTitle('');
+    setHeroSummary('');
+    setHeroMetric('');
+    setHeroCta('Learn More');
+    setHeroTarget('admissions');
+    setHeroMediaKey('campus');
+    setHeroCustomImg('');
+    setHeroImageAlt('');
+    setHeroTabLabel('');
+    setHeroUploadNote('');
+  };
+
+  const handleSaveCloudinary = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cloudName.trim() || !uploadPreset.trim()) {
+      onNotifyError(
+        'Please enter both your Cloudinary Cloud Name and an Unsigned Upload Preset name.'
+      );
+      return;
+    }
+    onUpdateCloudinaryConfig({
+      cloudName: cloudName.trim(),
+      uploadPreset: uploadPreset.trim(),
+      folder: cloudFolder.trim() || 'inkiito-manoh',
+    });
+    onNotifySuccess(
+      `Saved Cloudinary CDN settings (${cloudName.trim()} / ${uploadPreset.trim()}). All future uploads will stream via Cloudinary HD.`,
+      { action: 'Updated Cloudinary CDN', section: 'Media CDN' }
+    );
+  };
+
+  const handleHeroSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!heroKicker.trim() || !heroTitle.trim() || !heroSummary.trim()) {
+      onNotifyError('Please enter kicker, headline, and summary for the hero slide.');
+      return;
+    }
+    const existingIndex = editingHeroId
+      ? heroSlides.findIndex((s) => s.id === editingHeroId)
+      : -1;
+    const slideNumber = existingIndex >= 0 ? existingIndex + 1 : heroSlides.length + 1;
+    const payload: HeroSlide = {
+      id: editingHeroId ?? `slide-cms-${Date.now()}`,
+      kind: heroKind,
+      kicker: heroKicker.trim(),
+      dateOrYear: heroDateOrYear.trim() || '2026',
+      title: heroTitle.trim(),
+      summary: heroSummary.trim(),
+      metricOrVenue: heroMetric.trim() || 'Inkiito Manoh Campus',
+      image: heroCustomImg.trim() || MEDIA_PRESETS[heroMediaKey].image,
+      imageAlt: heroImageAlt.trim() || MEDIA_PRESETS[heroMediaKey].defaultAlt,
+      ctaLabel: heroCta.trim() || 'Explore Details',
+      targetRoute: heroTarget,
+      tabLabel:
+        heroTabLabel.trim() ||
+        `${String(slideNumber).padStart(2, '0')} · ${heroTitle.trim().slice(0, 18)}`,
+    };
+    if (editingHeroId) {
+      onUpdateHeroSlide(payload);
+      onNotifySuccess(`Updated Hero Slide “${payload.title}”.`, {
+        action: 'Updated Hero Slide',
+        section: 'Hero Slider',
+      });
+    } else {
+      onAddHeroSlide(payload);
+      onNotifySuccess(`Added Hero Slide “${payload.title}”.`, {
+        action: 'Added Hero Slide',
+        section: 'Hero Slider',
+      });
+    }
+    resetHeroForm();
+  };
+
+  const [editingGalId, setEditingGalId] = useState<string | null>(null);
+  const [galTitle, setGalTitle] = useState('');
+  const [galCategory, setGalCategory] =
+    useState<CampusGalleryItem['category']>('School Facilities');
+  const [galLocation, setGalLocation] = useState('Main Campus');
+  const [galCaption, setGalCaption] = useState('');
+  const [galMediaKey, setGalMediaKey] = useState<MediaPresetKey>('library');
+  const [galCustomImg, setGalCustomImg] = useState('');
+  const [galImageAlt, setGalImageAlt] = useState('');
+  const [uploadingGalImg, setUploadingGalImg] = useState(false);
+  const [galUploadNote, setGalUploadNote] = useState('');
+
+  const resetGalForm = () => {
+    setEditingGalId(null);
+    setGalTitle('');
+    setGalCaption('');
+    setGalCustomImg('');
+    setGalImageAlt('');
+    setGalUploadNote('');
+  };
+
+  const handleGalSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const resolvedTitle = galTitle.trim() || MEDIA_PRESETS[galMediaKey].label;
+    const resolvedImage = galCustomImg.trim() || MEDIA_PRESETS[galMediaKey].image;
+    const payload: CampusGalleryItem = {
+      id: editingGalId ?? `gal-cms-${Date.now()}`,
+      title: resolvedTitle,
+      category: galCategory,
+      location: galLocation.trim() || 'Main Campus',
+      caption: galCaption.trim(),
+      image: resolvedImage,
+      imageAlt: galImageAlt.trim() || `${resolvedTitle} — Inkiito Manoh Senior School`,
+    };
+    if (editingGalId) {
+      onUpdateGalleryItem(payload);
+      onNotifySuccess(`Updated gallery photo “${payload.title}”.`, {
+        action: 'Updated Gallery Photo',
+        section: 'Photo Gallery',
+      });
+    } else {
+      onAddGalleryItem(payload);
+      onNotifySuccess(`Added gallery photo “${payload.title}”.`, {
+        action: 'Added Gallery Photo',
+        section: 'Photo Gallery',
+      });
+    }
+    resetGalForm();
+  };
+
+  return (
+    <div className="space-y-10">
+      {/* Cloudinary HD Image CDN Configuration Card */}
+      <section className="rounded-lg border border-[#E4DFD5] bg-white p-4 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 border-b border-[#E4DFD5] pb-4 lg:flex-row lg:items-center">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E4DFD5] bg-[#FAF8F5] text-[#0E233F]">
+              <Cloud className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                High-Resolution Media CDN
+              </p>
+              <h2 className="font-serif text-xl font-bold text-[#0E233F]">
+                Cloudinary Automatic Image Optimization
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#4A5568]">
+                Connect a free Cloudinary unsigned upload preset so school gallery photos, hero banners,
+                and notice posters upload directly in HD (<code className="font-mono">f_auto,q_auto</code>)
+                without filling up Firestore document quotas.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            {cloudinaryActive ? (
+              <span className="inline-flex items-center gap-1.5 text-[#0F766E]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Connected · {cloudinaryConfig.cloudName}</span>
+              </span>
+            ) : (
+              <span className="text-[#4A5568]">Compact Browser Fallback Active</span>
+            )}
+          </div>
+        </div>
+
+        <form onSubmit={handleSaveCloudinary} className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4 md:items-end">
+          <div>
+            <label htmlFor="cld-cloud-name" className="block text-xs font-semibold text-[#0E233F]">
+              Cloudinary Cloud Name
+            </label>
+            <input
+              id="cld-cloud-name"
+              type="text"
+              value={cloudName}
+              onChange={(e) => setCloudName(e.target.value)}
+              placeholder="e.g. dxi8abc12"
+              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 font-mono text-xs text-[#0E233F]"
+            />
+          </div>
+          <div>
+            <label htmlFor="cld-upload-preset" className="block text-xs font-semibold text-[#0E233F]">
+              Unsigned Upload Preset
+            </label>
+            <input
+              id="cld-upload-preset"
+              type="text"
+              value={uploadPreset}
+              onChange={(e) => setUploadPreset(e.target.value)}
+              placeholder="e.g. inkiito_unsigned"
+              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 font-mono text-xs text-[#0E233F]"
+            />
+          </div>
+          <div>
+            <label htmlFor="cld-folder" className="block text-xs font-semibold text-[#0E233F]">
+              Target Folder (Optional)
+            </label>
+            <input
+              id="cld-folder"
+              type="text"
+              value={cloudFolder}
+              onChange={(e) => setCloudFolder(e.target.value)}
+              placeholder="inkiito-manoh"
+              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 font-mono text-xs text-[#0E233F]"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded bg-[#0E233F] px-4 text-xs font-semibold text-white hover:bg-[#17365E]"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Save Cloudinary</span>
+            </button>
+            {cloudinaryActive && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCloudName('');
+                  setUploadPreset('');
+                  onUpdateCloudinaryConfig({
+                    cloudName: '',
+                    uploadPreset: '',
+                    folder: cloudFolder.trim() || 'inkiito-manoh',
+                  });
+                  onNotifySuccess('Cleared Cloudinary configuration; using inline optimization.');
+                }}
+                className="min-h-[40px] rounded border border-[#D4CEC2] px-3 text-xs font-semibold text-[#7D1D25]"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <form
+          onSubmit={handleHeroSubmit}
+          className="min-w-0 space-y-3 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
+        >
+          <h2 className="font-serif text-lg font-bold text-[#0E233F]">
+            {editingHeroId ? 'Edit Homepage Hero Slide' : 'Add Hero Slide'}
+          </h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select
+              value={heroKind}
+              onChange={(e) => setHeroKind(e.target.value as HeroSlide['kind'])}
+              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            >
+              <option value="achievement">Achievement</option>
+              <option value="event">Upcoming Event</option>
+            </select>
+            <input
+              type="text"
+              value={heroDateOrYear}
+              onChange={(e) => setHeroDateOrYear(e.target.value)}
+              placeholder="Year / Date"
+              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+          <input
+            type="text"
+            required
+            value={heroKicker}
+            onChange={(e) => setHeroKicker(e.target.value)}
+            placeholder="Kicker e.g. 2027 Senior School Intake *"
+            className="min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+          />
+          <input
+            type="text"
+            required
+            value={heroTitle}
+            onChange={(e) => setHeroTitle(e.target.value)}
+            placeholder="Slide Headline *"
+            className="min-h-[40px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-sm"
+          />
+          <textarea
+            rows={2}
+            required
+            value={heroSummary}
+            onChange={(e) => setHeroSummary(e.target.value)}
+            placeholder="Slide Summary *"
+            className="w-full rounded border border-[#D4CEC2] bg-white p-2.5 text-sm"
+          />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input
+              type="text"
+              value={heroMetric}
+              onChange={(e) => setHeroMetric(e.target.value)}
+              placeholder="Metric or Venue (e.g. Main Hall)"
+              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+            <input
+              type="text"
+              value={heroTabLabel}
+              onChange={(e) => setHeroTabLabel(e.target.value)}
+              placeholder="Tab Label (optional)"
+              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+            <input
+              type="text"
+              value={heroCta}
+              onChange={(e) => setHeroCta(e.target.value)}
+              placeholder="CTA Button Text"
+              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+            <select
+              value={heroTarget}
+              onChange={(e) => setHeroTarget(e.target.value as PageRoute)}
+              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            >
+              <option value="admissions">Admissions</option>
+              <option value="academics">Academics</option>
+              <option value="events">Events</option>
+              <option value="news">News</option>
+              <option value="about">About</option>
+              <option value="campus-life">Campus Life</option>
+              <option value="announcements">Official Notices</option>
+            </select>
+          </div>
+          <select
+            value={heroMediaKey}
+            onChange={(e) => setHeroMediaKey(e.target.value as MediaPresetKey)}
+            className="min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+          >
+            {ALL_MEDIA_KEYS.map((k) => (
+              <option key={k} value={k}>
+                Preset Photo: {MEDIA_PRESETS[k].label}
+              </option>
+            ))}
+          </select>
+          <div className="space-y-2 rounded-md border border-[#D4CEC2] bg-white p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
+                <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
+                <span>{uploadingHeroImg ? 'Uploading...' : 'Upload Banner Image'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploadingHeroImg}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) {
+                      void handleImageUpload(
+                        file,
+                        cloudinaryConfig,
+                        setUploadingHeroImg,
+                        (url, note) => {
+                          setHeroCustomImg(url);
+                          setHeroUploadNote(note);
+                        },
+                        onNotifyError
+                      );
+                    }
+                  }}
+                  className="sr-only"
+                />
+              </label>
+              <input
+                type="url"
+                value={heroCustomImg}
+                onChange={(e) => setHeroCustomImg(e.target.value)}
+                placeholder="Or paste https:// image URL"
+                className="min-h-[38px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs sm:min-w-[180px] sm:flex-1"
+              />
+              {heroCustomImg && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeroCustomImg('');
+                    setHeroUploadNote('');
+                  }}
+                  className="inline-flex min-h-[38px] items-center rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#7D1D25]"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            {(uploadingHeroImg || heroUploadNote) && (
+              <p className="text-[11px] font-medium text-[#0F766E]">
+                {uploadingHeroImg ? 'Uploading hero banner...' : heroUploadNote}
+              </p>
+            )}
+            <input
+              type="text"
+              value={heroImageAlt}
+              onChange={(e) => setHeroImageAlt(e.target.value)}
+              placeholder="Banner alt text (for accessibility & SEO)"
+              className="min-h-[36px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={uploadingHeroImg}
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded bg-[#7D1D25] px-4 text-xs font-semibold text-white disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{editingHeroId ? 'Update Slide' : 'Add Slide'}</span>
+            </button>
+            {editingHeroId && (
+              <button
+                type="button"
+                onClick={resetHeroForm}
+                className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="min-w-0 space-y-3 lg:col-span-7">
+          <h3 className="font-serif text-lg font-bold text-[#0E233F]">
+            Active Hero Slides ({heroSlides.length})
+          </h3>
+          {heroSlides.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-[#D4CEC2] bg-white p-8 text-center text-xs text-[#4A5568]">
+              Hero slider is currently empty — public homepage displays the static institutional
+              banner cleanly.
+            </div>
+          ) : (
+            heroSlides.map((slide) => (
+              <div
+                key={slide.id}
+                className="flex flex-col justify-between gap-3 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:flex-row sm:items-center"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <ImageWithFallback
+                    src={slide.image}
+                    alt={slide.imageAlt}
+                    className="h-14 w-20 shrink-0 rounded object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#7D1D25]">{slide.kicker}</p>
+                    <p className="font-serif text-sm font-bold text-[#0E233F]">{slide.title}</p>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-[#4A5568]">{slide.summary}</p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingHeroId(slide.id);
+                      setHeroKind(slide.kind);
+                      setHeroKicker(slide.kicker);
+                      setHeroDateOrYear(slide.dateOrYear);
+                      setHeroTitle(slide.title);
+                      setHeroSummary(slide.summary);
+                      setHeroMetric(slide.metricOrVenue);
+                      setHeroCta(slide.ctaLabel);
+                      setHeroTarget(slide.targetRoute);
+                      setHeroCustomImg(slide.image);
+                      setHeroImageAlt(slide.imageAlt);
+                      setHeroTabLabel(slide.tabLabel ?? '');
+                      setHeroUploadNote('');
+                    }}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#0E233F]"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteHeroSlide(slide.id);
+                      onNotifySuccess(`Removed hero slide “${slide.title}”.`);
+                    }}
+                    aria-label={`Delete ${slide.title}`}
+                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-2.5 text-xs text-[#7D1D25]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 border-t border-[#E4DFD5] pt-8 lg:grid-cols-12">
+        <form
+          onSubmit={handleGalSubmit}
+          className="min-w-0 space-y-3 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
+        >
+          <h2 className="font-serif text-lg font-bold text-[#0E233F]">
+            {editingGalId ? 'Edit Campus Gallery Photo' : 'Add Photo Gallery Item'}
+          </h2>
+          <input
+            type="text"
+            value={galTitle}
+            onChange={(e) => setGalTitle(e.target.value)}
+            placeholder="Photo Label (optional)"
+            className="min-h-[40px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-sm"
+          />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select
+              value={galCategory}
+              onChange={(e) => setGalCategory(e.target.value as CampusGalleryItem['category'])}
+              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            >
+              <option value="School Facilities">School Facilities</option>
+              <option value="Student Labs">Student Labs</option>
+              <option value="Sports & Activities">Sports &amp; Activities</option>
+            </select>
+            <input
+              type="text"
+              value={galLocation}
+              onChange={(e) => setGalLocation(e.target.value)}
+              placeholder="Campus Location (optional)"
+              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+          <textarea
+            rows={2}
+            value={galCaption}
+            onChange={(e) => setGalCaption(e.target.value)}
+            placeholder="Short Note (optional — shown on Campus Life preview)"
+            className="w-full rounded border border-[#D4CEC2] bg-white p-2.5 text-sm"
+          />
+          <select
+            value={galMediaKey}
+            onChange={(e) => setGalMediaKey(e.target.value as MediaPresetKey)}
+            className="min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+          >
+            {ALL_MEDIA_KEYS.map((k) => (
+              <option key={k} value={k}>
+                Preset Photo: {MEDIA_PRESETS[k].label}
+              </option>
+            ))}
+          </select>
+          <div className="space-y-2 rounded-md border border-[#D4CEC2] bg-white p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
+                <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
+                <span>{uploadingGalImg ? 'Uploading...' : 'Upload Gallery Photo'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploadingGalImg}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) {
+                      void handleImageUpload(
+                        file,
+                        cloudinaryConfig,
+                        setUploadingGalImg,
+                        (url, note) => {
+                          setGalCustomImg(url);
+                          setGalUploadNote(note);
+                        },
+                        onNotifyError
+                      );
+                    }
+                  }}
+                  className="sr-only"
+                />
+              </label>
+              <input
+                type="url"
+                value={galCustomImg}
+                onChange={(e) => setGalCustomImg(e.target.value)}
+                placeholder="Or paste https:// photo URL"
+                className="min-h-[38px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs sm:min-w-[180px] sm:flex-1"
+              />
+              {galCustomImg && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGalCustomImg('');
+                    setGalUploadNote('');
+                  }}
+                  className="inline-flex min-h-[38px] items-center rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#7D1D25]"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            {(uploadingGalImg || galUploadNote) && (
+              <p className="text-[11px] font-medium text-[#0F766E]">
+                {uploadingGalImg ? 'Uploading gallery photograph...' : galUploadNote}
+              </p>
+            )}
+            <input
+              type="text"
+              value={galImageAlt}
+              onChange={(e) => setGalImageAlt(e.target.value)}
+              placeholder="Photo alt text (for accessibility & SEO)"
+              className="min-h-[36px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={uploadingGalImg}
+              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded bg-[#0E233F] px-4 text-xs font-semibold text-white disabled:opacity-60"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{editingGalId ? 'Update Photo' : 'Add Photo'}</span>
+            </button>
+            {editingGalId && (
+              <button
+                type="button"
+                onClick={resetGalForm}
+                className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 text-xs font-semibold"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="min-w-0 grid gap-3 sm:grid-cols-2 lg:col-span-7">
+          {galleryItems.map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-col justify-between overflow-hidden rounded-lg border border-[#E4DFD5] bg-white"
+            >
+              <ImageWithFallback
+                src={item.image}
+                alt={item.imageAlt}
+                className="aspect-[16/10] w-full object-cover"
+              />
+              <div className="p-4">
+                <p className="text-xs font-semibold text-[#7D1D25]">
+                  {item.category} · {item.location}
+                </p>
+                <p className="mt-1 font-serif text-sm font-bold text-[#0E233F]">{item.title}</p>
+                <p className="mt-1 line-clamp-2 text-xs text-[#4A5568]">{item.caption}</p>
+                <div className="mt-3 flex gap-2 border-t border-[#E4DFD5] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingGalId(item.id);
+                      setGalTitle(item.title);
+                      setGalCategory(item.category);
+                      setGalLocation(item.location);
+                      setGalCaption(item.caption);
+                      setGalCustomImg(item.image);
+                      setGalImageAlt(item.imageAlt);
+                      setGalUploadNote('');
+                    }}
+                    className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded border border-[#D4CEC2] text-xs font-semibold text-[#0E233F]"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteGalleryItem(item.id);
+                      onNotifySuccess(`Removed photo “${item.title}”.`);
+                    }}
+                    aria-label={`Delete ${item.title}`}
+                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-3 text-xs text-[#7D1D25]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== 5. SEO METADATA, DYNAMIC SITEMAP & BACKUP ====================
+interface AdminSeoStaticPanelProps {
+  cms: SchoolCmsState;
+  initialRoute?: PageRoute;
+  onUpdatePageSeo: (route: PageRoute, config: PageSEOConfig) => void;
+  onExportStaticBundleJson: () => void;
+  onImportStaticJson: (jsonText: string) => { ok: boolean; error?: string };
+  onResetAll: () => void;
+  onNotifySuccess: (msg: string, auditInfo?: { action: string; section: string }) => void;
+  onNotifyError: (msg: string) => void;
+}
+
+export function AdminSeoStaticPanel({
+  cms,
+  initialRoute = 'home',
+  onUpdatePageSeo,
+  onExportStaticBundleJson,
+  onImportStaticJson,
+  onResetAll,
+  onNotifySuccess,
+  onNotifyError,
+}: AdminSeoStaticPanelProps) {
+  const [selectedRoute, setSelectedRoute] = useState<PageRoute>(initialRoute);
+  const currentConfig = cms.seoByRoute[selectedRoute];
+  const [seoTitle, setSeoTitle] = useState(currentConfig?.title ?? '');
+  const [seoDesc, setSeoDesc] = useState(currentConfig?.description ?? '');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+
+  const siteOrigin =
+    typeof window !== 'undefined' && window.location.origin
+      ? window.location.origin
+      : 'https://inkiitomanoh.sc.ke';
+  const liveSitemapUrl = `${siteOrigin}/sitemap.xml`;
+  const liveRobotsUrl = `${siteOrigin}/robots.txt`;
+
+  const selectRoute = (route: PageRoute) => {
+    setSelectedRoute(route);
+    const cfg = cms.seoByRoute[route];
+    setSeoTitle(cfg?.title ?? '');
+    setSeoDesc(cfg?.description ?? '');
+  };
+
+  const handleSaveSeo = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!seoTitle.trim() || !seoDesc.trim()) {
+      onNotifyError('Meta title and meta description cannot be empty.');
+      return;
+    }
+    onUpdatePageSeo(selectedRoute, {
+      ...cms.seoByRoute[selectedRoute],
+      title: seoTitle.trim(),
+      description: seoDesc.trim(),
+    });
+    onNotifySuccess(`Updated SEO metadata for route "${selectedRoute}".`, {
+      action: 'Updated SEO Metadata',
+      section: 'SEO & Sitemap',
+    });
+  };
+
+  const handleCopySitemapUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(liveSitemapUrl);
+      setCopiedUrl(true);
+      window.setTimeout(() => setCopiedUrl(false), 2500);
+      onNotifySuccess('Copied live sitemap URL for Google Search Console.');
+    } catch {
+      onNotifyError('Unable to copy automatically — please highlight and copy the sitemap URL.');
+    }
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const res = onImportStaticJson(reader.result);
+        if (res.ok) {
+          onNotifySuccess('Imported CMS JSON backup successfully.', {
+            action: 'Imported Backup JSON',
+            section: 'SEO & Backup',
+          });
+        } else {
+          onNotifyError(res.error ?? 'Failed to import JSON backup.');
+        }
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="min-w-0 space-y-2 lg:col-span-4">
+          {ROUTE_LABELS.map((item) => (
+            <button
+              key={item.route}
+              type="button"
+              onClick={() => selectRoute(item.route)}
+              className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-md border px-4 py-2.5 text-left text-xs font-semibold ${
+                selectedRoute === item.route
+                  ? 'border-[#7D1D25] bg-[#FDF5F5] text-[#7D1D25]'
+                  : 'border-[#E4DFD5] bg-white text-[#0E233F] hover:bg-[#FAF8F5]'
+              }`}
+            >
+              <span className="truncate">{item.label}</span>
+              <span className="shrink-0 font-mono text-[#64748B]">
+                {cms.seoByRoute[item.route]?.title.length ?? 0}c
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <form
+          onSubmit={handleSaveSeo}
+          className="min-w-0 space-y-4 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:p-6 lg:col-span-8"
+        >
+          <div className="flex flex-col gap-3 border-b border-[#E4DFD5] pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="font-serif text-xl font-bold text-[#0E233F]">
+              Page SEO Metadata ({selectedRoute})
+            </h2>
+            <button
+              type="submit"
+              className="inline-flex min-h-[40px] self-start items-center gap-1.5 rounded-md bg-[#7D1D25] px-4 text-xs font-semibold whitespace-nowrap text-white sm:self-auto"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Save SEO</span>
+            </button>
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+              <label className="font-semibold text-[#0E233F]">Document Title Tag</label>
+              <span className="font-mono text-[#64748B]">{seoTitle.length} chars (target 50–65)</span>
+            </div>
+            <input
+              type="text"
+              value={seoTitle}
+              onChange={(e) => setSeoTitle(e.target.value)}
+              className="mt-1.5 min-h-[42px] w-full rounded border border-[#D4CEC2] px-3 text-sm"
+            />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+              <label className="font-semibold text-[#0E233F]">Meta Description</label>
+              <span className="font-mono text-[#64748B]">{seoDesc.length} chars (target 120–160)</span>
+            </div>
+            <textarea
+              rows={3}
+              value={seoDesc}
+              onChange={(e) => setSeoDesc(e.target.value)}
+              className="mt-1.5 w-full rounded border border-[#D4CEC2] p-3 text-sm"
+            />
+          </div>
+        </form>
+      </div>
+
+      {/* Automatic Dynamic Sitemap for Google Search Console */}
+      <div className="rounded-lg border border-[#E4DFD5] bg-white p-4 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wider text-[#0F766E] uppercase">
+              Automated Cloud Indexing
+            </p>
+            <h2 className="mt-1 font-serif text-xl font-bold text-[#0E233F]">
+              Dynamic Sitemap &amp; Google Search Console URLs
+            </h2>
+            <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[#4A5568]">
+              Every public school page uses clean URLs and is indexed automatically at{' '}
+              <code className="font-mono text-xs">/sitemap.xml</code> without manual XML downloads.
+              Submit the live sitemap URL below once in Google Search Console or Bing Webmaster Tools.
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 self-start text-xs font-semibold text-[#0F766E]">
+            <Globe className="h-4 w-4" aria-hidden="true" />
+            <span>Auto-Synced Live</span>
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <div className="rounded-md border border-[#E4DFD5] bg-[#FAF8F5] p-3.5">
+            <p className="text-[11px] font-semibold tracking-wider text-[#4A5568] uppercase">
+              Submit This URL in Google Search Console
+            </p>
+            <p className="mt-1 break-all font-mono text-xs font-semibold text-[#0E233F]">
+              {liveSitemapUrl}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleCopySitemapUrl()}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]"
+              >
+                {copiedUrl ? (
+                  <Check className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{copiedUrl ? 'Copied' : 'Copy Sitemap URL'}</span>
+              </button>
+              <a
+                href="/sitemap.xml"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
+                <span>Open /sitemap.xml</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="rounded-md border border-[#E4DFD5] bg-[#FAF8F5] p-3.5">
+            <p className="text-[11px] font-semibold tracking-wider text-[#4A5568] uppercase">
+              Search Crawler Directives
+            </p>
+            <p className="mt-1 break-all font-mono text-xs font-semibold text-[#0E233F]">
+              {liveRobotsUrl}
+            </p>
+            <p className="mt-2 text-xs text-[#4A5568]">
+              Allows all public academic, admissions, and notice routes while blocking{' '}
+              <code className="font-mono">/admin</code> from search engine results.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Full CMS + Inbox Backup & Reset */}
+      <div className="rounded-lg border border-[#E4DFD5] bg-white p-4 sm:p-6">
+        <h2 className="font-serif text-xl font-bold text-[#0E233F]">
+          Portable Full Backup &amp; Recovery
+        </h2>
+        <p className="mt-1 max-w-3xl text-sm text-[#4A5568]">
+          Changes saved here publish directly to Firebase Firestore for live visitors. Download a
+          full JSON backup for safekeeping or restore from an exported backup file.
+        </p>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+          <button
+            type="button"
+            onClick={onExportStaticBundleJson}
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-md bg-[#0E233F] px-4 py-2 text-xs font-semibold whitespace-nowrap text-white hover:bg-[#17365E] sm:w-auto"
+          >
+            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Download Full Backup (.json)</span>
+          </button>
+          <label className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#D4CEC2] bg-white px-4 py-2 text-xs font-semibold whitespace-nowrap text-[#0E233F] hover:bg-[#FAF8F5] sm:w-auto">
+            <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Import JSON Backup</span>
+            <input type="file" accept=".json,application/json" onChange={handleImportFile} className="sr-only" />
+          </label>
+        </div>
+
+        <div className="mt-6 border-t border-[#E4DFD5] pt-5">
+          {!confirmReset ? (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="inline-flex min-h-[38px] items-center gap-2 rounded-md border border-[#7D1D25]/40 px-4 text-xs font-semibold text-[#7D1D25] hover:bg-[#FDF5F5]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Reset Browser Edits to Official School Defaults</span>
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3 rounded-md border border-[#7D1D25]/30 bg-[#FDF5F5] p-4">
+              <p className="text-xs font-semibold text-[#7D1D25]">
+                Confirm restoring all browser CMS records to official built-in defaults?
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetAll();
+                  setConfirmReset(false);
+                  onNotifySuccess('Restored all CMS records to official defaults.', {
+                    action: 'Reset CMS Defaults',
+                    section: 'System',
+                  });
+                }}
+                className="min-h-[36px] rounded bg-[#7D1D25] px-4 text-xs font-semibold text-white"
+              >
+                Confirm Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="min-h-[36px] rounded border border-[#D4CEC2] bg-white px-4 text-xs font-semibold text-[#0E233F]"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

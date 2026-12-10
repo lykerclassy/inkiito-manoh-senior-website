@@ -74,24 +74,23 @@ export function NoticesAdvertsSlider({
 
   return (
     <section
-      aria-label="School notices and adverts slider"
+      aria-label="Official school notices and circulars"
       aria-roledescription="carousel"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="border-b border-slate-200 bg-white py-5 sm:py-6"
+      className="border-b border-[#E4DFD5] bg-white py-5 sm:py-6"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          {/* Active Slide Info */}
           <div className="flex min-w-0 flex-1 items-start gap-4">
             {currentNotice.posterImage ? (
               <button
                 type="button"
                 onClick={() => onOpenModal(currentNotice)}
-                aria-label={`View poster for ${currentNotice.title}`}
-                className="mt-0.5 h-16 w-20 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-[#F8FAFC] transition-opacity hover:opacity-90 sm:h-20 sm:w-28"
+                aria-label={`View notice: ${currentNotice.title}`}
+                className="mt-0.5 h-16 w-20 shrink-0 overflow-hidden rounded-md border border-[#E4DFD5] bg-[#FAF8F5] transition-opacity hover:opacity-90 sm:h-20 sm:w-28"
               >
                 <ImageWithFallback
                   src={currentNotice.posterImage}
@@ -100,14 +99,14 @@ export function NoticesAdvertsSlider({
                 />
               </button>
             ) : (
-              <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#7A1C24] text-white">
+              <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#7D1D25] text-white">
                 <Megaphone className="h-4 w-4" aria-hidden="true" />
               </div>
             )}
 
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-500">
-                <span className="font-semibold text-[#7A1C24]">{currentNotice.kind}</span>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#4E5968]">
+                <span className="font-semibold text-[#7D1D25]">{currentNotice.kind}</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{currentNotice.effectiveDate}</span>
                 <span aria-hidden="true">·</span>
@@ -117,46 +116,45 @@ export function NoticesAdvertsSlider({
               <button
                 type="button"
                 onClick={() => onOpenModal(currentNotice)}
-                className="mt-1 block text-left font-serif text-lg font-bold text-[#0B1F3A] transition-colors hover:text-[#7A1C24] sm:text-xl"
+                className="mt-1 block text-left font-serif text-lg font-bold text-[#0E233F] transition-colors hover:text-[#7D1D25] sm:text-xl"
               >
                 {currentNotice.title}
               </button>
 
-              <p className="mt-1 line-clamp-2 max-w-3xl text-sm text-slate-600">
+              <p className="mt-1 line-clamp-2 max-w-3xl text-sm text-[#4E5968]">
                 {currentNotice.body}
               </p>
             </div>
           </div>
 
-          {/* Actions + Slider Controls */}
           <div className="flex shrink-0 flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => onOpenModal(currentNotice)}
-              className="inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-md border border-[#0B1F3A] bg-white px-4 py-2 text-xs font-semibold text-[#0B1F3A] transition-colors hover:bg-[#0B1F3A] hover:text-white"
+              className="inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-md border border-[#0E233F] bg-white px-4 py-2 text-xs font-semibold text-[#0E233F] transition-colors hover:bg-[#0E233F] hover:text-white"
             >
-              <span>View Popup Notice</span>
+              <span>Read Notice</span>
             </button>
 
             <button
               type="button"
               onClick={() => onNavigate('announcements')}
-              className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap rounded-md bg-[#7A1C24] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#5E131A]"
+              className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap rounded-md bg-[#F2EFE9] px-4 py-2 text-xs font-semibold text-[#0E233F] transition-colors hover:bg-[#E4DFD5]"
             >
-              <span>Post Advert / All Notices</span>
+              <span>All Notices</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
 
             {count > 1 && (
-              <div className="flex items-center gap-1.5 border-l border-slate-200 pl-3">
-                <span className="mr-1 font-mono text-xs font-medium text-slate-500 tabular-nums">
+              <div className="flex items-center gap-1.5 border-l border-[#E4DFD5] pl-3">
+                <span className="mr-1 font-mono text-xs font-medium text-[#4E5968] tabular-nums">
                   {String(safeIndex + 1).padStart(2, '0')}/{String(count).padStart(2, '0')}
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsPaused((p) => !p)}
                   aria-label={isPaused ? 'Resume notices slider' : 'Pause notices slider'}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-[#0B1F3A] transition-colors hover:bg-slate-50"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#D6CFC2] text-[#0E233F] transition-colors hover:bg-[#F2EFE9]"
                 >
                   {isPaused ? (
                     <Play className="h-3.5 w-3.5" aria-hidden="true" />
@@ -168,7 +166,7 @@ export function NoticesAdvertsSlider({
                   type="button"
                   onClick={goPrevious}
                   aria-label="Previous notice"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-[#0B1F3A] transition-colors hover:bg-slate-50"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#D6CFC2] text-[#0E233F] transition-colors hover:bg-[#F2EFE9]"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -176,7 +174,7 @@ export function NoticesAdvertsSlider({
                   type="button"
                   onClick={goNext}
                   aria-label="Next notice"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-[#0B1F3A] transition-colors hover:bg-slate-50"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#D6CFC2] text-[#0E233F] transition-colors hover:bg-[#F2EFE9]"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -185,12 +183,11 @@ export function NoticesAdvertsSlider({
           </div>
         </div>
 
-        {/* Interactive Progress Tabs */}
         {count > 1 && (
           <div
             role="tablist"
-            aria-label="Select notice or advert slide"
-            className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-4"
+            aria-label="Select notice slide"
+            className="mt-4 grid grid-cols-2 gap-2 border-t border-[#E4DFD5] pt-3 sm:grid-cols-4"
           >
             {announcements.slice(0, 4).map((item, idx) => {
               const selected = idx === safeIndex;
@@ -203,8 +200,8 @@ export function NoticesAdvertsSlider({
                   onClick={() => setActiveIndex(idx)}
                   className={`flex flex-col rounded px-2 py-1.5 text-left transition-colors ${
                     selected
-                      ? 'bg-[#F8FAFC] text-[#0B1F3A]'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-[#0B1F3A]'
+                      ? 'bg-[#F2EFE9] text-[#0E233F]'
+                      : 'text-[#4E5968] hover:bg-[#FAF8F5] hover:text-[#0E233F]'
                   }`}
                 >
                   <span className="truncate text-xs font-semibold">
@@ -213,7 +210,7 @@ export function NoticesAdvertsSlider({
                   <span
                     aria-hidden="true"
                     className={`mt-1 h-0.5 w-full ${
-                      selected ? 'bg-[#7A1C24]' : 'bg-slate-200'
+                      selected ? 'bg-[#7D1D25]' : 'bg-[#E4DFD5]'
                     }`}
                   />
                 </button>

@@ -21,6 +21,7 @@ import {
   db,
   googleAuthProvider,
   handleFirestoreError,
+  testFirestoreConnection,
 } from '../lib/firebase';
 import type { NewsletterSubscriber, NewsletterSubscriberRole } from '../types/school';
 
@@ -62,6 +63,34 @@ function formatFirestoreTimestamp(ts: unknown): string {
   return new Date().toISOString();
 }
 
+function formatGoogleSignInError(error: unknown): string {
+  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  const hostname = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+
+  if (code === 'auth/unauthorized-domain') {
+    return `Domain not authorized (${code}): Add "${hostname}" under Firebase Console -> Authentication -> Settings -> Authorized domains, or re-run Firebase setup for this URL.`;
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Popup blocked (auth/popup-blocked): Allow popups for this site or use "Open Admin Sign-In in New Tab" below.';
+  }
+  if (code === 'auth/popup-closed-by-user') {
+    return 'Sign-in window was closed before completing Google authentication.';
+  }
+  if (code === 'auth/cancelled-popup-request') {
+    return 'A previous sign-in popup request is still active or was superseded. Please try again.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Google Sign-In is not enabled (auth/operation-not-allowed). Enable Google under Firebase Console -> Authentication -> Sign-in method.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error while contacting Google Authentication. Check connectivity and try again.';
+  }
+  if (code === 'auth/internal-error') {
+    return 'Browser iframe cookie/storage restriction prevented Google popup login (auth/internal-error). Open Admin Sign-In in a New Tab below.';
+  }
+  return error instanceof Error ? error.message : 'Unable to sign in with Google right now.';
+}
+
 export function useAdminAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -81,6 +110,10 @@ export function useAdminAuth() {
       user.emailVerified &&
       user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
   );
+
+  useEffect(() => {
+    void testFirestoreConnection();
+  }, []);
 
   // Monitor Firebase Auth session and verify admin record in Firestore
   useEffect(() => {
@@ -120,19 +153,14 @@ export function useAdminAuth() {
           setIsAdmin(true);
           setAdminRole(isBootstrap ? 'super_admin' : data.role === 'super_admin' ? 'super_admin' : 'editor');
         } else if (isBootstrap) {
-          // Ensure bootstrapped super admin profile exists in Firestore
-          try {
-            await setDoc(adminRef, {
-              uid: nextUser.uid,
-              email: nextUser.email ?? BOOTSTRAPPED_ADMIN_EMAIL,
-              displayName: nextUser.displayName?.trim() || 'School Super Administrator',
-              role: 'super_admin',
-              addedByUid: nextUser.uid,
-              createdAt: serverTimestamp(),
-            });
-          } catch (writeErr) {
-            handleFirestoreError(writeErr, OperationType.WRITE, `admins/${nextUser.uid}`);
-          }
+          await setDoc(adminRef, {
+            uid: nextUser.uid,
+            email: (nextUser.email ?? BOOTSTRAPPED_ADMIN_EMAIL).slice(0, 200),
+            displayName: (nextUser.displayName?.trim() || 'School Super Administrator').slice(0, 120),
+            role: 'super_admin',
+            addedByUid: nextUser.uid,
+            createdAt: serverTimestamp(),
+          });
           setIsAdmin(true);
           setAdminRole('super_admin');
         } else {
@@ -140,15 +168,13 @@ export function useAdminAuth() {
           setAdminRole(null);
         }
       } catch (err) {
-        // Fallback safely if Firestore check failed while bootstrapped user is verified
-        if (isBootstrap) {
-          setIsAdmin(true);
-          setAdminRole('super_admin');
-        } else {
-          setIsAdmin(false);
-          setAdminRole(null);
-          console.error('Admin verification failed:', err);
-        }
+        setIsAdmin(false);
+        setAdminRole(null);
+        setAuthError(
+          err instanceof Error
+            ? `Unable to verify administrator access in Firestore: ${err.message}`
+            : 'Unable to verify administrator access against Firestore. Check network connectivity and try again.'
+        );
       } finally {
         setRoleChecking(false);
         setAuthReady(true);
@@ -183,7 +209,7 @@ export function useAdminAuth() {
         setAdminDirectory(list);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'admins');
+        setAuthError(`Admins directory sync failed: ${error.message}`);
       }
     );
 
@@ -192,39 +218,38 @@ export function useAdminAuth() {
       : query(
           collection(db, 'cms_audit_logs'),
           where('actorUid', '==', user.uid),
-          orderBy('createdAt', 'desc'),
           limit(25)
         );
 
     const unsubLogs = onSnapshot(
       logsQuery,
       (snapshot) => {
-        const list: CmsAuditLogRecord[] = snapshot.docs.map((d) => {
-          const raw = d.data() as Record<string, unknown>;
-          return {
-            id: String(raw.id ?? d.id),
-            action: String(raw.action ?? 'CMS Update'),
-            section: String(raw.section ?? 'CMS'),
-            summary: String(raw.summary ?? ''),
-            actorUid: String(raw.actorUid ?? ''),
-            actorEmail: String(raw.actorEmail ?? ''),
-            createdAt: formatFirestoreTimestamp(raw.createdAt),
-          };
-        });
+        const list: CmsAuditLogRecord[] = snapshot.docs
+          .map((d) => {
+            const raw = d.data() as Record<string, unknown>;
+            return {
+              id: String(raw.id ?? d.id),
+              action: String(raw.action ?? 'CMS Update'),
+              section: String(raw.section ?? 'CMS'),
+              summary: String(raw.summary ?? ''),
+              actorUid: String(raw.actorUid ?? ''),
+              actorEmail: String(raw.actorEmail ?? ''),
+              createdAt: formatFirestoreTimestamp(raw.createdAt),
+            };
+          })
+          .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
         setAuditLogs(list);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'cms_audit_logs');
+        setAuthError(`Audit log sync failed: ${error.message}`);
       }
     );
 
-    const subsQuery = isBootstrappedSuperAdmin
-      ? query(collection(db, 'newsletter_subscribers'), orderBy('createdAt', 'desc'), limit(200))
-      : query(
-          collection(db, 'newsletter_subscribers'),
-          where('syncedByUid', '==', user.uid),
-          limit(200)
-        );
+    const subsQuery = query(
+      collection(db, 'newsletter_subscribers'),
+      orderBy('createdAt', 'desc'),
+      limit(200)
+    );
 
     const unsubSubs = onSnapshot(
       subsQuery,
@@ -243,7 +268,7 @@ export function useAdminAuth() {
         setCloudSubscribers(list);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'newsletter_subscribers');
+        setAuthError(`Subscribers cloud sync failed: ${error.message}`);
       }
     );
 
@@ -260,19 +285,7 @@ export function useAdminAuth() {
     try {
       await signInWithPopup(auth, googleAuthProvider);
     } catch (error) {
-      const code =
-        error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
-      if (code === 'auth/popup-closed-by-user') {
-        setAuthError('Sign-in popup was closed before completing authentication.');
-      } else if (code === 'auth/popup-blocked') {
-        setAuthError(
-          'Your browser blocked the Google sign-in window. Please allow popups for this site and try again.'
-        );
-      } else {
-        setAuthError(
-          error instanceof Error ? error.message : 'Unable to sign in with Google right now.'
-        );
-      }
+      setAuthError(formatGoogleSignInError(error));
     } finally {
       setAuthLoading(false);
     }
@@ -324,6 +337,7 @@ export function useAdminAuth() {
             email: sub.email.slice(0, 200),
             role: sub.role,
             subscribedAt: sub.subscribedAt.slice(0, 64),
+            source: 'admin_sync',
             syncedByUid: user.uid,
             createdAt: serverTimestamp(),
           });

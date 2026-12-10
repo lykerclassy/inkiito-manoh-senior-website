@@ -20,6 +20,14 @@ export function usePageSEO(route: PageRoute, overrideConfig?: PageSEOConfig) {
     updateMeta('meta[name="twitter:title"]', config.title);
     updateMeta('meta[name="twitter:description"]', config.description);
 
+    let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', route === 'admin' ? 'noindex, nofollow' : 'index, follow');
+
     const canonicalUrl = `${window.location.origin}${config.path}`;
     let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonicalLink) {

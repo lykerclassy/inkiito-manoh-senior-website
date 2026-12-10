@@ -1,15 +1,26 @@
 import { useState } from 'react';
-import { CheckCircle2, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
-import { SCHOOL_INFO, SCHOOL_LOGO_PATH, SOCIAL_LINKS } from '../data/schoolData';
-import type { NewsletterSubscriberRole, PageRoute } from '../types/school';
+import { CheckCircle2, ExternalLink, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { EXTERNAL_PORTALS, SCHOOL_LOGO_PATH, SCHOOL_PROFILE } from '../data/schoolData';
+import type {
+  AcademicsSubpage,
+  ExternalPortalLink,
+  NewsletterSubscriberRole,
+  PageRoute,
+  SchoolProfile,
+} from '../types/school';
 import { ImageWithFallback } from './ImageWithFallback';
 
 interface FooterProps {
-  onNavigate: (route: PageRoute) => void;
+  schoolProfile?: SchoolProfile;
+  externalPortals?: ExternalPortalLink[];
+  onNavigate: (
+    route: PageRoute,
+    options?: { academicsSubpage?: AcademicsSubpage }
+  ) => void;
   onSubscribeNewsletter: (
     email: string,
     role: NewsletterSubscriberRole
-  ) => { ok: boolean; alreadySubscribed?: boolean; error?: string };
+  ) => Promise<{ ok: boolean; alreadySubscribed?: boolean; error?: string }>;
 }
 
 const SUBSCRIBER_ROLES: NewsletterSubscriberRole[] = [
@@ -19,62 +30,100 @@ const SUBSCRIBER_ROLES: NewsletterSubscriberRole[] = [
   'Alumni / Community',
 ];
 
-export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
+export function Footer({
+  schoolProfile = SCHOOL_PROFILE,
+  externalPortals = EXTERNAL_PORTALS,
+  onNavigate,
+  onSubscribeNewsletter,
+}: FooterProps) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<NewsletterSubscriberRole>('Parent / Guardian');
+  const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const safePortals = externalPortals.filter((p) => /^https?:\/\//i.test(p.url.trim()));
+  const socialConfig = schoolProfile.socialLinks ?? SCHOOL_PROFILE.socialLinks;
+  const activeSocialLinks = (
+    [
+      {
+        platform: 'Facebook' as const,
+        href: socialConfig?.facebook?.trim() ?? '',
+        label: `Follow ${schoolProfile.name} on Facebook`,
+      },
+      {
+        platform: 'Instagram' as const,
+        href: socialConfig?.instagram?.trim() ?? '',
+        label: `Follow ${schoolProfile.name} on Instagram`,
+      },
+      {
+        platform: 'X' as const,
+        href: socialConfig?.x?.trim() ?? '',
+        label: `Follow ${schoolProfile.name} on X`,
+      },
+      {
+        platform: 'YouTube' as const,
+        href: socialConfig?.youtube?.trim() ?? '',
+        label: `Watch ${schoolProfile.name} on YouTube`,
+      },
+    ] as const
+  ).filter((item) => /^https?:\/\//i.test(item.href));
 
   const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, route: PageRoute) => {
     e.preventDefault();
     onNavigate(route);
   };
 
-  const handleSubscribe = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubscribe = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const result = onSubscribeNewsletter(email, role);
-    if (!result.ok) {
-      setSuccessMessage(null);
-      setErrorMessage(result.error ?? 'Please enter a valid email address.');
-      return;
-    }
+    setSubmitting(true);
+    try {
+      const result = await onSubscribeNewsletter(email, role);
+      if (!result.ok) {
+        setSuccessMessage(null);
+        setErrorMessage(result.error ?? 'Please enter a valid email address.');
+        return;
+      }
 
-    setErrorMessage(null);
-    if (result.alreadySubscribed) {
-      setSuccessMessage(
-        `${email.trim().toLowerCase()} is already subscribed to Inkiito Manoh Senior School updates.`
-      );
-    } else {
-      setSuccessMessage(
-        `Subscribed! ${email.trim().toLowerCase()} has been saved for term circulars, admissions alerts, and school news.`
-      );
+      setErrorMessage(null);
+      if (result.alreadySubscribed) {
+        setSuccessMessage(
+          `${email.trim().toLowerCase()} is already subscribed to ${schoolProfile.name} updates.`
+        );
+      } else {
+        setSuccessMessage(
+          `Subscribed. ${email.trim().toLowerCase()} has been recorded for term circulars, admissions alerts, and school news.`
+        );
+      }
+      setEmail('');
+    } finally {
+      setSubmitting(false);
     }
-    setEmail('');
   };
 
   return (
-    <footer className="border-t border-slate-200 bg-[#0B1F3A] text-slate-200">
-      <div className="h-1 w-full bg-[#7A1C24]" aria-hidden="true" />
+    <footer className="no-print border-t border-[#E4DFD5] bg-[#0E233F] text-slate-200">
+      <div className="h-1 w-full bg-[#7D1D25]" aria-hidden="true" />
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        {/* Newsletter Subscription Band */}
+        {/* Newsletter Band */}
         <section
           aria-labelledby="footer-newsletter-heading"
-          className="mb-12 rounded-lg border border-white/15 bg-[#112A4E] p-6 sm:p-8"
+          className="mb-12 rounded-lg border border-white/15 bg-[#16355E] p-6 sm:p-8"
         >
           <div className="grid items-center gap-6 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <p className="text-xs font-semibold tracking-wider text-slate-300 uppercase">
-                School Newsletter &amp; Term Alerts
+                School Newsletter &amp; Term Circulars
               </p>
               <h2
                 id="footer-newsletter-heading"
                 className="mt-2 font-serif text-xl font-bold text-white sm:text-2xl"
               >
-                Receive Admissions &amp; Campus Updates
+                Receive Admissions &amp; Term Updates
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                Stay informed on Grade 10 admissions dates, academic clinics, KSEF STEM highlights,
-                and official circulars from Inkiito Manoh Senior School.
+                Stay informed on Grade 10 admissions dates, term calendars, KSEF STEM highlights,
+                and official circulars from {schoolProfile.name}.
               </p>
             </div>
 
@@ -95,7 +144,7 @@ export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
                     id="footer-newsletter-role"
                     value={role}
                     onChange={(e) => setRole(e.target.value as NewsletterSubscriberRole)}
-                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-white/20 bg-[#0B1F3A] px-3 py-2 text-sm text-white focus:border-white focus:outline-none"
+                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-white/20 bg-[#0E233F] px-3 py-2 text-sm text-white focus:border-white focus:outline-none"
                   >
                     {SUBSCRIBER_ROLES.map((item) => (
                       <option key={item} value={item}>
@@ -122,16 +171,17 @@ export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
                       if (errorMessage) setErrorMessage(null);
                     }}
                     placeholder="parent@example.com"
-                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-white/20 bg-white px-3.5 py-2 text-sm text-[#0B1F3A] placeholder:text-slate-400 focus:border-[#7A1C24] focus:outline-none"
+                    className="mt-1.5 block min-h-[44px] w-full rounded-md border border-white/20 bg-white px-3.5 py-2 text-sm text-[#0E233F] placeholder:text-slate-400 focus:border-[#7D1D25] focus:outline-none"
                   />
                 </div>
 
                 <div className="sm:col-span-3">
                   <button
                     type="submit"
-                    className="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-md bg-[#7A1C24] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5E131A]"
+                    disabled={submitting}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-md bg-[#7D1D25] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5F1319] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Subscribe
+                    {submitting ? 'Saving...' : 'Subscribe'}
                   </button>
                 </div>
               </form>
@@ -146,7 +196,7 @@ export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="mt-3 flex items-start gap-2 rounded-md border border-emerald-400/30 bg-[#0B1F3A]/80 px-3.5 py-2.5 text-xs text-emerald-100"
+                  className="mt-3 flex items-start gap-2 rounded-md border border-emerald-400/30 bg-[#0E233F]/80 px-3.5 py-2.5 text-xs text-emerald-100"
                 >
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                   <span>{successMessage}</span>
@@ -162,20 +212,20 @@ export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
             <div className="flex items-center gap-4">
               <ImageWithFallback
                 src={SCHOOL_LOGO_PATH}
-                alt="Inkiito Manoh Senior School official crest"
+                alt={`${schoolProfile.name} official crest`}
                 className="h-16 w-16 shrink-0 rounded-full border border-white/20 bg-white object-contain p-1"
               />
               <div>
                 <h2 className="font-serif text-xl font-bold text-white">
-                  {SCHOOL_INFO.name}
+                  {schoolProfile.name}
                 </h2>
                 <p className="mt-1 text-sm font-medium text-slate-300">
-                  “{SCHOOL_INFO.mottoDisplay}”
+                  “{schoolProfile.mottoDisplay}”
                 </p>
               </div>
             </div>
             <p className="mt-5 max-w-md text-sm leading-relaxed text-slate-300">
-              {SCHOOL_INFO.mission} {SCHOOL_INFO.vision}
+              {schoolProfile.mission} {schoolProfile.vision}
             </p>
 
             {/* Social Media Links */}
@@ -184,7 +234,7 @@ export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
                 Connect With Us
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                {SOCIAL_LINKS.map((item) => (
+                {activeSocialLinks.map((item) => (
                   <a
                     key={item.platform}
                     href={item.href}
@@ -192,7 +242,7 @@ export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
                     rel="noopener noreferrer"
                     aria-label={item.label}
                     title={item.platform}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/20 text-slate-200 transition-colors hover:border-[#7A1C24] hover:bg-[#7A1C24] hover:text-white"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/20 text-slate-200 transition-colors hover:border-[#7D1D25] hover:bg-[#7D1D25] hover:text-white"
                   >
                     {item.platform === 'Facebook' && (
                       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4">
@@ -219,10 +269,10 @@ export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
                   </a>
                 ))}
                 <a
-                  href={SCHOOL_INFO.whatsappUrl}
+                  href={schoolProfile.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Message Inkiito Manoh Senior School on WhatsApp"
+                  aria-label={`Message ${schoolProfile.name} on WhatsApp`}
                   title="WhatsApp"
                   className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/20 text-slate-200 transition-colors hover:border-[#0F766E] hover:bg-[#0F766E] hover:text-white"
                 >
@@ -232,149 +282,117 @@ export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
             </div>
           </div>
 
-          {/* Primary Portal Links */}
+          {/* Academics & Admissions */}
           <div className="lg:col-span-3">
             <h3 className="font-sans text-xs font-semibold tracking-wider text-white uppercase">
               School Portal
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
-                <a
-                  href="#/"
-                  onClick={(e) => handleLink(e, 'home')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
+                <a href="/" onClick={(e) => handleLink(e, 'home')} className="text-slate-300 transition-colors hover:text-white">
                   Home Overview
                 </a>
               </li>
               <li>
-                <a
-                  href="#/about"
-                  onClick={(e) => handleLink(e, 'about')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
-                  About &amp; Crest Heritage
+                <a href="/about" onClick={(e) => handleLink(e, 'about')} className="text-slate-300 transition-colors hover:text-white">
+                  About, History &amp; Leadership
+                </a>
+              </li>
+              <li>
+                <a href="/academics" onClick={(e) => handleLink(e, 'academics')} className="text-slate-300 transition-colors hover:text-white">
+                  CBE Pathways &amp; Curriculum
                 </a>
               </li>
               <li>
                 <a
-                  href="#/academics"
-                  onClick={(e) => handleLink(e, 'academics')}
+                  href="/academics/departments"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('academics', { academicsSubpage: 'departments' });
+                  }}
                   className="text-slate-300 transition-colors hover:text-white"
                 >
-                  CBE Academic Pathways
+                  Departments &amp; Subject Teachers
                 </a>
               </li>
               <li>
-                <a
-                  href="#/events"
-                  onClick={(e) => handleLink(e, 'events')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
-                  Achievements &amp; Events
+                <a href="/admissions" onClick={(e) => handleLink(e, 'admissions')} className="text-slate-300 transition-colors hover:text-white">
+                  2027 Admissions &amp; Fees
                 </a>
               </li>
               <li>
-                <a
-                  href="#/admissions"
-                  onClick={(e) => handleLink(e, 'admissions')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
-                  Admissions &amp; Fee Schedule
+                <a href="/events" onClick={(e) => handleLink(e, 'events')} className="text-slate-300 transition-colors hover:text-white">
+                  Honour Roll &amp; Calendar
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Community & Notices Links */}
+          {/* Campus & Bulletins */}
           <div className="lg:col-span-2">
             <h3 className="font-sans text-xs font-semibold tracking-wider text-white uppercase">
-              Campus &amp; Notices
+              Campus &amp; Staff
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
-                <a
-                  href="#/news"
-                  onClick={(e) => handleLink(e, 'news')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
+                <a href="/news" onClick={(e) => handleLink(e, 'news')} className="text-slate-300 transition-colors hover:text-white">
                   School News
                 </a>
               </li>
               <li>
-                <a
-                  href="#/campus-life"
-                  onClick={(e) => handleLink(e, 'campus-life')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
-                  Campus Life &amp; Houses
+                <a href="/announcements" onClick={(e) => handleLink(e, 'announcements')} className="text-slate-300 transition-colors hover:text-white">
+                  Official Notices
                 </a>
               </li>
               <li>
-                <a
-                  href="#/gallery"
-                  onClick={(e) => handleLink(e, 'gallery')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
+                <a href="/campus-life" onClick={(e) => handleLink(e, 'campus-life')} className="text-slate-300 transition-colors hover:text-white">
+                  Boarding &amp; Houses
+                </a>
+              </li>
+              <li>
+                <a href="/gallery" onClick={(e) => handleLink(e, 'gallery')} className="text-slate-300 transition-colors hover:text-white">
                   Photo Gallery
                 </a>
               </li>
               <li>
-                <a
-                  href="#/announcements"
-                  onClick={(e) => handleLink(e, 'announcements')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
-                  Notices &amp; Adverts
+                <a href="/contact" onClick={(e) => handleLink(e, 'contact')} className="text-slate-300 transition-colors hover:text-white">
+                  Contact &amp; Directions
                 </a>
               </li>
               <li>
-                <a
-                  href="#/contact"
-                  onClick={(e) => handleLink(e, 'contact')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
-                  Contact Office
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#/admin"
-                  onClick={(e) => handleLink(e, 'admin')}
-                  className="text-slate-300 transition-colors hover:text-white"
-                >
-                  Admin Content CMS
+                <a href="/admin" onClick={(e) => handleLink(e, 'admin')} className="font-semibold text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white">
+                  Admin Dashboard
                 </a>
               </li>
             </ul>
           </div>
 
           {/* Contact Details */}
-          <div className="lg:col-span-3">
+          <div className="min-w-0 lg:col-span-3">
             <h3 className="font-sans text-xs font-semibold tracking-wider text-white uppercase">
               Contact &amp; Visits
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-slate-300">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                <span>{SCHOOL_INFO.postalAddress}</span>
+                <span>{schoolProfile.postalAddress}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                <a href={`tel:${SCHOOL_INFO.phone.replace(/\s+/g, '')}`} className="tabular-nums hover:text-white">
-                  {SCHOOL_INFO.phone}
+                <a href={`tel:${schoolProfile.phone.replace(/\s+/g, '')}`} className="tabular-nums hover:text-white">
+                  {schoolProfile.phone}
                 </a>
               </li>
-              <li className="flex items-start gap-2.5">
+              <li className="flex min-w-0 items-start gap-2.5">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                <a href={`mailto:${SCHOOL_INFO.admissionsEmail}`} className="hover:text-white">
-                  {SCHOOL_INFO.admissionsEmail}
+                <a href={`mailto:${schoolProfile.admissionsEmail}`} className="min-w-0 break-all hover:text-white">
+                  {schoolProfile.admissionsEmail}
                 </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                 <a
-                  href={SCHOOL_INFO.whatsappUrl}
+                  href={schoolProfile.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white"
@@ -383,19 +401,52 @@ export function Footer({ onNavigate, onSubscribeNewsletter }: FooterProps) {
                 </a>
               </li>
               <li className="pt-1 text-xs text-slate-400">
-                Office Hours: {SCHOOL_INFO.officeHours}
+                Office Hours: {schoolProfile.officeHours}
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+        {safePortals.length > 0 && (
+          <div className="mt-10 border-t border-white/15 pt-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs font-semibold tracking-wider text-slate-300 uppercase">
+                External Portals &amp; Digital Systems
+              </p>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                {safePortals.map((portal) => (
+                  <a
+                    key={portal.id}
+                    href={portal.url.trim()}
+                    target={portal.openInNewTab ? '_blank' : undefined}
+                    rel={portal.openInNewTab ? 'noopener noreferrer' : undefined}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 text-sm font-medium text-slate-200 transition-colors hover:text-white"
+                  >
+                    <span>{portal.label}</span>
+                    <ExternalLink className="h-3.5 w-3.5 text-[#E5C17B]" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-8 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {new Date().getFullYear()} {SCHOOL_INFO.name}. All rights reserved.
+            © {new Date().getFullYear()} {schoolProfile.name}. All rights reserved.
           </p>
-          <p>
-            {SCHOOL_INFO.category} · Kajiado West · Ministry of Education, Republic of Kenya
-          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <span>
+              {schoolProfile.category} · {schoolProfile.location} · Ministry of Education
+            </span>
+            <a
+              href="/admin"
+              onClick={(e) => handleLink(e, 'admin')}
+              className="font-semibold text-slate-200 transition-colors hover:text-white"
+            >
+              Staff Admin Portal →
+            </a>
+          </div>
         </div>
       </div>
     </footer>

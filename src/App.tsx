@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { ArrowLeft, LayoutDashboard, X } from 'lucide-react';
 import { AnnouncementModal } from './components/AnnouncementModal';
 import { EventRsvpModal } from './components/EventRsvpModal';
 import { Footer } from './components/Footer';
@@ -8,7 +9,6 @@ import { usePageSEO } from './hooks/usePageSEO';
 import { useSchoolCmsStore } from './hooks/useSchoolCmsStore';
 import { AboutPage } from './pages/AboutPage';
 import { AcademicsPage } from './pages/AcademicsPage';
-import { AdminCmsPage } from './pages/AdminCmsPage';
 import { AdmissionsPage } from './pages/AdmissionsPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { CampusLifePage } from './pages/CampusLifePage';
@@ -17,7 +17,16 @@ import { EventsPage } from './pages/EventsPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { HomePage } from './pages/HomePage';
 import { NewsPage } from './pages/NewsPage';
-import type { PageRoute, SchoolEvent } from './types/school';
+import type {
+  AcademicsSubpage,
+  AnnouncementKind,
+  PageRoute,
+  SchoolEvent,
+} from './types/school';
+
+const AdminCmsPage = lazy(() =>
+  import('./pages/AdminCmsPage').then((module) => ({ default: module.AdminCmsPage }))
+);
 
 const VALID_ROUTES: PageRoute[] = [
   'home',
@@ -33,27 +42,74 @@ const VALID_ROUTES: PageRoute[] = [
   'admin',
 ];
 
-const AUTO_POPUP_SESSION_KEY = 'inkiito_manoh_notice_popup_shown_v1';
+const VALID_ACADEMICS_SUBPAGES: AcademicsSubpage[] = ['pathways', 'departments', 'calendar'];
 
-function getRouteFromLocation(): PageRoute {
-  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  if (VALID_ROUTES.includes(hash as PageRoute)) {
-    return hash as PageRoute;
+function getLocationState(): { route: PageRoute; academicsSubpage: AcademicsSubpage } {
+  const hashClean = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  const pathClean = window.location.pathname.replace(/^\/+/, '').toLowerCase();
+  const source = hashClean || pathClean;
+  const [segment, subSegment] = source.split('/');
+
+  if (VALID_ROUTES.includes(segment as PageRoute)) {
+    const route = segment as PageRoute;
+    if (
+      route === 'academics' &&
+      subSegment &&
+      VALID_ACADEMICS_SUBPAGES.includes(subSegment as AcademicsSubpage)
+    ) {
+      return { route, academicsSubpage: subSegment as AcademicsSubpage };
+    }
+    return { route, academicsSubpage: 'pathways' };
   }
-  const pathSegment = window.location.pathname.replace(/^\/+/, '').toLowerCase();
-  if (VALID_ROUTES.includes(pathSegment as PageRoute)) {
-    return pathSegment as PageRoute;
-  }
-  return 'home';
+  return { route: 'home', academicsSubpage: 'pathways' };
 }
 
 export default function App() {
-  const [currentRoute, setCurrentRoute] = useState<PageRoute>(() => getRouteFromLocation());
+  const [initialLoc] = useState(() => getLocationState());
+  const [currentRoute, setCurrentRoute] = useState<PageRoute>(initialLoc.route);
+  const [academicsSubpage, setAcademicsSubpage] = useState<AcademicsSubpage>(
+    initialLoc.academicsSubpage
+  );
+  const [announcementFilter, setAnnouncementFilter] = useState<'All' | AnnouncementKind>('All');
   const [rsvpEvent, setRsvpEvent] = useState<SchoolEvent | null>(null);
   const [activeAnnouncementId, setActiveAnnouncementId] = useState<string | null>(null);
+  const [showAdminReturnBar, setShowAdminReturnBar] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('imss_admin_return') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const {
     cms,
+    cloudSyncStatus,
+    cloudSyncError,
+    lastCloudSyncAt,
+    isRefreshingInbox,
+    setCloudAdminActor,
+    publishAllToCloud,
+    retryCloudSync,
+    refreshInboxFromCloud,
+    updateSchoolProfile,
+    updateHistory,
+    updateCoreValues,
+    updateLeadershipTeam,
+    updateAcademicPathways,
+    updateAcademicDepartments,
+    updateSubjectTeachers,
+    updateAcademicFacultyCatalog,
+    updateAcademicsSettings,
+    updateDailyTimetable,
+    updateFeeSchedule,
+    updateTermDates,
+    updateAdmissionsFaqs,
+    updateBoardingHouses,
+    updateStudentSocieties,
+    updateDepartmentContacts,
+    updateTestimonials,
+    updateExternalPortals,
+    updateCloudinaryConfig,
     addNewsPost,
     updateNewsPost,
     deleteNewsPost,
@@ -62,20 +118,31 @@ export default function App() {
     togglePinAnnouncement,
     deleteAnnouncement,
     addEvent,
+    updateEvent,
     deleteEvent,
     addAchievement,
+    updateAchievement,
     deleteAchievement,
     addHeroSlide,
     updateHeroSlide,
     deleteHeroSlide,
     addGalleryItem,
+    updateGalleryItem,
     deleteGalleryItem,
+    addAdmissionsInquiry,
+    deleteAdmissionsInquiry,
+    exportAdmissionsInquiriesCsv,
+    addContactMessage,
+    deleteContactMessage,
+    exportContactMessagesCsv,
+    addEventRsvp,
+    deleteEventRsvp,
+    exportEventRsvpsCsv,
     addNewsletterSubscriber,
     deleteNewsletterSubscriber,
     exportSubscribersCsv,
     updatePageSeo,
     exportStaticBundleJson,
-    exportSitemapXml,
     importStaticBundleJson,
     resetAllToDefaults,
   } = useSchoolCmsStore();
@@ -83,8 +150,25 @@ export default function App() {
   usePageSEO(currentRoute, cms.seoByRoute[currentRoute]);
 
   useEffect(() => {
+    // Normalize any legacy #/route bookmarks into clean URL paths on initial load
+    if (window.location.hash.startsWith('#/')) {
+      const targetPath =
+        initialLoc.route === 'home'
+          ? '/'
+          : initialLoc.route === 'academics' && initialLoc.academicsSubpage !== 'pathways'
+          ? `/academics/${initialLoc.academicsSubpage}`
+          : `/${initialLoc.route}`;
+      window.history.replaceState(null, '', targetPath);
+    }
+  }, [initialLoc]);
+
+  useEffect(() => {
     const handleHashOrPop = () => {
-      setCurrentRoute(getRouteFromLocation());
+      const next = getLocationState();
+      setCurrentRoute(next.route);
+      if (next.route === 'academics') {
+        setAcademicsSubpage(next.academicsSubpage);
+      }
     };
     window.addEventListener('hashchange', handleHashOrPop);
     window.addEventListener('popstate', handleHashOrPop);
@@ -94,62 +178,62 @@ export default function App() {
     };
   }, []);
 
-  // Scheduled featured notice popup: strictly enforces >= 12s dwell + user scroll/interaction intent
-  useEffect(() => {
-    if (currentRoute !== 'home') return;
-
-    let alreadyShown = false;
-    try {
-      alreadyShown = window.sessionStorage.getItem(AUTO_POPUP_SESSION_KEY) === 'true';
-    } catch {
-      alreadyShown = false;
-    }
-    if (alreadyShown) return;
-
-    let dwellElapsed = false;
-    let userEngaged = false;
-
-    const tryTriggerPopup = () => {
-      if (!dwellElapsed || !userEngaged) return;
-      if (rsvpEvent || activeAnnouncementId) return;
-
-      const target = cms.announcements.find((a) => a.pinned) ?? cms.announcements[0];
-      if (!target) return;
-
-      try {
-        window.sessionStorage.setItem(AUTO_POPUP_SESSION_KEY, 'true');
-      } catch {
-        // Ignore storage errors
-      }
-      setActiveAnnouncementId(target.id);
-    };
-
-    const handleEngagement = () => {
-      if (window.scrollY > 140) {
-        userEngaged = true;
-        tryTriggerPopup();
-      }
-    };
-
-    const dwellTimer = window.setTimeout(() => {
-      dwellElapsed = true;
-      tryTriggerPopup();
-    }, 12000);
-
-    window.addEventListener('scroll', handleEngagement, { passive: true });
-    return () => {
-      window.clearTimeout(dwellTimer);
-      window.removeEventListener('scroll', handleEngagement);
-    };
-  }, [currentRoute, cms.announcements, rsvpEvent, activeAnnouncementId]);
-
-  const navigate = (route: PageRoute) => {
-    setCurrentRoute(route);
-    const nextHash = route === 'home' ? '#/' : `#/${route}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+  const handleSelectAcademicsSubpage = (sub: AcademicsSubpage) => {
+    setAcademicsSubpage(sub);
+    const nextPath = sub === 'pathways' ? '/academics' : `/academics/${sub}`;
+    if (`${window.location.pathname}${window.location.hash}` !== nextPath) {
+      window.history.pushState(null, '', nextPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigate = (
+    route: PageRoute,
+    options?: {
+      announcementFilter?: 'All' | AnnouncementKind;
+      academicsSubpage?: AcademicsSubpage;
+    }
+  ) => {
+    if (options?.announcementFilter) {
+      setAnnouncementFilter(options.announcementFilter);
+    } else if (route === 'announcements') {
+      setAnnouncementFilter('All');
+    }
+
+    let resolvedSub: AcademicsSubpage = academicsSubpage;
+    if (route === 'academics') {
+      resolvedSub = options?.academicsSubpage ?? 'pathways';
+      setAcademicsSubpage(resolvedSub);
+    }
+
+    if (currentRoute === 'admin' && route !== 'admin') {
+      try {
+        sessionStorage.setItem('imss_admin_return', '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+      setShowAdminReturnBar(true);
+    }
+    setCurrentRoute(route);
+    const nextPath =
+      route === 'home'
+        ? '/'
+        : route === 'academics' && resolvedSub !== 'pathways'
+        ? `/academics/${resolvedSub}`
+        : `/${route}`;
+    if (`${window.location.pathname}${window.location.hash}` !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const dismissAdminReturnBar = () => {
+    try {
+      sessionStorage.removeItem('imss_admin_return');
+    } catch {
+      // Ignore storage restrictions
+    }
+    setShowAdminReturnBar(false);
   };
 
   const handleDeleteAnnouncement = (id: string) => {
@@ -159,108 +243,233 @@ export default function App() {
     }
   };
 
-  const featuredAnnouncement =
+  const pinnedAnnouncement =
     cms.announcements.find((a) => a.pinned) ?? cms.announcements[0];
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-[#1E293B]">
+    <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#17202E]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#7A1C24] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="no-print sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#7D1D25] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to main content
       </a>
 
-      <Navbar
-        currentRoute={currentRoute}
-        onNavigate={navigate}
-        featuredAnnouncement={featuredAnnouncement}
-        onOpenAnnouncement={(item) => setActiveAnnouncementId(item.id)}
-      />
+      {currentRoute !== 'admin' && (
+        <Navbar
+          currentRoute={currentRoute}
+          schoolProfile={cms.schoolProfile}
+          externalPortals={cms.externalPortals}
+          pinnedAnnouncement={pinnedAnnouncement}
+          onOpenAnnouncement={(item) => setActiveAnnouncementId(item.id)}
+          onNavigate={navigate}
+        />
+      )}
 
-      <main id="main-content" className="flex-1">
+      <main
+        id="main-content"
+        className={`flex-1 ${activeAnnouncementId ? 'no-print' : ''}`}
+      >
         {currentRoute === 'home' && (
           <HomePage
+            schoolProfile={cms.schoolProfile}
+            coreValues={cms.coreValues}
+            academicPathways={cms.academicPathways}
+            testimonials={cms.testimonials}
             announcements={cms.announcements}
             heroSlides={cms.heroSlides}
             newsPosts={cms.newsPosts}
             galleryItems={cms.galleryItems}
             events={cms.events}
             achievements={cms.achievements}
+            externalPortals={cms.externalPortals}
             onNavigate={navigate}
             onOpenRsvp={(evt) => setRsvpEvent(evt)}
             onOpenAnnouncement={(item) => setActiveAnnouncementId(item.id)}
           />
         )}
-        {currentRoute === 'about' && <AboutPage onNavigate={navigate} />}
-        {currentRoute === 'academics' && <AcademicsPage onNavigate={navigate} />}
+        {currentRoute === 'about' && (
+          <AboutPage
+            schoolProfile={cms.schoolProfile}
+            history={cms.history}
+            coreValues={cms.coreValues}
+            leadershipTeam={cms.leadershipTeam}
+            onNavigate={navigate}
+          />
+        )}
+        {currentRoute === 'academics' && (
+          <AcademicsPage
+            pathways={cms.academicPathways}
+            departments={cms.academicDepartments}
+            subjectTeachers={cms.subjectTeachers}
+            academicsSettings={cms.academicsSettings}
+            intakeLabel={cms.schoolProfile.intakeLabel}
+            dailyTimetable={cms.dailyTimetable}
+            termDates={cms.termDates}
+            activeSubpage={academicsSubpage}
+            onSelectSubpage={handleSelectAcademicsSubpage}
+            onNavigate={navigate}
+          />
+        )}
         {currentRoute === 'events' && (
           <EventsPage
+            schoolName={cms.schoolProfile.name}
             events={cms.events}
             achievements={cms.achievements}
             onNavigate={navigate}
             onOpenRsvp={(evt) => setRsvpEvent(evt)}
           />
         )}
-        {currentRoute === 'admissions' && <AdmissionsPage onNavigate={navigate} />}
+        {currentRoute === 'admissions' && (
+          <AdmissionsPage
+            schoolProfile={cms.schoolProfile}
+            feeSchedule={cms.feeSchedule}
+            termDates={cms.termDates}
+            faqs={cms.admissionsFaqs}
+            onSubmitInquiry={addAdmissionsInquiry}
+            onNavigate={navigate}
+          />
+        )}
         {currentRoute === 'news' && (
           <NewsPage posts={cms.newsPosts} onNavigate={navigate} />
         )}
         {currentRoute === 'campus-life' && (
-          <CampusLifePage galleryItems={cms.galleryItems} onNavigate={navigate} />
+          <CampusLifePage
+            boardingHouses={cms.boardingHouses}
+            studentSocieties={cms.studentSocieties}
+            onNavigate={navigate}
+          />
         )}
         {currentRoute === 'gallery' && (
           <GalleryPage items={cms.galleryItems} onNavigate={navigate} />
         )}
         {currentRoute === 'announcements' && (
           <AnnouncementsPage
+            key={announcementFilter}
+            initialFilter={announcementFilter}
+            schoolProfile={cms.schoolProfile}
             announcements={cms.announcements}
-            onAddAnnouncement={addAnnouncement}
-            onTogglePin={togglePinAnnouncement}
-            onDeleteAnnouncement={handleDeleteAnnouncement}
             onOpenModal={(item) => setActiveAnnouncementId(item.id)}
             onNavigate={navigate}
           />
         )}
-        {currentRoute === 'contact' && <ContactPage onNavigate={navigate} />}
-        {currentRoute === 'admin' && (
-          <AdminCmsPage
-            cms={cms}
+        {currentRoute === 'contact' && (
+          <ContactPage
+            schoolProfile={cms.schoolProfile}
+            departmentContacts={cms.departmentContacts}
+            onSubmitMessage={addContactMessage}
             onNavigate={navigate}
-            onAddNewsPost={addNewsPost}
-            onUpdateNewsPost={updateNewsPost}
-            onDeleteNewsPost={deleteNewsPost}
-            onAddAnnouncement={addAnnouncement}
-            onUpdateAnnouncement={updateAnnouncement}
-            onTogglePinAnnouncement={togglePinAnnouncement}
-            onDeleteAnnouncement={handleDeleteAnnouncement}
-            onAddEvent={addEvent}
-            onDeleteEvent={deleteEvent}
-            onAddAchievement={addAchievement}
-            onDeleteAchievement={deleteAchievement}
-            onAddHeroSlide={addHeroSlide}
-            onUpdateHeroSlide={updateHeroSlide}
-            onDeleteHeroSlide={deleteHeroSlide}
-            onAddGalleryItem={addGalleryItem}
-            onDeleteGalleryItem={deleteGalleryItem}
-            onDeleteNewsletterSubscriber={deleteNewsletterSubscriber}
-            onExportSubscribersCsv={exportSubscribersCsv}
-            onUpdatePageSeo={updatePageSeo}
-            onExportStaticJson={exportStaticBundleJson}
-            onExportSitemapXml={exportSitemapXml}
-            onImportStaticJson={importStaticBundleJson}
-            onResetAll={resetAllToDefaults}
           />
+        )}
+        {currentRoute === 'admin' && (
+          <Suspense
+            fallback={
+              <section className="flex min-h-screen items-center justify-center bg-[#FAF8F5] px-4 py-16">
+                <div className="w-full max-w-md rounded-lg border border-[#E4DFD5] bg-white p-8">
+                  <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                    Staff Administration Portal
+                  </p>
+                  <p className="mt-2 font-serif text-xl font-bold text-[#0E233F]">
+                    Loading Admin Dashboard...
+                  </p>
+                  <p className="mt-1.5 text-sm text-[#4A5568]">
+                    Preparing workspace modules and secure authentication client.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate('home')}
+                    className="mt-6 inline-flex min-h-[42px] items-center gap-2 rounded-md border border-[#D4CEC2] bg-[#FAF8F5] px-4 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Return to School Website</span>
+                  </button>
+                </div>
+              </section>
+            }
+          >
+            <AdminCmsPage
+              cms={cms}
+              cloudSyncStatus={cloudSyncStatus}
+              cloudSyncError={cloudSyncError}
+              lastCloudSyncAt={lastCloudSyncAt}
+              isRefreshingInbox={isRefreshingInbox}
+              onSetCloudAdminActor={setCloudAdminActor}
+              onPublishAllToCloud={publishAllToCloud}
+              onRetryCloudSync={retryCloudSync}
+              onRefreshInboxFromCloud={refreshInboxFromCloud}
+              onNavigate={navigate}
+              onUpdateSchoolProfile={updateSchoolProfile}
+              onUpdateHistory={updateHistory}
+              onUpdateCoreValues={updateCoreValues}
+              onUpdateLeadershipTeam={updateLeadershipTeam}
+              onUpdateAcademicPathways={updateAcademicPathways}
+              onUpdateAcademicDepartments={updateAcademicDepartments}
+              onUpdateSubjectTeachers={updateSubjectTeachers}
+              onUpdateAcademicFacultyCatalog={updateAcademicFacultyCatalog}
+              onUpdateAcademicsSettings={updateAcademicsSettings}
+              onUpdateDailyTimetable={updateDailyTimetable}
+              onUpdateFeeSchedule={updateFeeSchedule}
+              onUpdateTermDates={updateTermDates}
+              onUpdateAdmissionsFaqs={updateAdmissionsFaqs}
+              onUpdateBoardingHouses={updateBoardingHouses}
+              onUpdateStudentSocieties={updateStudentSocieties}
+              onUpdateDepartmentContacts={updateDepartmentContacts}
+              onUpdateTestimonials={updateTestimonials}
+              onUpdateExternalPortals={updateExternalPortals}
+              onUpdateCloudinaryConfig={updateCloudinaryConfig}
+              onAddNewsPost={addNewsPost}
+              onUpdateNewsPost={updateNewsPost}
+              onDeleteNewsPost={deleteNewsPost}
+              onAddAnnouncement={addAnnouncement}
+              onUpdateAnnouncement={updateAnnouncement}
+              onTogglePinAnnouncement={togglePinAnnouncement}
+              onDeleteAnnouncement={handleDeleteAnnouncement}
+              onAddEvent={addEvent}
+              onUpdateEvent={updateEvent}
+              onDeleteEvent={deleteEvent}
+              onAddAchievement={addAchievement}
+              onUpdateAchievement={updateAchievement}
+              onDeleteAchievement={deleteAchievement}
+              onAddHeroSlide={addHeroSlide}
+              onUpdateHeroSlide={updateHeroSlide}
+              onDeleteHeroSlide={deleteHeroSlide}
+              onAddGalleryItem={addGalleryItem}
+              onUpdateGalleryItem={updateGalleryItem}
+              onDeleteGalleryItem={deleteGalleryItem}
+              onDeleteAdmissionsInquiry={deleteAdmissionsInquiry}
+              onExportAdmissionsInquiriesCsv={exportAdmissionsInquiriesCsv}
+              onDeleteContactMessage={deleteContactMessage}
+              onExportContactMessagesCsv={exportContactMessagesCsv}
+              onDeleteEventRsvp={deleteEventRsvp}
+              onExportEventRsvpsCsv={exportEventRsvpsCsv}
+              onDeleteNewsletterSubscriber={deleteNewsletterSubscriber}
+              onExportSubscribersCsv={exportSubscribersCsv}
+              onUpdatePageSeo={updatePageSeo}
+              onExportStaticBundleJson={exportStaticBundleJson}
+              onImportStaticJson={importStaticBundleJson}
+              onResetAll={resetAllToDefaults}
+            />
+          </Suspense>
         )}
       </main>
 
       {currentRoute !== 'admin' && (
-        <Footer onNavigate={navigate} onSubscribeNewsletter={addNewsletterSubscriber} />
+        <Footer
+          schoolProfile={cms.schoolProfile}
+          externalPortals={cms.externalPortals}
+          onNavigate={navigate}
+          onSubscribeNewsletter={addNewsletterSubscriber}
+        />
       )}
 
-      <EventRsvpModal event={rsvpEvent} onClose={() => setRsvpEvent(null)} />
+      <EventRsvpModal
+        event={rsvpEvent}
+        onSubmitRsvp={addEventRsvp}
+        onClose={() => setRsvpEvent(null)}
+      />
 
       <AnnouncementModal
+        schoolProfile={cms.schoolProfile}
         announcements={cms.announcements}
         activeId={activeAnnouncementId}
         onSelectId={(id) => setActiveAnnouncementId(id)}
@@ -268,7 +477,38 @@ export default function App() {
         onNavigate={navigate}
       />
 
-      <WhatsAppFloatingButton />
+      {currentRoute !== 'admin' && (
+        <WhatsAppFloatingButton schoolProfile={cms.schoolProfile} />
+      )}
+
+      {currentRoute !== 'admin' && showAdminReturnBar && (
+        <div
+          role="region"
+          aria-label="Admin preview navigation"
+          className="no-print fixed bottom-4 left-3 z-40 flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0E233F] p-1.5 pl-2.5 text-white shadow-lg sm:left-4 sm:gap-2 sm:pl-3"
+        >
+          <span className="hidden text-xs font-medium text-slate-300 sm:inline">
+            Previewing Website
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('admin')}
+            className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md bg-[#7D1D25] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#61141B] sm:px-3"
+          >
+            <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="sm:hidden">Dashboard</span>
+            <span className="hidden sm:inline">Back to Dashboard</span>
+          </button>
+          <button
+            type="button"
+            onClick={dismissAdminReturnBar}
+            aria-label="Dismiss admin return bar"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

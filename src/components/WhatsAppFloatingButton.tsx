@@ -1,13 +1,20 @@
-import { SCHOOL_INFO } from '../data/schoolData';
+import { SCHOOL_PROFILE } from '../data/schoolData';
+import type { SchoolProfile } from '../types/school';
 
-export function WhatsAppFloatingButton() {
+interface WhatsAppFloatingButtonProps {
+  schoolProfile?: SchoolProfile;
+}
+
+export function WhatsAppFloatingButton({
+  schoolProfile = SCHOOL_PROFILE,
+}: WhatsAppFloatingButtonProps) {
   return (
     <a
-      href={SCHOOL_INFO.whatsappUrl}
+      href={schoolProfile.whatsappUrl}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Chat directly with Inkiito Manoh Senior School on WhatsApp"
-      className="fixed right-5 bottom-5 z-40 inline-flex h-14 w-14 items-center justify-center gap-2.5 rounded-full border border-white/25 bg-[#0F766E] text-white shadow-lg transition-transform duration-150 hover:scale-[1.04] hover:bg-[#0D5C56] focus-visible:ring-2 focus-visible:ring-[#7A1C24] focus-visible:ring-offset-2 sm:h-12 sm:w-auto sm:px-5"
+      aria-label={`Chat directly with ${schoolProfile.name} on WhatsApp`}
+      className="no-print fixed right-5 bottom-5 z-40 inline-flex h-14 w-14 items-center justify-center gap-2.5 rounded-full border border-white/25 bg-[#0F766E] text-white shadow-lg transition-transform duration-150 hover:scale-[1.04] hover:bg-[#0D5C56] focus-visible:ring-2 focus-visible:ring-[#7D1D25] focus-visible:ring-offset-2 sm:h-12 sm:w-auto sm:px-5"
     >
       <svg
         viewBox="0 0 24 24"

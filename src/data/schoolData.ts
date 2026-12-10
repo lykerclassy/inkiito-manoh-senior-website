@@ -7,12 +7,17 @@ import chemistryLabImg from '../assets/images/gallery_chemistry_lab_179469486181
 import computerLabImg from '../assets/images/gallery_computer_lab_1794694862102.jpg';
 import trackAthleticsImg from '../assets/images/gallery_track_athletics_1794694862801.jpg';
 import type {
+  AcademicDepartment,
   AcademicPathway,
+  AcademicsPageSettings,
   AchievementItem,
   AdmissionsFaqItem,
+  BoardingHouseItem,
   CampusGalleryItem,
+  CloudinaryConfig,
   CoreValueItem,
-  CrestElement,
+  DepartmentContact,
+  ExternalPortalLink,
   FeeStructureRow,
   HeroSlide,
   LeadershipMember,
@@ -22,23 +27,38 @@ import type {
   PageSEOConfig,
   SchoolAnnouncement,
   SchoolEvent,
+  SchoolHistory,
   SchoolNewsPost,
+  SchoolProfile,
+  StudentSocietyItem,
+  SubjectTeacher,
+  TermDateItem,
   TestimonialItem,
   TimetableSlot,
 } from '../types/school';
 
 export const SCHOOL_LOGO_PATH = '/assets/aistudio/school_logo_7fa854e5.jpg';
 
-export const SCHOOL_INFO = {
+export const SCHOOL_PROFILE: SchoolProfile = {
   name: 'Inkiito Manoh Senior School',
   shortName: 'Inkiito Manoh',
   category: 'C3 Subcounty Mixed Boarding School',
+  curriculum: 'CBE Senior School (Grades 10–12)',
   motto: 'From Here I Arise',
   mottoLocal: 'Inyuat',
   mottoDisplay: 'From Here I Arise - Inyuat',
   mission:
     'To provide a conducive environment for effective learning, teaching and character molding.',
   vision: 'To be a model and center of excellence in Kenya and beyond.',
+  welcomeTitle: 'Raising Disciplined Thinkers & Stewards of Tomorrow',
+  welcomeAuthor: 'Dr. Samuel ole Nkaissery',
+  welcomeRole: 'Chief Principal · Inkiito Manoh Senior School',
+  welcomeParagraphs: [
+    'Welcome to Inkiito Manoh Senior School in Kajiado West. Since the landmark completion of our foundational campus on September 4, 2018, our school has grown into a structured mixed boarding and day community anchored by disciplined scholarship and genuine pastoral care.',
+    'Under Kenya’s Competency-Based Education (CBE) framework, we prepare Grade 10–12 learners across STEM, Social Sciences, and Arts & Sports Science. Every learner is mentored not only toward university and TVET transition, but toward integrity, service, and enduring confidence.',
+  ],
+  established: '2018',
+  milestoneDate: 'September 4, 2018',
   location: 'Kajiado West, Kajiado County, Kenya',
   postalAddress: 'P.O. Box 418 – 01100, Kajiado, Kenya',
   phone: '+254 712 480 920',
@@ -48,19 +68,46 @@ export const SCHOOL_INFO = {
   admissionsEmail: 'admissions@inkiitomanoh.sc.ke',
   generalEmail: 'info@inkiitomanoh.sc.ke',
   officeHours: 'Monday – Friday, 8:00 AM – 4:30 PM EAT',
-  established: '2018',
-  milestoneDate: 'September 4, 2018',
+  intakeLabel: '2027 Grade 10 Intake Open',
+  directionsSummary:
+    'Located in Kajiado West Subcounty off the Magadi–Kiserian corridor. Accessible via Kiserian Town and public matatu routes to Kajiado West.',
+  mapsUrl: 'https://maps.google.com/?q=Kajiado+West,Kajiado+County,Kenya',
+  joiningChecklist: [
+    'Official KJSEA result slip or recent terminal school academic transcript',
+    'Photocopy of learner’s Birth Certificate with Ministry NEMIS UPI reference',
+    'Two recent colour passport photographs and parent/guardian National ID copy',
+    'Signed Medical Declaration & immunisation record for campus infirmary clearance',
+    'Transfer clearance letter from previous institution (for Grade 11/continuing transfers)',
+    'Full school uniform, bedding (for boarders), and bank/Paybill fee deposit slip',
+  ],
+  metrics: [
+    { label: 'University & TVET Transition', value: '91.4%', detail: 'Class of 2025 Cohort' },
+    { label: 'CBE Pathways Offered', value: '3 Tracks', detail: 'STEM · Social Sciences · Arts' },
+    { label: 'Residential Houses', value: '4 Houses', detail: 'Mixed Boarding & Day' },
+    { label: 'Foundational Milestone', value: '2018', detail: 'Kajiado West, Kenya' },
+  ],
+  socialLinks: {
+    facebook: 'https://www.facebook.com/inkiitomanohseniorschool',
+    instagram: 'https://www.instagram.com/inkiitomanohseniorschool',
+    x: 'https://x.com/inkiitomanoh',
+    youtube: 'https://www.youtube.com/@inkiitomanohseniorschool',
+  },
 };
 
-export const SCHOOL_HISTORY = {
+// Backwards-compatible alias for legacy component references
+export const SCHOOL_INFO = SCHOOL_PROFILE;
+
+export const SCHOOL_HISTORY: SchoolHistory = {
   milestoneDate: 'September 4, 2018',
   category: 'C3 Subcounty Mixed Boarding School',
   subcounty: 'Kajiado West',
   keyLeader: 'Hon. Sunkuyia',
   paragraphs: [
-    "Inkiito Manoh Senior School's journey of transforming lives took a significant leap forward on September 4, 2018. On this historic day, the school community, alongside local leaders including Hon. Sunkuyia, gathered for the official completion ceremony of the school's foundational infrastructure.",
-    'This milestone marked the beginning of a modern era for education in Kajiado West, providing a well-equipped, conducive environment for our students. Since that day, Inkiito Manoh has rapidly grown into a prominent C3 Subcounty Mixed Boarding School, continuously expanding its academic programs and facilities to serve the community and nurture the next generation of leaders.',
+    'On September 4, 2018, students, parents, and local leaders led by Hon. Sunkuyia gathered on campus to mark the completion of our foundational classroom and boarding facilities—inaugurating a new chapter for secondary education in the subcounty.',
+    'What began with core academic blocks has grown into a structured mixed boarding and day senior school featuring wet science laboratories, an ICT studio, four residential houses, and competitive athletics and cultural programmes.',
   ],
+  imageAlt: 'Inkiito Manoh Senior School academic and administration block',
+  imageCaption: 'Main academic courtyard and stone classroom complex',
 };
 
 export const CORE_VALUES: CoreValueItem[] = [
@@ -73,28 +120,32 @@ export const CORE_VALUES: CoreValueItem[] = [
   { index: '07', name: 'Commitment' },
 ];
 
-export const SOCIAL_LINKS = [
+export const TERM_DATES: TermDateItem[] = [
   {
-    platform: 'Facebook',
-    href: 'https://www.facebook.com/inkiitomanohseniorschool',
-    label: 'Follow Inkiito Manoh Senior School on Facebook',
+    id: 'term-1-2027',
+    term: 'Term 1 · 2027',
+    openingDate: 'Mon, 11 January 2027',
+    halfTermBreak: '25 Feb – 1 Mar 2027',
+    closingDate: 'Fri, 9 April 2027',
+    notes: 'Grade 10 orientation & pathway placement begins 11 January at 8:00 AM.',
   },
   {
-    platform: 'Instagram',
-    href: 'https://www.instagram.com/inkiitomanohseniorschool',
-    label: 'Follow Inkiito Manoh Senior School on Instagram',
+    id: 'term-2-2027',
+    term: 'Term 2 · 2027',
+    openingDate: 'Mon, 3 May 2027',
+    halfTermBreak: '24 Jun – 28 Jun 2027',
+    closingDate: 'Fri, 6 August 2027',
+    notes: 'Includes KSSSA regional ball games, KSEF science clinics, and Parent Visiting Day.',
   },
   {
-    platform: 'X',
-    href: 'https://x.com/inkiitomanoh',
-    label: 'Follow Inkiito Manoh Senior School on X',
+    id: 'term-3-2027',
+    term: 'Term 3 · 2027',
+    openingDate: 'Mon, 30 August 2027',
+    halfTermBreak: 'No Half-Term Break',
+    closingDate: 'Fri, 29 October 2027',
+    notes: 'CBE practical assessments, Annual Cultural Day, and Student Council transition.',
   },
-  {
-    platform: 'YouTube',
-    href: 'https://www.youtube.com/@inkiitomanohseniorschool',
-    label: 'Watch Inkiito Manoh Senior School on YouTube',
-  },
-] as const;
+];
 
 export const PAGE_SEO: Record<PageRoute, PageSEOConfig> = {
   home: {
@@ -110,9 +161,9 @@ export const PAGE_SEO: Record<PageRoute, PageSEOConfig> = {
     path: '/about',
   },
   academics: {
-    title: 'Academic Pathways & CBE | Inkiito Manoh Senior School',
+    title: 'Academic Pathways & Term Calendar | Inkiito Manoh Senior School',
     description:
-      'Explore Kenya CBE Senior School pathways at Inkiito Manoh: STEM, Social Sciences, and Arts & Sports Science alongside strong university placement outcomes.',
+      'Explore Kenya CBE Senior School pathways at Inkiito Manoh: STEM, Social Sciences, and Arts & Sports Science alongside term dates and daily schedule.',
     path: '/academics',
   },
   events: {
@@ -124,13 +175,13 @@ export const PAGE_SEO: Record<PageRoute, PageSEOConfig> = {
   admissions: {
     title: '2027 Admissions & Fees | Inkiito Manoh Senior School Kenya',
     description:
-      'Apply for Grade 10 placement at Inkiito Manoh Senior School, a C3 Subcounty Mixed Boarding School in Kajiado West. Review fee guidelines and intake dates.',
+      'Apply for Grade 10 placement at Inkiito Manoh Senior School, a C3 Subcounty Mixed Boarding School in Kajiado West. Review fee guidelines, joining checklist, and intake dates.',
     path: '/admissions',
   },
   news: {
-    title: 'School News & Dispatch | Inkiito Manoh Senior School',
+    title: 'School News, Events & Notices | Inkiito Manoh Senior School',
     description:
-      'Read recent stories and dispatches about student life, KSEF robotics, prefect leadership, and faculty achievements at Inkiito Manoh Senior School.',
+      'Read recent stories, upcoming campus events, and official notices from Inkiito Manoh Senior School in Kajiado West.',
     path: '/news',
   },
   'campus-life': {
@@ -146,21 +197,21 @@ export const PAGE_SEO: Record<PageRoute, PageSEOConfig> = {
     path: '/gallery',
   },
   announcements: {
-    title: 'Notices, Adverts & Bulletins | Inkiito Manoh Senior School',
+    title: 'Official Notices, Adverts & Bulletins | Inkiito Manoh Senior School',
     description:
-      'View official school announcements, admissions adverts, tender notices, and community bulletins, or publish a new notice.',
+      'View official school announcements, admissions adverts, tender notices, and parent bulletins for Inkiito Manoh Senior School.',
     path: '/announcements',
   },
   contact: {
     title: 'Contact & Directions | Inkiito Manoh Senior School Kenya',
     description:
-      'Reach the Principal, Admissions Registrar, or Bursar at Inkiito Manoh Senior School in Kajiado County via our online inquiry form or direct lines.',
+      'Reach the Principal, Admissions Registrar, or Bursar at Inkiito Manoh Senior School in Kajiado West via our online inquiry form or direct lines.',
     path: '/contact',
   },
   admin: {
     title: 'Admin Content & SEO CMS | Inkiito Manoh Senior School',
     description:
-      'Manage static website content, publish SEO news articles, update notices, edit hero slides, and export static JSON & XML sitemaps for Inkiito Manoh Senior School.',
+      'Manage live website content, edit school details, publish news articles, and respond to admissions inquiries for Inkiito Manoh Senior School.',
     path: '/admin',
   },
 };
@@ -372,7 +423,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     image: athleticsHeroImg,
     imageAlt:
       'Inkiito Manoh Senior School football and athletics team celebrating with their championship trophy on the school pitch',
-    ctaLabel: 'Explore Sports & Arts',
+    ctaLabel: 'Explore Academics & Sports',
     targetRoute: 'academics',
     tabLabel: '03 · Sports Champions',
   },
@@ -388,17 +439,10 @@ export const HERO_SLIDES: HeroSlide[] = [
     image: campusHeroImg,
     imageAlt:
       'Inkiito Manoh Senior School stone and maroon-roofed classroom blocks with students walking across landscaped pathways',
-    ctaLabel: 'Book Campus Visit',
+    ctaLabel: 'Apply for 2027 Intake',
     targetRoute: 'admissions',
     tabLabel: '04 · Open Day Dec 5',
   },
-];
-
-export const INSTITUTIONAL_RIBBON = [
-  { label: 'School Motto', value: '"From Here I Arise - Inyuat"' },
-  { label: 'School Category', value: 'C3 Subcounty Mixed Boarding School' },
-  { label: 'Curriculum', value: 'CBE Senior School (Grades 10–12)' },
-  { label: 'Campus Location', value: 'Kajiado West, Kajiado County' },
 ];
 
 export const ACADEMIC_PATHWAYS: AcademicPathway[] = [
@@ -482,6 +526,204 @@ export const ACADEMIC_PATHWAYS: AcademicPathway[] = [
       'Physical Education & Coaching',
     ],
     highlightMetric: '2026 KSSSA Rift Valley Regional Football Champions',
+  },
+];
+
+export const ACADEMIC_DEPARTMENTS: AcademicDepartment[] = [
+  {
+    id: 'dept-sciences',
+    name: 'Department of Sciences & Applied Agriculture',
+    shortName: 'Sciences & STEM',
+    pathwayId: 'stem',
+    pathwayLabel: 'STEM Pathway',
+    hodName: 'Mr. Peter Kiptoo Korir',
+    officeLocation: 'Science Complex · Preparation Room 01',
+    summary:
+      'Coordinates wet-bench practical investigations across Biology, Chemistry, Physics, and sustainable dryland Agriculture while mentoring KSEF national engineering innovators.',
+    subjects: ['Chemistry', 'Physics', 'Biology', 'Applied Agriculture'],
+  },
+  {
+    id: 'dept-mathematics-ict',
+    name: 'Department of Mathematics & Computing',
+    shortName: 'Mathematics & ICT',
+    pathwayId: 'stem',
+    pathwayLabel: 'STEM & Cross-Pathway',
+    hodName: 'Ms. Purity Wanjiru Mwangi',
+    officeLocation: 'Technology Pavilion · Lab 01',
+    summary:
+      'Builds foundational and advanced analytical fluency alongside Python programming, robotics prototyping, and digital literacy across all Senior School streams.',
+    subjects: ['Core Mathematics', 'Advanced Mathematics', 'Computer Science', 'Robotics & Coding'],
+  },
+  {
+    id: 'dept-languages',
+    name: 'Department of Languages & Literature',
+    shortName: 'Languages',
+    pathwayId: 'social-sciences',
+    pathwayLabel: 'Core & Social Sciences',
+    hodName: 'Mr. Hassan Abdullahi Noor',
+    officeLocation: 'North Academic Wing · Staffroom B',
+    summary:
+      'Strengthens academic writing, debate rhetoric, Fasihi ya Kiswahili, literary analysis, and multilingual proficiency across English, Kiswahili, and French.',
+    subjects: ['English', 'Literature in English', 'Kiswahili', 'Fasihi ya Kiswahili', 'French'],
+  },
+  {
+    id: 'dept-humanities',
+    name: 'Department of Humanities & Business Studies',
+    shortName: 'Humanities & Commerce',
+    pathwayId: 'social-sciences',
+    pathwayLabel: 'Social Sciences Pathway',
+    hodName: 'Mrs. Esther Chebet Sang',
+    officeLocation: 'Classroom Block B · Office 03',
+    summary:
+      'Guides civic understanding, GIS environmental mapping, financial accounting, and ethical leadership for learners pursuing law, commerce, and public policy.',
+    subjects: ['History & Government', 'Geography & GIS', 'Business Studies', 'Christian Religious Education'],
+  },
+  {
+    id: 'dept-arts-sports',
+    name: 'Department of Creative Arts & Sports Science',
+    shortName: 'Arts & Sports',
+    pathwayId: 'arts-sports',
+    pathwayLabel: 'Arts & Sports Science Pathway',
+    hodName: 'Ms. Beatrice Naserian Lekishon',
+    officeLocation: 'Stadium & Cultural Pavilion',
+    summary:
+      'Unites physical conditioning, sports physiology, Kenyan choral music, fine art, and theatre production for competitive KSSSA and Kenya Drama Festival talent.',
+    subjects: ['Sports Physiology', 'Physical Education', 'Music', 'Fine Art & Design', 'Theatre Arts'],
+  },
+];
+
+export const SUBJECT_TEACHERS: SubjectTeacher[] = [
+  {
+    id: 'tch-korir',
+    name: 'Mr. Peter Kiptoo Korir',
+    departmentId: 'dept-sciences',
+    role: 'Head of Department · Chemistry & Physics',
+    subjects: ['Chemistry', 'Physics'],
+    qualifications: 'M.Sc Applied Chemistry · B.Ed (Science), Egerton University',
+    responsibility: 'KSEF Science & Engineering Patron · Kilimanjaro House Mentor',
+    isHod: true,
+    isVisible: true,
+    displayOrder: 1,
+  },
+  {
+    id: 'tch-moraa',
+    name: 'Mrs. Hellen Moraa Onsongo',
+    departmentId: 'dept-sciences',
+    role: 'Senior Subject Teacher · Biology & Agriculture',
+    subjects: ['Biology', 'Applied Agriculture'],
+    qualifications: 'B.Ed (Science — Biology & Agriculture), University of Eldoret',
+    responsibility: 'Environmental & 4K Agriculture Club Patron · Amboseli House',
+    isHod: false,
+    isVisible: true,
+    displayOrder: 2,
+  },
+  {
+    id: 'tch-ole-tinka',
+    name: 'Mr. Joshua ole Tinka',
+    departmentId: 'dept-sciences',
+    role: 'Subject Teacher · Physics & Renewable Energy',
+    subjects: ['Physics', 'Chemistry'],
+    qualifications: 'B.Ed (Science), Kenyatta University',
+    responsibility: 'Laboratory Safety Coordinator · Solar Innovation Mentor',
+    isHod: false,
+    isVisible: true,
+    displayOrder: 3,
+  },
+  {
+    id: 'tch-mwangi',
+    name: 'Ms. Purity Wanjiru Mwangi',
+    departmentId: 'dept-mathematics-ict',
+    role: 'Head of Department · Mathematics',
+    subjects: ['Core Mathematics', 'Advanced Mathematics'],
+    qualifications: 'M.Ed Mathematics Education · B.Ed (Science), Moi University',
+    responsibility: 'Mathematics Olympiad Coach · Ngong House Patron',
+    isHod: true,
+    isVisible: true,
+    displayOrder: 1,
+  },
+  {
+    id: 'tch-otieno',
+    name: 'Mr. Kevin Ochieng Otieno',
+    departmentId: 'dept-mathematics-ict',
+    role: 'Subject Teacher · Computer Science & Mathematics',
+    subjects: ['Computer Science', 'Robotics & Coding', 'Core Mathematics'],
+    qualifications: 'B.Sc Computer Science · PGDE, Maseno University',
+    responsibility: 'ICT & Robotics Studio Lead · Digital Assessment Coordinator',
+    isHod: false,
+    isVisible: true,
+    displayOrder: 2,
+  },
+  {
+    id: 'tch-noor',
+    name: 'Mr. Hassan Abdullahi Noor',
+    departmentId: 'dept-languages',
+    role: 'Head of Department · English & Literature',
+    subjects: ['English', 'Literature in English'],
+    qualifications: 'M.A. Literature · B.Ed (Arts), University of Nairobi',
+    responsibility: 'Journalism & Debate Society Patron · Editorial Desk',
+    isHod: true,
+    isVisible: true,
+    displayOrder: 1,
+  },
+  {
+    id: 'tch-nyambura',
+    name: 'Mrs. Faith Nyambura Kamau',
+    departmentId: 'dept-languages',
+    role: 'Subject Teacher · Kiswahili & French',
+    subjects: ['Kiswahili', 'Fasihi ya Kiswahili', 'French'],
+    qualifications: 'B.Ed (Arts — Kiswahili & French), Kenyatta University',
+    responsibility: 'Choral Verse & Kenya Drama Festival Coach · Mara House',
+    isHod: false,
+    isVisible: true,
+    displayOrder: 2,
+  },
+  {
+    id: 'tch-sang',
+    name: 'Mrs. Esther Chebet Sang',
+    departmentId: 'dept-humanities',
+    role: 'Head of Department · History & CRE',
+    subjects: ['History & Government', 'Christian Religious Education'],
+    qualifications: 'B.Ed (Arts — History & CRE), Moi University',
+    responsibility: 'Model UN & Civic Leadership Patron · Guidance Committee',
+    isHod: true,
+    isVisible: true,
+    displayOrder: 1,
+  },
+  {
+    id: 'tch-mutiso',
+    name: 'Mr. Benson Mutiso Nzioka',
+    departmentId: 'dept-humanities',
+    role: 'Subject Teacher · Business Studies & Geography',
+    subjects: ['Business Studies', 'Geography & GIS'],
+    qualifications: 'B.Ed (Arts — Economics & Geography), South Eastern Kenya University',
+    responsibility: 'Young Entrepreneurs Club Patron · Timetabling Committee',
+    isHod: false,
+    isVisible: true,
+    displayOrder: 2,
+  },
+  {
+    id: 'tch-lekishon',
+    name: 'Ms. Beatrice Naserian Lekishon',
+    departmentId: 'dept-arts-sports',
+    role: 'Head of Department · Sports Science & Athletics',
+    subjects: ['Sports Physiology', 'Physical Education'],
+    qualifications: 'B.Sc Sports Science · KSSSA Certified Coach',
+    responsibility: 'Dean of Co-Curriculars · Varsity Track & Football Lead',
+    isHod: true,
+    isVisible: true,
+    displayOrder: 1,
+  },
+  {
+    id: 'tch-mwendwa',
+    name: 'Mr. Caleb Mwendwa Mutua',
+    departmentId: 'dept-arts-sports',
+    role: 'Subject Teacher · Fine Art, Music & Theatre Arts',
+    subjects: ['Fine Art & Design', 'Music', 'Theatre Arts'],
+    qualifications: 'B.Ed (Fine Art & Music), Kenyatta University',
+    responsibility: 'Annual Cultural Day Director · Creative Studio Coordinator',
+    isHod: false,
+    isVisible: true,
+    displayOrder: 2,
   },
 ];
 
@@ -583,7 +825,7 @@ export const UPCOMING_EVENTS: SchoolEvent[] = [
   },
   {
     id: 'evt-stem-symposium',
-    title: 'Kajiado South Junior–Senior STEM & Innovation Clinic',
+    title: 'Kajiado West Junior–Senior STEM & Innovation Clinic',
     category: 'Academic',
     date: 'Friday, 15 January 2027',
     isoDate: '2027-01-15',
@@ -622,36 +864,40 @@ export const UPCOMING_EVENTS: SchoolEvent[] = [
   },
 ];
 
-export const CREST_ELEMENTS: CrestElement[] = [
+export const STUDENT_SOCIETIES: StudentSocietyItem[] = [
   {
-    symbol: 'Academic Cap & Open Book',
-    meaning:
-      'Represents disciplined scholarship, lifelong inquiry, and mastery across Kenya’s Senior School academic pathways.',
+    id: 'society-ksef-robotics',
+    name: 'KSEF Science & Robotics Club',
+    schedule: 'Tuesdays & Thursdays · 4:00 PM',
+    description:
+      'Designs solar energy, water purification, and agri-tech prototypes for regional and national science fairs.',
   },
   {
-    symbol: 'Pencil & Traditional Nib Pen',
-    meaning:
-      'Symbolises articulate expression, scientific documentation, and creative authorship from classroom foundations to national leadership.',
+    id: 'society-debate-mun',
+    name: 'Parliamentary Debate & Model UN',
+    schedule: 'Wednesdays · 4:00 PM',
+    description:
+      'Builds persuasive public speaking, constitutional literacy, and current-affairs analysis across English and Kiswahili.',
   },
   {
-    symbol: 'Football & Athletics Emblem',
-    meaning:
-      'Celebrates holistic physical development, teamwork, fairness, and perseverance on the field as well as in the laboratory.',
+    id: 'society-cultural-choir',
+    name: 'Inkiito Cultural Troupe & Choir',
+    schedule: 'Fridays · 3:45 PM',
+    description:
+      'Preserves Maa folk songs, choral verse, and original theatre for the Kenya National Drama & Music Festivals.',
   },
   {
-    symbol: 'Pastoral Herd & Traditional Calabash (Enkurri)',
-    meaning:
-      'Honours our roots in Kajiado County—stewardship of land, community hospitality, and pride in indigenous Maasai heritage.',
-  },
-  {
-    symbol: 'Scroll Banner: "From Here I Arise - Inyuat"',
-    meaning:
-      'Our foundational promise: every learner who enters these gates rises in character, competence, and service to Kenya.',
+    id: 'society-athletics-academy',
+    name: 'Athletics, Football & Netball Academy',
+    schedule: 'Monday – Friday · 4:15 PM',
+    description:
+      'Structured coaching on our 400m track and varsity turf preparing teams for KSSSA county and regional championships.',
   },
 ];
 
 export const LEADERSHIP_TEAM: LeadershipMember[] = [
   {
+    id: 'lead-principal',
     name: 'Dr. Samuel ole Nkaissery',
     role: 'Chief Principal',
     department: 'Executive Leadership',
@@ -659,6 +905,7 @@ export const LEADERSHIP_TEAM: LeadershipMember[] = [
     bio: 'Over 22 years leading Kenyan national and county secondary schools, spearheading Inkiito Manoh’s transition into a premier 3-pathway CBE Senior School.',
   },
   {
+    id: 'lead-dp-academics',
     name: 'Mrs. Grace Wambui Kariuki',
     role: 'Deputy Principal, Academics',
     department: 'Curriculum & CBE Pathways',
@@ -666,6 +913,7 @@ export const LEADERSHIP_TEAM: LeadershipMember[] = [
     bio: 'Oversees timetable architecture, continuous assessment portfolios, and university placement mentorship across Grades 10–12.',
   },
   {
+    id: 'lead-dp-admin',
     name: 'Mr. Daniel Kiprono Mutai',
     role: 'Deputy Principal, Administration & Boarding',
     department: 'Student Welfare & Campus Life',
@@ -673,6 +921,7 @@ export const LEADERSHIP_TEAM: LeadershipMember[] = [
     bio: 'Leads pastoral care, residential house leadership, and student council governance ensuring a safe, orderly, and supportive boarding community.',
   },
   {
+    id: 'lead-dean',
     name: 'Ms. Beatrice Naserian Lekishon',
     role: 'Dean of Student Affairs & Co-Curriculars',
     department: 'Sports, Culture & Clubs',
@@ -683,36 +932,42 @@ export const LEADERSHIP_TEAM: LeadershipMember[] = [
 
 export const FEE_SCHEDULE: FeeStructureRow[] = [
   {
+    id: 'fee-tuition',
     votehead: 'Tuition & Laboratory Consumables',
     dayScholarKes: '14,500',
     boardingKes: '14,500',
     notes: 'Covers all practical reagents, computing lab access, and exam materials.',
   },
   {
+    id: 'fee-boarding',
     votehead: 'Boarding & Balanced Nutrition',
     dayScholarKes: '—',
     boardingKes: '26,000',
     notes: 'Three nutritious daily meals, dormitory utilities, and 24/7 matron care.',
   },
   {
+    id: 'fee-lunch',
     votehead: 'Lunch Programme (Day Scholars)',
     dayScholarKes: '6,500',
     boardingKes: '—',
     notes: 'Hot midday meal and mid-morning break porridge on all school days.',
   },
   {
+    id: 'fee-activity',
     votehead: 'Activity, Sports & Co-Curriculars',
     dayScholarKes: '2,800',
     boardingKes: '2,800',
     notes: 'Covers KSSSA tournaments, KSEF science fairs, and Cultural Day.',
   },
   {
+    id: 'fee-medical',
     votehead: 'Medical & Pastoral Care',
     dayScholarKes: '1,200',
     boardingKes: '2,200',
     notes: 'On-campus infirmary nurse coverage and emergency referral support.',
   },
   {
+    id: 'fee-total',
     votehead: 'Total Per Term (3 Terms / Year)',
     dayScholarKes: '25,000',
     boardingKes: '45,500',
@@ -722,36 +977,43 @@ export const FEE_SCHEDULE: FeeStructureRow[] = [
 
 export const DAILY_TIMETABLE: TimetableSlot[] = [
   {
+    id: 'slot-morning-prep',
     time: '06:00 – 07:30',
     activity: 'Morning Preps & Breakfast',
     details: 'Quiet supervised study for boarders followed by breakfast and campus inspection.',
   },
   {
+    id: 'slot-assembly',
     time: '07:45 – 08:10',
     activity: 'Morning Assembly & Mentor Check-In',
     details: 'National anthem, daily notices, and house mentor guidance on Monday & Friday.',
   },
   {
+    id: 'slot-lessons',
     time: '08:15 – 12:55',
     activity: 'Core Pathway Lessons & Lab Practicals',
     details: 'Five 50-minute instructional blocks with a 25-minute morning break at 10:35.',
   },
   {
+    id: 'slot-lunch',
     time: '13:00 – 14:00',
     activity: 'Midday Lunch & Rest',
     details: 'Dining hall service for both day scholars and boarding learners.',
   },
   {
+    id: 'slot-seminars',
     time: '14:05 – 15:45',
     activity: 'Afternoon Seminars & Elective Studio',
     details: 'Project-based CBE portfolio work, computing labs, and humanities seminars.',
   },
   {
+    id: 'slot-clubs',
     time: '16:00 – 17:30',
     activity: 'Sports, Clubs & Cultural Practice',
     details: 'Football, athletics, KSEF science club, debate, choral verse, and agriculture.',
   },
   {
+    id: 'slot-evening-prep',
     time: '19:15 – 21:30',
     activity: 'Evening Prep & Lights Out (Boarders)',
     details: 'Structured quiet study in classrooms before dormitory roll call at 21:45.',
@@ -760,6 +1022,7 @@ export const DAILY_TIMETABLE: TimetableSlot[] = [
 
 export const TESTIMONIALS: TestimonialItem[] = [
   {
+    id: 'test-pareiyo',
     quote:
       'Before joining Inkiito Manoh, my daughter was uncertain whether to pursue engineering or environmental studies. Within two terms of hands-on laboratory mentorship and our KSEF project coaching, she gained the confidence to lead her regional finalist team.',
     author: 'Martha Nalangu Pareiyo',
@@ -767,6 +1030,7 @@ export const TESTIMONIALS: TestimonialItem[] = [
     context: 'Kajiado North · Parent since 2024',
   },
   {
+    id: 'test-tipape',
     quote:
       'The discipline we learned—waking at dawn, balancing athletics training with mathematics prep, and living our motto Inyuat—prepared me seamlessly for civil engineering studies at the University of Nairobi.',
     author: 'Eng. Kelvin Tipape',
@@ -774,6 +1038,7 @@ export const TESTIMONIALS: TestimonialItem[] = [
     context: 'B.Sc Civil Engineering Graduate',
   },
   {
+    id: 'test-kariuki',
     quote:
       'As teachers, we measure success not only by mean scores but by how every young person discovers their voice—whether defending a policy motion in debate or scoring the winning goal at regionals.',
     author: 'Mrs. Grace Wambui Kariuki',
@@ -872,7 +1137,7 @@ export const INITIAL_ANNOUNCEMENTS: SchoolAnnouncement[] = [
     title: '2027 Grade 10 Senior School Admissions & Merit Scholarships Open',
     audience: 'Prospective Grade 10 Families & Guardians',
     publishedDate: '12 Nov 2026',
-    effectiveDate: 'Closes 18 Dec 2026',
+    effectiveDate: 'Closes 18 Dec 2026 · 5:00 PM',
     body: 'Applications are now open for Grade 10 Day Scholar and Full Boarding placements across STEM, Social Sciences, and Arts & Sports Science pathways. Top KJSEA performers in Kajiado County qualify for partial tuition merit awards.',
     posterImage: campusHeroImg,
     posterAlt:
@@ -880,6 +1145,44 @@ export const INITIAL_ANNOUNCEMENTS: SchoolAnnouncement[] = [
     ctaLabel: 'Apply for 2027 Intake',
     targetRoute: 'admissions',
     pinned: true,
+    closingIsoDate: '2026-12-18',
+    closingTime: '17:00',
+  },
+  {
+    id: 'ann-tender-lab-supply',
+    kind: 'Tender / Recruitment',
+    title: 'Invitation to Tender: Supply of Science Reagents & CBE Reference Textbooks',
+    audience: 'Registered Kenyan Suppliers & Publishers',
+    publishedDate: '1 Dec 2026',
+    effectiveDate: 'Closes 18 Dec 2026 · 10:00 AM',
+    body: 'Inkiito Manoh Senior School invites sealed bids from KRA-compliant suppliers for 2027 Chemistry/Physics laboratory consumables and Senior School curriculum texts. Tender documents are obtainable from the Bursar’s Office on weekdays between 8:30 AM and 4:00 PM.',
+    ctaLabel: 'Contact Procurement Desk',
+    targetRoute: 'contact',
+    pinned: false,
+    tenderRef: 'IMSS/TEND/2027/01',
+    tenderCategory: 'Supply of Goods',
+    closingIsoDate: '2026-12-18',
+    closingTime: '10:00',
+    submissionPlace: 'Tender Box · Administration & Bursar Block',
+    tenderClosed: false,
+  },
+  {
+    id: 'ann-tender-solar-ict',
+    kind: 'Tender / Recruitment',
+    title: 'Tender Notice: Servicing of Campus Solar Backup & ICT Lab Workstations',
+    audience: 'Licensed Electrical & ICT Contractors (AGPO Encouraged)',
+    publishedDate: '4 Dec 2026',
+    effectiveDate: 'Closes 8 Jan 2027 · 12:00 PM',
+    body: 'Sealed quotations are invited from NCA/EPRA-licensed technical firms for preventative maintenance of our solar inverter arrays and 48-seat ICT & Robotics Studio workstations ahead of Term 1 opening. Youth, Women, and PWD-owned enterprises are encouraged to apply.',
+    ctaLabel: 'Contact Procurement Desk',
+    targetRoute: 'contact',
+    pinned: false,
+    tenderRef: 'IMSS/TEND/2027/02',
+    tenderCategory: 'Services & Consultancy',
+    closingIsoDate: '2027-01-08',
+    closingTime: '12:00',
+    submissionPlace: 'Tender Box · Administration & Bursar Block',
+    tenderClosed: false,
   },
   {
     id: 'ann-cultural-day-notice',
@@ -895,18 +1198,8 @@ export const INITIAL_ANNOUNCEMENTS: SchoolAnnouncement[] = [
     ctaLabel: 'RSVP on Events Page',
     targetRoute: 'events',
     pinned: false,
-  },
-  {
-    id: 'ann-tender-lab-supply',
-    kind: 'Tender / Recruitment',
-    title: 'Invitation to Tender: Supply of Science Reagents & CBE Reference Textbooks',
-    audience: 'Registered Kenyan Suppliers & Publishers',
-    publishedDate: '4 Nov 2026',
-    effectiveDate: 'Submission Deadline: 4 Dec 2026',
-    body: 'Inkiito Manoh Senior School invites sealed bids from KRA-compliant suppliers for 2027 Chemistry/Physics laboratory consumables and Senior School curriculum texts. Tender documents are obtainable from the Bursar’s Office.',
-    ctaLabel: 'Contact Procurement Desk',
-    targetRoute: 'contact',
-    pinned: false,
+    closingIsoDate: '2026-11-28',
+    closingTime: '16:30',
   },
   {
     id: 'ann-term-closing',
@@ -919,11 +1212,14 @@ export const INITIAL_ANNOUNCEMENTS: SchoolAnnouncement[] = [
     ctaLabel: 'View Fee Schedule',
     targetRoute: 'admissions',
     pinned: false,
+    closingIsoDate: '2026-11-27',
+    closingTime: '10:00',
   },
 ];
 
-export const BOARDING_HOUSES = [
+export const BOARDING_HOUSES: BoardingHouseItem[] = [
   {
+    id: 'house-ngong',
     name: 'Ngong House',
     colour: 'Navy Crest',
     motto: 'Steadfast in Purpose',
@@ -931,6 +1227,7 @@ export const BOARDING_HOUSES = [
       'Houses senior STEM and leadership mentors with dedicated quiet prep bays and solar-heated shower facilities.',
   },
   {
+    id: 'house-amboseli',
     name: 'Amboseli House',
     colour: 'Maroon Crest',
     motto: 'Strength Through Unity',
@@ -938,6 +1235,7 @@ export const BOARDING_HOUSES = [
       'Renowned for inter-house athletics excellence, peer tutoring circles, and well-ventilated stone dormitories.',
   },
   {
+    id: 'house-kilimanjaro',
     name: 'Kilimanjaro House',
     colour: 'White & Navy Crest',
     motto: 'Reach the Summit',
@@ -945,6 +1243,7 @@ export const BOARDING_HOUSES = [
       'Home to our KSEF innovators and debate captains, featuring supervised evening study supervision and reading alcoves.',
   },
   {
+    id: 'house-mara',
     name: 'Mara House',
     colour: 'White & Maroon Crest',
     motto: 'Guardians of Heritage',
@@ -953,8 +1252,9 @@ export const BOARDING_HOUSES = [
   },
 ];
 
-export const DEPARTMENT_CONTACTS = [
+export const DEPARTMENT_CONTACTS: DepartmentContact[] = [
   {
+    id: 'dept-principal',
     office: 'Office of the Chief Principal',
     contactPerson: 'Dr. Samuel ole Nkaissery',
     hours: 'Mon – Fri · 8:00 AM – 4:00 PM',
@@ -962,6 +1262,7 @@ export const DEPARTMENT_CONTACTS = [
     email: 'principal@inkiitomanoh.sc.ke',
   },
   {
+    id: 'dept-admissions',
     office: 'Admissions & Placement Registrar',
     contactPerson: 'Mrs. Grace Wambui Kariuki',
     hours: 'Mon – Sat · 8:30 AM – 3:30 PM',
@@ -969,6 +1270,7 @@ export const DEPARTMENT_CONTACTS = [
     email: 'admissions@inkiitomanoh.sc.ke',
   },
   {
+    id: 'dept-bursar',
     office: 'Accounts, Fees & Procurement Bursar',
     contactPerson: 'Mr. Francis Kiprop',
     hours: 'Mon – Fri · 8:00 AM – 4:30 PM',
@@ -976,6 +1278,7 @@ export const DEPARTMENT_CONTACTS = [
     email: 'accounts@inkiitomanoh.sc.ke',
   },
   {
+    id: 'dept-welfare',
     office: 'Boarding, Welfare & Infirmary Desk',
     contactPerson: 'Mr. Daniel Kiprono Mutai',
     hours: 'Daily · 24/7 Boarding Duty Line',
@@ -1042,4 +1345,82 @@ export const ADMISSIONS_FAQS: AdmissionsFaqItem[] = [
       'Personal mobile phones are not permitted in classrooms or dormitories; learners who need to contact parents use the supervised House Office or Dean of Students telephone lines. Digital coursework and Python/robotics projects are conducted inside our 48-seat ICT & Robotics Studio under teacher supervision.',
   },
 ];
+
+export const EXTERNAL_PORTALS: ExternalPortalLink[] = [
+  {
+    id: 'portal-student-fees',
+    label: 'Student & Parent Portal',
+    category: 'Student & Parent Portal',
+    url: 'https://portal.inkiitomanoh.sc.ke',
+    description:
+      'View termly fee statements, M-Pesa Paybill receipts, and learner academic progress reports.',
+    openInNewTab: true,
+    featuredOnHome: true,
+  },
+  {
+    id: 'portal-digital-library',
+    label: 'Digital E-Library & OPAC',
+    category: 'Library & Resources',
+    url: 'https://library.inkiitomanoh.sc.ke',
+    description:
+      'Browse the school book catalogue, KICD-approved e-texts, and senior school STEM past papers.',
+    openInNewTab: true,
+    featuredOnHome: true,
+  },
+  {
+    id: 'portal-cbe-lms',
+    label: 'CBE E-Learning (LMS)',
+    category: 'E-Learning & LMS',
+    url: 'https://lms.inkiitomanoh.sc.ke',
+    description:
+      'Access holiday coursework, laboratory manuals, and teacher-shared classroom revision packs.',
+    openInNewTab: true,
+    featuredOnHome: true,
+  },
+  {
+    id: 'portal-kemis-moe',
+    label: 'KEMIS Ministry Portal',
+    category: 'Staff & Administration',
+    url: 'https://kemis.education.go.ke',
+    description:
+      'Official Ministry of Education national learner registry, UPI verification, and placement portal.',
+    openInNewTab: true,
+    featuredOnHome: true,
+  },
+];
+
+export const DEFAULT_ACADEMICS_SETTINGS: AcademicsPageSettings = {
+  pathwaysHeader: {
+    kicker: 'CBE Senior School Curriculum',
+    title: 'Senior School Pathways & Subject Combinations',
+    description:
+      'Inkiito Manoh Senior School delivers Kenya’s three Competency-Based Education pathways across Grades 10–12 with dedicated laboratories, computing studios, and structured mentorship.',
+    breadcrumbLabel: 'Academics · CBE Pathways',
+  },
+  departmentsHeader: {
+    kicker: 'Academic Faculty & Departmental Directory',
+    title: 'Academic Departments & Subject Teachers',
+    description:
+      'Meet our Heads of Department and subject specialists teaching across Sciences, Mathematics & ICT, Languages, Humanities, and Creative Arts & Sports Science.',
+    breadcrumbLabel: 'Academics · Departments & Teachers',
+  },
+  calendarHeader: {
+    kicker: 'Academic Year & Daily Routine',
+    title: 'Term Dates & Daily School Timetable',
+    description:
+      'Official Ministry-aligned Senior School opening dates, half-term breaks, closing schedules, and the structured daily boarding and day-scholar timetable.',
+    breadcrumbLabel: 'Academics · Term Dates & Routine',
+  },
+  advisoryTitle: 'Looking for Subject Advisories or Academic Clinics?',
+  advisoryDescription:
+    'Contact the Deputy Principal (Academics) or review our termly Parent-Teacher consultation dates.',
+};
+
+export const DEFAULT_CLOUDINARY_CONFIG: CloudinaryConfig = {
+  cloudName: (import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined)?.trim() || '',
+  uploadPreset:
+    (import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | undefined)?.trim() || '',
+  folder:
+    (import.meta.env.VITE_CLOUDINARY_FOLDER as string | undefined)?.trim() || 'inkiito-manoh',
+};
 

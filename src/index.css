@@ -1,27 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-navy-950: #071426;
-  --color-navy-900: #0B1F3A;
-  --color-navy-800: #132D54;
-  --color-navy-700: #1D4073;
-  --color-maroon-800: #5E131A;
-  --color-maroon-700: #7A1C24;
-  --color-maroon-600: #93232D;
-  --color-surface-50: #F8FAFC;
-  --color-surface-100: #F1F5F9;
+  --color-navy-950: #08162B;
+  --color-navy-900: #0E233F;
+  --color-navy-800: #16355E;
+  --color-navy-700: #214B82;
+  --color-maroon-800: #5F1319;
+  --color-maroon-700: #7D1D25;
+  --color-maroon-600: #992630;
+  --color-ochre-600: #9A6F26;
+  --color-ochre-500: #B48332;
+  --color-paper-50: #FAF8F5;
+  --color-paper-100: #F2EFE9;
+  --color-stone-200: #E4DFD5;
+  --color-stone-300: #D6CFC2;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    color: #1E293B;
-    background-color: #FFFFFF;
+    color: #1E242B;
+    background-color: #FAF8F5;
   }
 
   h1, h2, h3, .font-display {
@@ -30,13 +34,65 @@
   }
 
   :focus-visible {
-    outline: 2px solid #7A1C24;
+    outline: 2px solid #7D1D25;
     outline-offset: 2px;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes heroSlideInRight {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroSlideOutLeft {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes heroSlideInLeft {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroSlideOutRight {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.hero-slide-in-right {
+  animation: heroSlideInRight 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-slide-out-left {
+  animation: heroSlideOutLeft 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-slide-in-left {
+  animation: heroSlideInLeft 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-slide-out-right {
+  animation: heroSlideOutRight 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -47,5 +103,15 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
   }
 }

@@ -11,6 +11,24 @@ export type PageRoute =
   | 'contact'
   | 'admin';
 
+export type AcademicsSubpage = 'pathways' | 'departments' | 'calendar';
+
+export type ExternalPortalCategory =
+  | 'Student & Parent Portal'
+  | 'Library & Resources'
+  | 'E-Learning & LMS'
+  | 'Staff & Administration';
+
+export interface ExternalPortalLink {
+  id: string;
+  label: string;
+  category: ExternalPortalCategory;
+  url: string;
+  description: string;
+  openInNewTab: boolean;
+  featuredOnHome: boolean;
+}
+
 export interface PageSEOConfig {
   title: string;
   description: string;
@@ -32,6 +50,95 @@ export interface MediaPreset {
   label: string;
   image: string;
   defaultAlt: string;
+}
+
+export interface InstitutionalMetric {
+  label: string;
+  value: string;
+  detail: string;
+}
+
+export interface SchoolProfile {
+  name: string;
+  shortName: string;
+  category: string;
+  curriculum: string;
+  motto: string;
+  mottoLocal: string;
+  mottoDisplay: string;
+  mission: string;
+  vision: string;
+  welcomeTitle: string;
+  welcomeAuthor: string;
+  welcomeRole: string;
+  welcomeParagraphs: string[];
+  principalPhoto?: string;
+  principalPhotoAlt?: string;
+  established: string;
+  milestoneDate: string;
+  location: string;
+  postalAddress: string;
+  phone: string;
+  whatsappNumber: string;
+  whatsappUrl: string;
+  admissionsEmail: string;
+  generalEmail: string;
+  officeHours: string;
+  intakeLabel: string;
+  directionsSummary: string;
+  mapsUrl: string;
+  joiningChecklist: string[];
+  metrics: InstitutionalMetric[];
+  socialLinks?: {
+    facebook?: string;
+    instagram?: string;
+    x?: string;
+    youtube?: string;
+  };
+}
+
+export interface SchoolHistory {
+  milestoneDate: string;
+  category: string;
+  subcounty: string;
+  keyLeader: string;
+  paragraphs: string[];
+  image?: string;
+  imageAlt?: string;
+  imageCaption?: string;
+}
+
+export interface TermDateItem {
+  id: string;
+  term: string;
+  openingDate: string;
+  halfTermBreak: string;
+  closingDate: string;
+  notes: string;
+}
+
+export interface DepartmentContact {
+  id: string;
+  office: string;
+  contactPerson: string;
+  hours: string;
+  phone: string;
+  email: string;
+}
+
+export interface BoardingHouseItem {
+  id: string;
+  name: string;
+  colour: string;
+  motto: string;
+  description: string;
+}
+
+export interface StudentSocietyItem {
+  id: string;
+  name: string;
+  schedule: string;
+  description: string;
 }
 
 export interface HeroSlide {
@@ -61,6 +168,48 @@ export interface AcademicPathway {
   highlightMetric: string;
 }
 
+export interface AcademicsSubpageCopy {
+  kicker: string;
+  title: string;
+  description: string;
+  breadcrumbLabel: string;
+}
+
+export interface AcademicsPageSettings {
+  pathwaysHeader: AcademicsSubpageCopy;
+  departmentsHeader: AcademicsSubpageCopy;
+  calendarHeader: AcademicsSubpageCopy;
+  advisoryTitle: string;
+  advisoryDescription: string;
+}
+
+export interface AcademicDepartment {
+  id: string;
+  name: string;
+  shortName: string;
+  pathwayId?: AcademicPathway['id'];
+  pathwayLabel: string;
+  hodName: string;
+  officeLocation: string;
+  summary: string;
+  subjects: string[];
+}
+
+export interface SubjectTeacher {
+  id: string;
+  name: string;
+  departmentId: string;
+  role: string;
+  subjects: string[];
+  qualifications: string;
+  responsibility?: string;
+  photo?: string;
+  photoAlt?: string;
+  isHod?: boolean;
+  isVisible?: boolean;
+  displayOrder?: number;
+}
+
 export interface AchievementItem {
   id: string;
   title: string;
@@ -86,20 +235,19 @@ export interface SchoolEvent {
   rsvpAvailable: boolean;
 }
 
-export interface CrestElement {
-  symbol: string;
-  meaning: string;
-}
-
 export interface LeadershipMember {
+  id: string;
   name: string;
   role: string;
   department: string;
   credentials: string;
   bio: string;
+  photo?: string;
+  photoAlt?: string;
 }
 
 export interface FeeStructureRow {
+  id: string;
   votehead: string;
   dayScholarKes: string;
   boardingKes: string;
@@ -107,12 +255,14 @@ export interface FeeStructureRow {
 }
 
 export interface TimetableSlot {
+  id: string;
   time: string;
   activity: string;
   details: string;
 }
 
 export interface TestimonialItem {
+  id: string;
   quote: string;
   author: string;
   role: string;
@@ -167,18 +317,16 @@ export interface SchoolAnnouncement {
   targetRoute?: PageRoute;
   pinned?: boolean;
   isCustom?: boolean;
-}
-
-export interface SchoolCmsState {
-  newsPosts: SchoolNewsPost[];
-  announcements: SchoolAnnouncement[];
-  events: SchoolEvent[];
-  achievements: AchievementItem[];
-  heroSlides: HeroSlide[];
-  galleryItems: CampusGalleryItem[];
-  newsletterSubscribers: NewsletterSubscriber[];
-  seoByRoute: Record<PageRoute, PageSEOConfig>;
-  lastUpdated: string;
+  tenderRef?: string;
+  tenderCategory?:
+    | 'Supply of Goods'
+    | 'Works & Construction'
+    | 'Services & Consultancy'
+    | 'Staff Recruitment';
+  closingIsoDate?: string;
+  closingTime?: string;
+  submissionPlace?: string;
+  tenderClosed?: boolean;
 }
 
 export type AdmissionsFaqCategory =
@@ -211,4 +359,78 @@ export interface NewsletterSubscriber {
   subscribedAt: string;
 }
 
+export interface AdmissionsInquiry {
+  id: string;
+  reference: string;
+  parentName: string;
+  phone: string;
+  studentName: string;
+  pathway: string;
+  boardingOption: 'Full Boarding' | 'Day Scholar';
+  submittedAt: string;
+}
 
+export interface ContactMessage {
+  id: string;
+  reference: string;
+  name: string;
+  phone: string;
+  email: string;
+  department: string;
+  message: string;
+  submittedAt: string;
+}
+
+export interface EventRsvpRecord {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  eventDate: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  guestCount: number;
+  role: 'Parent / Guardian' | 'Prospective Family' | 'Alumni' | 'Community Guest';
+  submittedAt: string;
+}
+
+export interface CloudinaryConfig {
+  cloudName: string;
+  uploadPreset: string;
+  folder: string;
+}
+
+export type CloudSyncStatus = 'idle' | 'loading' | 'syncing' | 'synced' | 'error';
+
+export interface SchoolCmsState {
+  schoolProfile: SchoolProfile;
+  history: SchoolHistory;
+  coreValues: CoreValueItem[];
+  leadershipTeam: LeadershipMember[];
+  academicPathways: AcademicPathway[];
+  academicDepartments: AcademicDepartment[];
+  subjectTeachers: SubjectTeacher[];
+  academicsSettings: AcademicsPageSettings;
+  dailyTimetable: TimetableSlot[];
+  feeSchedule: FeeStructureRow[];
+  termDates: TermDateItem[];
+  admissionsFaqs: AdmissionsFaqItem[];
+  boardingHouses: BoardingHouseItem[];
+  studentSocieties: StudentSocietyItem[];
+  departmentContacts: DepartmentContact[];
+  testimonials: TestimonialItem[];
+  newsPosts: SchoolNewsPost[];
+  announcements: SchoolAnnouncement[];
+  events: SchoolEvent[];
+  achievements: AchievementItem[];
+  heroSlides: HeroSlide[];
+  galleryItems: CampusGalleryItem[];
+  externalPortals: ExternalPortalLink[];
+  cloudinary: CloudinaryConfig;
+  newsletterSubscribers: NewsletterSubscriber[];
+  admissionsInquiries: AdmissionsInquiry[];
+  contactMessages: ContactMessage[];
+  eventRsvps: EventRsvpRecord[];
+  seoByRoute: Record<PageRoute, PageSEOConfig>;
+  lastUpdated: string;
+}

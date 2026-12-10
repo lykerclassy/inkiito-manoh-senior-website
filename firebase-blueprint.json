@@ -2,7 +2,7 @@
   "entities": {
     "AdminUser": {
       "title": "AdminUser",
-      "description": "Authorized CMS administrator account verified for managing Inkiito Manoh Senior School content and subscriber records.",
+      "description": "Authorized CMS administrator account verified for managing Inkiito Manoh Senior School content and submission records.",
       "type": "object",
       "properties": {
         "uid": {
@@ -45,9 +45,252 @@
       },
       "required": ["uid", "email", "displayName", "role", "addedByUid", "createdAt"]
     },
+    "SiteContentSection": {
+      "title": "SiteContentSection",
+      "description": "Partitioned live CMS document for public website sections (identity, academics, bulletins, media, settings).",
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "enum": ["identity", "academics", "bulletins", "media", "settings"],
+          "description": "Section identifier matching the Firestore document ID."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Explicit visibility flag required for public website reads."
+        },
+        "data": {
+          "type": "object",
+          "description": "Structured CMS payload for the website section."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the administrator who last published this section.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email of the administrator who last published this section.",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest publish."
+        }
+      },
+      "required": ["sectionId", "isPublic", "data", "updatedByUid", "updatedByEmail", "updatedAt"]
+    },
+    "AdmissionsInquiryRecord": {
+      "title": "AdmissionsInquiryRecord",
+      "description": "Parent or guardian admissions placement inquiry submitted from the public Admissions page.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "parentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 40
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "pathway": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "boardingOption": {
+          "type": "string",
+          "enum": ["Full Boarding", "Day Scholar"]
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "reference",
+        "parentName",
+        "phone",
+        "studentName",
+        "pathway",
+        "boardingOption",
+        "submittedAt",
+        "createdAt"
+      ]
+    },
+    "ContactMessageRecord": {
+      "title": "ContactMessageRecord",
+      "description": "Direct parent or visitor message submitted via the Contact form.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 200
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "reference",
+        "name",
+        "phone",
+        "email",
+        "department",
+        "message",
+        "submittedAt",
+        "createdAt"
+      ]
+    },
+    "EventRsvpRecord": {
+      "title": "EventRsvpRecord",
+      "description": "Public campus event or Open Day visitor registration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "eventTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "guestCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Parent / Guardian", "Prospective Family", "Alumni", "Community Guest"]
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "eventId",
+        "eventTitle",
+        "eventDate",
+        "fullName",
+        "email",
+        "phone",
+        "guestCount",
+        "role",
+        "submittedAt",
+        "createdAt"
+      ]
+    },
     "NewsletterSubscriberRecord": {
       "title": "NewsletterSubscriberRecord",
-      "description": "Archived parent or student newsletter subscription captured via the website footer and synced by an authenticated CMS admin.",
+      "description": "Newsletter subscription captured via the public footer or synced by a CMS admin.",
       "type": "object",
       "properties": {
         "id": {
@@ -79,9 +322,14 @@
           "format": "date-time",
           "description": "ISO timestamp from capture."
         },
+        "source": {
+          "type": "string",
+          "enum": ["public_footer", "admin_sync"],
+          "description": "Origin of the subscription record."
+        },
         "syncedByUid": {
           "type": "string",
-          "description": "UID of the administrator who synced the record.",
+          "description": "UID of the administrator or 'public' for footer submissions.",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
@@ -92,7 +340,7 @@
           "description": "Server timestamp of Firestore persistence."
         }
       },
-      "required": ["id", "email", "role", "subscribedAt", "syncedByUid", "createdAt"]
+      "required": ["id", "email", "role", "subscribedAt", "source", "syncedByUid", "createdAt"]
     },
     "CmsAuditLog": {
       "title": "CmsAuditLog",
@@ -154,11 +402,35 @@
       },
       "description": "Authorized CMS administrator profiles keyed by Firebase Auth UID."
     },
+    "/site_content/{sectionId}": {
+      "schema": {
+        "$ref": "#/entities/SiteContentSection"
+      },
+      "description": "Live public CMS content sections updated instantaneously by school administrators."
+    },
+    "/admissions_inquiries/{inquiryId}": {
+      "schema": {
+        "$ref": "#/entities/AdmissionsInquiryRecord"
+      },
+      "description": "PII-protected Grade 10 & transfer admissions inquiries submitted by parents."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/ContactMessageRecord"
+      },
+      "description": "PII-protected parent and community contact messages."
+    },
+    "/event_rsvps/{rsvpId}": {
+      "schema": {
+        "$ref": "#/entities/EventRsvpRecord"
+      },
+      "description": "PII-protected campus event & Open Day attendee registrations."
+    },
     "/newsletter_subscribers/{subscriberId}": {
       "schema": {
         "$ref": "#/entities/NewsletterSubscriberRecord"
       },
-      "description": "PII-protected subscriber leads archived by CMS administrators."
+      "description": "PII-protected subscriber leads captured publicly or backed up by CMS administrators."
     },
     "/cms_audit_logs/{logId}": {
       "schema": {

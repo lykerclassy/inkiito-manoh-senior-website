@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Download,
   Megaphone,
+  Printer,
   X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { SCHOOL_INFO, SCHOOL_LOGO_PATH } from '../data/schoolData';
-import type { PageRoute, SchoolAnnouncement } from '../types/school';
+import { SCHOOL_LOGO_PATH, SCHOOL_PROFILE } from '../data/schoolData';
+import { useLiveClock } from '../hooks/useLiveClock';
+import type { PageRoute, SchoolAnnouncement, SchoolProfile } from '../types/school';
+import {
+  downloadNoticePoster,
+  getAnnouncementRealtimeStatus,
+} from '../utils/schoolUtils';
 import { ImageWithFallback } from './ImageWithFallback';
 
 interface AnnouncementModalProps {
+  schoolProfile?: SchoolProfile;
   announcements: SchoolAnnouncement[];
   activeId: string | null;
   onSelectId: (id: string) => void;
@@ -21,6 +30,7 @@ interface AnnouncementModalProps {
 }
 
 export function AnnouncementModal({
+  schoolProfile = SCHOOL_PROFILE,
   announcements,
   activeId,
   onSelectId,
@@ -29,6 +39,9 @@ export function AnnouncementModal({
 }: AnnouncementModalProps) {
   const touchStartX = useRef<number | null>(null);
   const [posterExpanded, setPosterExpanded] = useState(false);
+  const [downloadingPoster, setDownloadingPoster] = useState(false);
+  const [posterSaved, setPosterSaved] = useState(false);
+  const nowMs = useLiveClock(30_000);
 
   const activeIndex = activeId
     ? announcements.findIndex((item) => item.id === activeId)
@@ -37,6 +50,7 @@ export function AnnouncementModal({
 
   useEffect(() => {
     setPosterExpanded(false);
+    setPosterSaved(false);
   }, [activeId]);
 
   useEffect(() => {
@@ -66,6 +80,19 @@ export function AnnouncementModal({
 
   if (!activeItem) return null;
 
+  const realtime = getAnnouncementRealtimeStatus(activeItem, nowMs);
+
+  const handleDownloadPoster = async () => {
+    if (downloadingPoster) return;
+    setDownloadingPoster(true);
+    const res = await downloadNoticePoster(activeItem, schoolProfile);
+    setDownloadingPoster(false);
+    if (res.ok) {
+      setPosterSaved(true);
+      window.setTimeout(() => setPosterSaved(false), 2600);
+    }
+  };
+
   const handlePrevious = () => {
     if (announcements.length <= 1) return;
     const prevIdx = (activeIndex - 1 + announcements.length) % announcements.length;
@@ -92,11 +119,8 @@ export function AnnouncementModal({
     const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
     const delta = endX - touchStartX.current;
     if (Math.abs(delta) > 52) {
-      if (delta < 0) {
-        handleNext();
-      } else {
-        handlePrevious();
-      }
+      if (delta < 0) handleNext();
+      else handlePrevious();
     }
     touchStartX.current = null;
   };
@@ -111,27 +135,26 @@ export function AnnouncementModal({
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#071426]/75 p-2.5 backdrop-blur-xs sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#08162B]/75 p-2.5 backdrop-blur-xs sm:items-center sm:p-6 print:static print:block print:bg-white print:p-0"
     >
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative flex max-h-[calc(100dvh-1.25rem)] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]"
+        className="relative flex max-h-[calc(100dvh-1.25rem)] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#E4DFD5] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)] print:max-h-none print:max-w-none print:rounded-none print:border-0 print:shadow-none"
       >
-        {/* Pinned Official Navy Header Band */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/15 bg-[#0B1F3A] px-4 py-3 text-white sm:px-6 sm:py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/15 bg-[#0E233F] px-4 py-3 text-white sm:px-6 sm:py-4 print:border-b-2 print:border-[#0E233F] print:bg-white print:text-[#0E233F]">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <ImageWithFallback
               src={SCHOOL_LOGO_PATH}
-              alt="Inkiito Manoh Senior School crest"
+              alt={`${schoolProfile.name} crest`}
               className="h-9 w-9 shrink-0 rounded-full bg-white object-contain p-0.5"
             />
             <div className="min-w-0">
-              <p className="truncate text-xs font-semibold tracking-wider text-slate-200 uppercase">
-                {SCHOOL_INFO.name}
+              <p className="truncate text-xs font-semibold tracking-wider text-slate-200 uppercase print:text-[#0E233F]">
+                {schoolProfile.name}
               </p>
-              <p className="truncate text-xs text-slate-300">
-                Official Bulletin &amp; Notice Desk
+              <p className="truncate text-xs text-slate-300 print:text-[#4E5968]">
+                Official Bulletin &amp; Notice Desk · {schoolProfile.postalAddress}
               </p>
             </div>
           </div>
@@ -140,21 +163,40 @@ export function AnnouncementModal({
             type="button"
             onClick={onClose}
             aria-label="Close announcement popup"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
+            className="no-print inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div aria-hidden="true" className="h-1 w-full shrink-0 bg-[#7A1C24]" />
+        <div aria-hidden="true" className="h-1 w-full shrink-0 bg-[#7D1D25]" />
 
-        {/* Scrollable Notice Content */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-8">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-500">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#7A1C24]">
+        <div className="flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-5 sm:p-8 print:overflow-visible">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#4E5968]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#7D1D25]">
               <Megaphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{activeItem.kind}</span>
             </span>
+            {realtime.label && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span
+                  className={`font-semibold ${
+                    realtime.isClosed ? 'text-[#64748B]' : 'text-[#0F766E]'
+                  }`}
+                >
+                  {realtime.label}
+                </span>
+              </>
+            )}
+            {realtime.countdownText && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono text-[11px] font-medium text-[#0E233F] tabular-nums">
+                  {realtime.countdownText}
+                </span>
+              </>
+            )}
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">{activeItem.effectiveDate}</span>
             <span aria-hidden="true">·</span>
@@ -163,22 +205,57 @@ export function AnnouncementModal({
 
           <h2
             id="announcement-modal-title"
-            className="mt-3 font-serif text-xl leading-snug font-bold text-[#0B1F3A] sm:text-2xl"
+            className="mt-3 font-serif text-xl leading-snug font-bold text-[#0E233F] sm:text-2xl"
           >
             {activeItem.title}
           </h2>
 
-          {/* Attached Poster / Flyer Image (uncropped full-poster view with optional expand toggle) */}
+          {realtime.isTender && (
+            <dl className="mt-4 grid gap-3 rounded-md border border-[#E4DFD5] bg-[#FAF8F5] p-4 text-xs sm:grid-cols-2">
+              {activeItem.tenderRef && (
+                <div>
+                  <dt className="font-semibold text-[#4E5968]">Tender Reference</dt>
+                  <dd className="mt-0.5 font-mono font-semibold text-[#0E233F]">
+                    {activeItem.tenderRef}
+                  </dd>
+                </div>
+              )}
+              {activeItem.tenderCategory && (
+                <div>
+                  <dt className="font-semibold text-[#4E5968]">Category</dt>
+                  <dd className="mt-0.5 font-medium text-[#0E233F]">
+                    {activeItem.tenderCategory}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt className="font-semibold text-[#4E5968]">Deadline / Closing Time (EAT)</dt>
+                <dd className="mt-0.5 font-medium text-[#0E233F] tabular-nums">
+                  {activeItem.effectiveDate}
+                  {realtime.countdownText ? ` (${realtime.countdownText})` : ''}
+                </dd>
+              </div>
+              {activeItem.submissionPlace && (
+                <div>
+                  <dt className="font-semibold text-[#4E5968]">Submission Desk</dt>
+                  <dd className="mt-0.5 font-medium text-[#0E233F]">
+                    {activeItem.submissionPlace}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+
           {activeItem.posterImage && (
-            <div className="mt-4 overflow-hidden rounded-md border border-slate-200 bg-[#F8FAFC]">
-              <div className="relative flex items-center justify-center bg-[#F1F5F9]">
+            <div className="mt-4 overflow-hidden rounded-md border border-[#E4DFD5] bg-[#FAF8F5]">
+              <div className="relative flex items-center justify-center bg-[#F2EFE9]">
                 <ImageWithFallback
                   src={activeItem.posterImage}
                   alt={activeItem.posterAlt || `${activeItem.title} poster`}
                   fallbackTitle={activeItem.title}
                   className={`w-full transition-all duration-200 ${
                     posterExpanded
-                      ? 'max-h-[65vh] object-contain'
+                      ? 'max-h-[62dvh] object-contain'
                       : 'max-h-56 object-contain sm:max-h-72'
                   }`}
                 />
@@ -186,7 +263,7 @@ export function AnnouncementModal({
                   type="button"
                   onClick={() => setPosterExpanded((prev) => !prev)}
                   aria-label={posterExpanded ? 'Shrink poster view' : 'Expand poster view'}
-                  className="absolute right-2.5 bottom-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[#0B1F3A]/85 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#7A1C24]"
+                  className="no-print absolute right-2.5 bottom-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[#0E233F]/85 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#7D1D25]"
                 >
                   {posterExpanded ? (
                     <>
@@ -204,21 +281,21 @@ export function AnnouncementModal({
             </div>
           )}
 
-          <p className="mt-4 text-sm leading-[1.7] text-slate-600 sm:text-base">
+          <p className="mt-4 max-w-[65ch] text-sm leading-[1.7] text-[#1E242B] sm:text-base">
             {activeItem.body}
           </p>
 
-          <p className="mt-4 text-xs text-slate-500 tabular-nums">
-            Published: {activeItem.publishedDate}
+          <p className="mt-4 text-xs text-[#4E5968] tabular-nums">
+            Published: {activeItem.publishedDate} · {schoolProfile.phone} ·{' '}
+            {schoolProfile.admissionsEmail}
           </p>
 
-          {/* Responsive Primary Actions (Stacked full-width on mobile, inline on tablet+) */}
-          <div className="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
-            {activeItem.ctaLabel && activeItem.targetRoute && (
+          <div className="no-print mt-6 flex flex-col gap-3 border-t border-[#E4DFD5] pt-5 sm:flex-row sm:flex-wrap sm:items-center">
+            {activeItem.ctaLabel && activeItem.targetRoute && !realtime.isClosed && (
               <button
                 type="button"
                 onClick={() => handleActionClick(activeItem.targetRoute!)}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#7A1C24] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5E131A] sm:w-auto"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-[#7D1D25] px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#5F1319] sm:w-auto"
               >
                 <span>{activeItem.ctaLabel}</span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -227,18 +304,47 @@ export function AnnouncementModal({
 
             <button
               type="button"
-              onClick={() => handleActionClick('announcements')}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md border border-[#0B1F3A] bg-white px-5 py-2.5 text-sm font-semibold text-[#0B1F3A] transition-colors hover:bg-[#0B1F3A] hover:text-white sm:w-auto"
+              onClick={handleDownloadPoster}
+              disabled={downloadingPoster}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[#0E233F] bg-[#0E233F] px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#17365E] disabled:opacity-60 sm:w-auto"
             >
-              All Notices &amp; Post Advert
+              {posterSaved ? (
+                <>
+                  <Check className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
+                  <span>Poster Saved</span>
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {downloadingPoster ? 'Preparing Poster...' : 'Download Poster'}
+                  </span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[#D6CFC2] bg-[#FAF8F5] px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-[#0E233F] transition-colors hover:bg-[#F2EFE9] sm:w-auto"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>Print / Save PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleActionClick('announcements')}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md border border-[#D6CFC2] bg-white px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-[#0E233F] transition-colors hover:bg-[#F2EFE9] sm:w-auto"
+            >
+              All Notices
             </button>
           </div>
         </div>
 
-        {/* Pinned Responsive Modal Slide Stepper Footer */}
         {announcements.length > 1 && (
-          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-[#F8FAFC] px-4 py-3 sm:px-6">
-            <span className="font-mono text-xs font-medium text-slate-600 tabular-nums">
+          <div className="no-print flex shrink-0 items-center justify-between gap-3 border-t border-[#E4DFD5] bg-[#FAF8F5] px-4 py-3 sm:px-6">
+            <span className="font-mono text-xs font-medium text-[#4E5968] tabular-nums">
               Notice {String(activeIndex + 1).padStart(2, '0')} of{' '}
               {String(announcements.length).padStart(2, '0')}
             </span>
@@ -248,7 +354,7 @@ export function AnnouncementModal({
                 type="button"
                 onClick={handlePrevious}
                 aria-label="Previous notice"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-300 bg-white text-[#0B1F3A] transition-colors hover:bg-slate-100"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[#D6CFC2] bg-white text-[#0E233F] transition-colors hover:bg-[#F2EFE9]"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -256,7 +362,7 @@ export function AnnouncementModal({
                 type="button"
                 onClick={handleNext}
                 aria-label="Next notice"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-slate-300 bg-white text-[#0B1F3A] transition-colors hover:bg-slate-100"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-[#D6CFC2] bg-white text-[#0E233F] transition-colors hover:bg-[#F2EFE9]"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
