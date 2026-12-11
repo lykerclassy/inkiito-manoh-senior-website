@@ -106,6 +106,7 @@ export function extractSectionData(
       return stripUndefined({
         seoByRoute: cms.seoByRoute,
         cloudinary: cms.cloudinary,
+        siteAvailability: cms.siteAvailability,
       });
   }
 }

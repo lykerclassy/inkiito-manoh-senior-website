@@ -400,6 +400,14 @@ export interface CloudinaryConfig {
   folder: string;
 }
 
+export interface SiteAvailabilityConfig {
+  maintenanceMode: boolean;
+  scope: 'entire-site' | 'home-only';
+  headline: string;
+  message: string;
+  expectedReturn: string;
+}
+
 export type CloudSyncStatus = 'idle' | 'loading' | 'syncing' | 'synced' | 'error';
 
 export interface SchoolCmsState {
@@ -427,6 +435,7 @@ export interface SchoolCmsState {
   galleryItems: CampusGalleryItem[];
   externalPortals: ExternalPortalLink[];
   cloudinary: CloudinaryConfig;
+  siteAvailability: SiteAvailabilityConfig;
   newsletterSubscribers: NewsletterSubscriber[];
   admissionsInquiries: AdmissionsInquiry[];
   contactMessages: ContactMessage[];

@@ -1424,3 +1424,12 @@ export const DEFAULT_CLOUDINARY_CONFIG: CloudinaryConfig = {
     (import.meta.env.VITE_CLOUDINARY_FOLDER as string | undefined)?.trim() || 'inkiito-manoh',
 };
 
+export const DEFAULT_SITE_AVAILABILITY = {
+  maintenanceMode: false,
+  scope: 'entire-site' as const,
+  headline: 'Official School Website Under Scheduled Update',
+  message:
+    'We are currently updating our academic schedules, official gallery photographs, and 2027 admissions information. Please check back shortly or contact the school administration office directly.',
+  expectedReturn: 'Back online shortly',
+};
+

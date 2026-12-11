@@ -654,7 +654,7 @@ export function AdminSchoolProfilePanel({
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
+                      <label className="relative inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
                         <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{principalPhotoUploading ? 'Uploading…' : 'Upload Photo'}</span>
                         <input
@@ -904,7 +904,7 @@ export function AdminSchoolProfilePanel({
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
+                  <label className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{historyPhotoUploading ? 'Uploading…' : 'Upload Photo'}</span>
                     <input
@@ -1106,7 +1106,7 @@ export function AdminSchoolProfilePanel({
                   Portrait Photograph (Optional)
                 </span>
                 <div className="flex items-center gap-2">
-                  <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded border border-[#D4CEC2] bg-[#FAF8F5] px-2.5 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
+                  <label className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 overflow-hidden rounded border border-[#D4CEC2] bg-[#FAF8F5] px-2.5 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{leaderPhotoUploading ? 'Uploading…' : 'Upload Photo'}</span>
                     <input

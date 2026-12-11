@@ -3,6 +3,7 @@ import { ArrowLeft, LayoutDashboard, X } from 'lucide-react';
 import { AnnouncementModal } from './components/AnnouncementModal';
 import { EventRsvpModal } from './components/EventRsvpModal';
 import { Footer } from './components/Footer';
+import { MaintenanceNoticeView } from './components/MaintenanceNoticeView';
 import { Navbar } from './components/Navbar';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
 import { usePageSEO } from './hooks/usePageSEO';
@@ -80,6 +81,13 @@ export default function App() {
       return false;
     }
   });
+  const [bypassMaintenancePreview, setBypassMaintenancePreview] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('imss_admin_return') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const {
     cms,
@@ -127,6 +135,7 @@ export default function App() {
     updateHeroSlide,
     deleteHeroSlide,
     addGalleryItem,
+    addGalleryItemsBatch,
     updateGalleryItem,
     deleteGalleryItem,
     addAdmissionsInquiry,
@@ -142,6 +151,7 @@ export default function App() {
     deleteNewsletterSubscriber,
     exportSubscribersCsv,
     updatePageSeo,
+    updateSiteAvailability,
     exportStaticBundleJson,
     importStaticBundleJson,
     resetAllToDefaults,
@@ -213,6 +223,7 @@ export default function App() {
         // Ignore storage restrictions
       }
       setShowAdminReturnBar(true);
+      setBypassMaintenancePreview(true);
     }
     setCurrentRoute(route);
     const nextPath =
@@ -245,6 +256,24 @@ export default function App() {
 
   const pinnedAnnouncement =
     cms.announcements.find((a) => a.pinned) ?? cms.announcements[0];
+
+  const isMaintenanceBlocked =
+    currentRoute !== 'admin' &&
+    cms.siteAvailability.maintenanceMode &&
+    !bypassMaintenancePreview &&
+    (cms.siteAvailability.scope === 'entire-site' || currentRoute === 'home');
+
+  if (isMaintenanceBlocked) {
+    return (
+      <MaintenanceNoticeView
+        schoolProfile={cms.schoolProfile}
+        availability={cms.siteAvailability}
+        canBypassPreview={showAdminReturnBar}
+        onBypassPreview={() => setBypassMaintenancePreview(true)}
+        onNavigate={navigate}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#17202E]">
@@ -434,6 +463,7 @@ export default function App() {
               onUpdateHeroSlide={updateHeroSlide}
               onDeleteHeroSlide={deleteHeroSlide}
               onAddGalleryItem={addGalleryItem}
+              onAddGalleryItemsBatch={addGalleryItemsBatch}
               onUpdateGalleryItem={updateGalleryItem}
               onDeleteGalleryItem={deleteGalleryItem}
               onDeleteAdmissionsInquiry={deleteAdmissionsInquiry}
@@ -445,6 +475,7 @@ export default function App() {
               onDeleteNewsletterSubscriber={deleteNewsletterSubscriber}
               onExportSubscribersCsv={exportSubscribersCsv}
               onUpdatePageSeo={updatePageSeo}
+              onUpdateSiteAvailability={updateSiteAvailability}
               onExportStaticBundleJson={exportStaticBundleJson}
               onImportStaticJson={importStaticBundleJson}
               onResetAll={resetAllToDefaults}
@@ -488,8 +519,17 @@ export default function App() {
           className="no-print fixed bottom-4 left-3 z-40 flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0E233F] p-1.5 pl-2.5 text-white shadow-lg sm:left-4 sm:gap-2 sm:pl-3"
         >
           <span className="hidden text-xs font-medium text-slate-300 sm:inline">
-            Previewing Website
+            {cms.siteAvailability.maintenanceMode ? 'Admin Preview (Site Offline)' : 'Previewing Website'}
           </span>
+          {cms.siteAvailability.maintenanceMode && (
+            <button
+              type="button"
+              onClick={() => setBypassMaintenancePreview(false)}
+              className="inline-flex min-h-[38px] items-center whitespace-nowrap rounded-md border border-white/25 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              View Notice
+            </button>
+          )}
           <button
             type="button"
             onClick={() => navigate('admin')}
@@ -501,7 +541,10 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={dismissAdminReturnBar}
+            onClick={() => {
+              setBypassMaintenancePreview(false);
+              dismissAdminReturnBar();
+            }}
             aria-label="Dismiss admin return bar"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
           >

@@ -1338,7 +1338,7 @@ export function AdminAcademicsFeesPanel({
                     </div>
                   ) : null}
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
+                    <label className="relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 overflow-hidden rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
                       <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
                       <span>
                         {tchPhotoUploading ? 'Uploading...' : 'Upload Portrait Photo'}

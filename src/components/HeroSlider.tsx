@@ -211,42 +211,39 @@ export function HeroSlider({
                 loading="eager"
                 className="h-full w-full object-cover object-center"
               />
+              {/* Directional neutral scrim behind left copy only so navy/maroon uniforms and faces remain crisp */}
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-r from-[#08162B]/95 via-[#0E233F]/82 to-[#0E233F]/35"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#08162B]/92 via-transparent to-[#08162B]/30"
+                className="absolute inset-0 bg-gradient-to-r from-[#0B0D12]/80 via-[#0B0D12]/48 to-[#0B0D12]/15 lg:from-[#0B0D12]/80 lg:via-[#0B0D12]/36 lg:via-50% lg:to-transparent"
               />
 
               {/* Foreground slide copy sliding horizontally in sync with photo */}
               <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-start px-4 pt-8 pb-[185px] sm:px-6 sm:pt-14 sm:pb-[165px] lg:px-8 lg:pt-16 lg:pb-[116px]">
                 <div className="max-w-2xl">
-                  <p className="text-xs font-semibold tracking-wider text-[#E5C17B] uppercase sm:text-sm">
+                  <p className="text-xs font-semibold tracking-wider text-[#E5C17B] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] sm:text-sm">
                     {slide.kicker}
                   </p>
 
                   {isCurrent ? (
-                    <h1 className="mt-3 line-clamp-3 font-serif text-[clamp(1.7rem,4.2vw,3.45rem)] leading-[1.09] font-bold tracking-tight text-white sm:mt-4">
+                    <h1 className="mt-3 line-clamp-3 font-serif text-[clamp(1.7rem,4.2vw,3.45rem)] leading-[1.09] font-bold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] sm:mt-4">
                       {slide.title}
                     </h1>
                   ) : (
                     <p
                       aria-hidden="true"
-                      className="mt-3 line-clamp-3 font-serif text-[clamp(1.7rem,4.2vw,3.45rem)] leading-[1.09] font-bold tracking-tight text-white sm:mt-4"
+                      className="mt-3 line-clamp-3 font-serif text-[clamp(1.7rem,4.2vw,3.45rem)] leading-[1.09] font-bold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] sm:mt-4"
                     >
                       {slide.title}
                     </p>
                   )}
 
-                  <p className="mt-3 line-clamp-3 max-w-[58ch] text-sm leading-relaxed text-slate-200 sm:mt-4 sm:line-clamp-none sm:text-lg">
+                  <p className="mt-3 line-clamp-3 max-w-[58ch] text-sm leading-relaxed text-slate-100 drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)] sm:mt-4 sm:line-clamp-none sm:text-lg">
                     {slide.summary}
                   </p>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-200 sm:mt-4 sm:gap-x-4 sm:text-sm">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-slate-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] sm:mt-4 sm:gap-x-4 sm:text-sm">
                     <span className="tabular-nums">{slide.dateOrYear}</span>
-                    <span aria-hidden="true" className="text-slate-400">
+                    <span aria-hidden="true" className="text-slate-300">
                       ·
                     </span>
                     <span>{slide.metricOrVenue}</span>
@@ -257,7 +254,7 @@ export function HeroSlider({
                       type="button"
                       tabIndex={isCurrent ? 0 : -1}
                       onClick={() => onNavigate(slide.targetRoute)}
-                      className="inline-flex min-h-[44px] items-center gap-2.5 whitespace-nowrap rounded-md bg-[#7D1D25] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#5F1319] sm:px-6 sm:py-3"
+                      className="inline-flex min-h-[44px] items-center gap-2.5 whitespace-nowrap rounded-md bg-[#7D1D25] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-[#5F1319] sm:px-6 sm:py-3"
                     >
                       <span>{slide.ctaLabel}</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -267,7 +264,7 @@ export function HeroSlider({
                       type="button"
                       tabIndex={isCurrent ? 0 : -1}
                       onClick={() => onNavigate('academics')}
-                      className="inline-flex min-h-[44px] items-center whitespace-nowrap border-b border-white/50 pb-0.5 text-sm font-medium text-white transition-colors hover:border-white hover:text-slate-100"
+                      className="inline-flex min-h-[44px] items-center whitespace-nowrap border-b border-white/60 pb-0.5 text-sm font-medium text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.7)] transition-colors hover:border-white hover:text-slate-100"
                     >
                       Explore CBE Pathways
                     </button>
@@ -281,7 +278,7 @@ export function HeroSlider({
 
       {/* Stationary Bottom Slider Controls & Tab Indicators */}
       {totalSlides > 1 && (
-        <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-[#08162B]/95 via-[#08162B]/75 to-transparent pt-4 pb-4 sm:pb-5">
+        <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-[#0B0D12]/88 via-[#0B0D12]/52 to-transparent pt-6 pb-4 sm:pb-5">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="border-t border-white/20 pt-3 sm:pt-4">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -302,7 +299,7 @@ export function HeroSlider({
                         className={`group flex min-h-[40px] flex-col justify-center rounded px-2.5 py-1 text-left transition-colors sm:min-h-[44px] sm:py-1.5 ${
                           selected
                             ? 'bg-white/15 text-white'
-                            : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                            : 'text-slate-200 hover:bg-white/10 hover:text-white'
                         }`}
                       >
                         <span className="truncate text-xs font-semibold tabular-nums">
@@ -311,7 +308,7 @@ export function HeroSlider({
                         <span
                           aria-hidden="true"
                           className={`mt-1 h-0.5 w-full transition-colors ${
-                            selected ? 'bg-[#E5C17B]' : 'bg-white/20 group-hover:bg-white/40'
+                            selected ? 'bg-[#E5C17B]' : 'bg-white/25 group-hover:bg-white/45'
                           }`}
                         />
                       </button>
@@ -320,7 +317,7 @@ export function HeroSlider({
                 </div>
 
                 <div className="flex shrink-0 items-center justify-end gap-2">
-                  <span className="mr-2 font-mono text-xs font-medium text-slate-300 tabular-nums">
+                  <span className="mr-2 font-mono text-xs font-medium text-slate-200 tabular-nums">
                     {String(clampedActive + 1).padStart(2, '0')} /{' '}
                     {String(totalSlides).padStart(2, '0')}
                   </span>
@@ -328,7 +325,7 @@ export function HeroSlider({
                     type="button"
                     onClick={() => setIsPaused((prev) => !prev)}
                     aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/25 bg-[#08162B]/60 text-white transition-colors hover:bg-white/15 sm:h-11 sm:w-11"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/25 bg-[#0B0D12]/65 text-white transition-colors hover:bg-white/15 sm:h-11 sm:w-11"
                   >
                     {isPaused ? (
                       <Play className="h-4 w-4" aria-hidden="true" />
@@ -340,7 +337,7 @@ export function HeroSlider({
                     type="button"
                     onClick={goToPrevious}
                     aria-label="Previous slide"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/25 bg-[#08162B]/60 text-white transition-colors hover:bg-white/15 sm:h-11 sm:w-11"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/25 bg-[#0B0D12]/65 text-white transition-colors hover:bg-white/15 sm:h-11 sm:w-11"
                   >
                     <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -348,7 +345,7 @@ export function HeroSlider({
                     type="button"
                     onClick={goToNext}
                     aria-label="Next slide"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/25 bg-[#08162B]/60 text-white transition-colors hover:bg-white/15 sm:h-11 sm:w-11"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-white/25 bg-[#0B0D12]/65 text-white transition-colors hover:bg-white/15 sm:h-11 sm:w-11"
                   >
                     <ChevronRight className="h-5 w-5" aria-hidden="true" />
                   </button>

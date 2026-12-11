@@ -10,6 +10,7 @@ import {
   DAILY_TIMETABLE,
   DEFAULT_ACADEMICS_SETTINGS,
   DEFAULT_CLOUDINARY_CONFIG,
+  DEFAULT_SITE_AVAILABILITY,
   DEPARTMENT_CONTACTS,
   EXTERNAL_PORTALS,
   FEE_SCHEDULE,
@@ -70,6 +71,7 @@ import type {
   SchoolHistory,
   SchoolNewsPost,
   SchoolProfile,
+  SiteAvailabilityConfig,
   StudentSocietyItem,
   SubjectTeacher,
   TermDateItem,
@@ -132,6 +134,7 @@ export function createDefaultCmsState(): SchoolCmsState {
     galleryItems: CAMPUS_GALLERY_ITEMS,
     externalPortals: EXTERNAL_PORTALS.map((p) => ({ ...p })),
     cloudinary: { ...DEFAULT_CLOUDINARY_CONFIG },
+    siteAvailability: { ...DEFAULT_SITE_AVAILABILITY },
     newsletterSubscribers: [],
     admissionsInquiries: [],
     contactMessages: [],
@@ -266,6 +269,28 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
               : defaults.cloudinary.folder,
         }
       : defaults.cloudinary,
+    siteAvailability: parsed.siteAvailability
+      ? {
+          maintenanceMode: Boolean(parsed.siteAvailability.maintenanceMode),
+          scope:
+            parsed.siteAvailability.scope === 'home-only' ? 'home-only' : 'entire-site',
+          headline:
+            typeof parsed.siteAvailability.headline === 'string' &&
+            parsed.siteAvailability.headline.trim()
+              ? parsed.siteAvailability.headline
+              : defaults.siteAvailability.headline,
+          message:
+            typeof parsed.siteAvailability.message === 'string' &&
+            parsed.siteAvailability.message.trim()
+              ? parsed.siteAvailability.message
+              : defaults.siteAvailability.message,
+          expectedReturn:
+            typeof parsed.siteAvailability.expectedReturn === 'string' &&
+            parsed.siteAvailability.expectedReturn.trim()
+              ? parsed.siteAvailability.expectedReturn
+              : defaults.siteAvailability.expectedReturn,
+        }
+      : defaults.siteAvailability,
     newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers)
       ? parsed.newsletterSubscribers
       : defaults.newsletterSubscribers,
@@ -913,6 +938,15 @@ export function useSchoolCmsStore() {
     }));
   };
 
+  const addGalleryItemsBatch = (items: CampusGalleryItem[]) => {
+    if (items.length === 0) return;
+    mutateSection('media', (prev) => ({
+      ...prev,
+      galleryItems: [...items, ...prev.galleryItems],
+      lastUpdated: stamp(),
+    }));
+  };
+
   const updateGalleryItem = (updated: CampusGalleryItem) => {
     mutateSection('media', (prev) => ({
       ...prev,
@@ -929,7 +963,7 @@ export function useSchoolCmsStore() {
     }));
   };
 
-  // ==================== SETTINGS SECTION (SEO & CLOUDINARY) ====================
+  // ==================== SETTINGS SECTION (SEO, CLOUDINARY & SITE AVAILABILITY) ====================
   const updatePageSeo = (route: PageRoute, config: PageSEOConfig) => {
     mutateSection('settings', (prev) => ({
       ...prev,
@@ -948,6 +982,21 @@ export function useSchoolCmsStore() {
         cloudName: nextConfig.cloudName.trim(),
         uploadPreset: nextConfig.uploadPreset.trim(),
         folder: nextConfig.folder.trim() || 'inkiito-manoh',
+      },
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateSiteAvailability = (nextConfig: SiteAvailabilityConfig) => {
+    mutateSection('settings', (prev) => ({
+      ...prev,
+      siteAvailability: {
+        maintenanceMode: Boolean(nextConfig.maintenanceMode),
+        scope: nextConfig.scope === 'home-only' ? 'home-only' : 'entire-site',
+        headline: nextConfig.headline.trim() || DEFAULT_SITE_AVAILABILITY.headline,
+        message: nextConfig.message.trim() || DEFAULT_SITE_AVAILABILITY.message,
+        expectedReturn:
+          nextConfig.expectedReturn.trim() || DEFAULT_SITE_AVAILABILITY.expectedReturn,
       },
       lastUpdated: stamp(),
     }));
@@ -1242,6 +1291,7 @@ export function useSchoolCmsStore() {
     updateTestimonials,
     updateExternalPortals,
     updateCloudinaryConfig,
+    updateSiteAvailability,
     addNewsPost,
     updateNewsPost,
     deleteNewsPost,
@@ -1259,6 +1309,7 @@ export function useSchoolCmsStore() {
     updateHeroSlide,
     deleteHeroSlide,
     addGalleryItem,
+    addGalleryItemsBatch,
     updateGalleryItem,
     deleteGalleryItem,
     addAdmissionsInquiry,

@@ -11,6 +11,7 @@ import {
   Globe,
   Home,
   Image as ImageIcon,
+  Images,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -20,6 +21,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Trophy,
+  Wrench,
   X,
 } from 'lucide-react';
 import { SCHOOL_LOGO_PATH } from '../data/schoolData';
@@ -48,6 +50,7 @@ import type {
   SchoolHistory,
   SchoolNewsPost,
   SchoolProfile,
+  SiteAvailabilityConfig,
   StudentSocietyItem,
   SubjectTeacher,
   TermDateItem,
@@ -62,6 +65,7 @@ import {
 import { AdminSecurityPanel } from '../components/AdminSecurityPanel';
 import { AdminSchoolProfilePanel } from '../components/admin/AdminSchoolProfilePanel';
 import { AdminAcademicsFeesPanel } from '../components/admin/AdminAcademicsFeesPanel';
+import { AdminGalleryPanel } from '../components/admin/AdminGalleryPanel';
 import { AdminSubmissionsInboxPanel } from '../components/admin/AdminSubmissionsInboxPanel';
 import {
   AdminEventsHonoursPanel,
@@ -122,6 +126,7 @@ interface AdminCmsPageProps {
   onUpdateHeroSlide: (slide: HeroSlide) => void;
   onDeleteHeroSlide: (id: string) => void;
   onAddGalleryItem: (item: CampusGalleryItem) => void;
+  onAddGalleryItemsBatch: (items: CampusGalleryItem[]) => void;
   onUpdateGalleryItem: (item: CampusGalleryItem) => void;
   onDeleteGalleryItem: (id: string) => void;
   onDeleteAdmissionsInquiry: (id: string) => Promise<void>;
@@ -133,6 +138,7 @@ interface AdminCmsPageProps {
   onDeleteNewsletterSubscriber: (id: string) => Promise<void>;
   onExportSubscribersCsv: () => void;
   onUpdatePageSeo: (route: PageRoute, config: PageSEOConfig) => void;
+  onUpdateSiteAvailability: (config: SiteAvailabilityConfig) => void;
   onExportStaticBundleJson: () => void;
   onImportStaticJson: (jsonText: string) => { ok: boolean; error?: string };
   onResetAll: () => void;
@@ -192,13 +198,21 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
   },
   {
     id: 'media',
-    label: 'Hero & Photo Gallery',
+    label: 'Hero Banners & CDN',
     icon: ImageIcon,
+    group: 'School Content',
+    previewRoute: 'home',
+    previewLabel: 'View Homepage Hero',
+  },
+  {
+    id: 'gallery',
+    label: 'Photo Gallery',
+    icon: Images,
     group: 'School Content',
     previewRoute: 'gallery',
     previewLabel: 'View Photo Gallery',
   },
-  { id: 'seo', label: 'SEO, Sitemap & Backup', icon: Globe, group: 'Publishing & System' },
+  { id: 'seo', label: 'SEO, Visibility & Backup', icon: Globe, group: 'Publishing & System' },
   { id: 'security', label: 'Staff Access & Logs', icon: ShieldCheck, group: 'Publishing & System' },
 ];
 
@@ -270,6 +284,7 @@ export function AdminCmsPage({
   onUpdateHeroSlide,
   onDeleteHeroSlide,
   onAddGalleryItem,
+  onAddGalleryItemsBatch,
   onUpdateGalleryItem,
   onDeleteGalleryItem,
   onDeleteAdmissionsInquiry,
@@ -281,6 +296,7 @@ export function AdminCmsPage({
   onDeleteNewsletterSubscriber,
   onExportSubscribersCsv,
   onUpdatePageSeo,
+  onUpdateSiteAvailability,
   onExportStaticBundleJson,
   onImportStaticJson,
   onResetAll,
@@ -446,7 +462,9 @@ export function AdminCmsPage({
       case 'events':
         return cms.events.length + cms.achievements.length;
       case 'media':
-        return cms.heroSlides.length + cms.galleryItems.length;
+        return cms.heroSlides.length;
+      case 'gallery':
+        return cms.galleryItems.length;
       default:
         return null;
     }
@@ -535,7 +553,7 @@ export function AdminCmsPage({
   );
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#FAF8F5] text-[#17202E]">
+    <div className="fixed inset-0 flex w-full overflow-clip bg-[#FAF8F5] text-[#17202E]">
       {/* Static Desktop Sidebar */}
       <aside className="hidden h-full w-72 shrink-0 flex-col justify-between border-r border-[#0B1B31] bg-[#0E233F] text-white lg:flex">
         <div className="flex min-h-0 flex-1 flex-col">
@@ -651,7 +669,7 @@ export function AdminCmsPage({
       )}
 
       {/* Main Dashboard Column */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-clip">
         {/* Static Admin Top Navbar */}
         <header className="z-30 shrink-0 border-b border-[#E4DFD5] bg-white">
           <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
@@ -709,6 +727,17 @@ export function AdminCmsPage({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+              {cms.siteAvailability.maintenanceMode && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab('seo')}
+                  title="Public site is in Maintenance Mode — click to manage"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md border border-[#7D1D25]/40 bg-[#FDF5F5] px-2.5 text-xs font-semibold whitespace-nowrap text-[#7D1D25] hover:bg-[#F9E6E6]"
+                >
+                  <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="hidden md:inline">Site Offline</span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={cloudSyncStatus === 'syncing'}
@@ -817,7 +846,7 @@ export function AdminCmsPage({
         {/* Scrollable Workspace Canvas */}
         <div
           ref={workspaceScrollRef}
-          className="min-w-0 flex-1 overflow-y-auto overflow-x-clip"
+          className="min-w-0 flex-1 overflow-y-auto overflow-x-clip overscroll-contain"
         >
           <div className="mx-auto w-full max-w-[1440px] px-3.5 py-5 sm:px-6 lg:px-8 lg:py-8">
 
@@ -841,42 +870,6 @@ export function AdminCmsPage({
             </div>
           )}
 
-          {statusMessage && (
-            <div
-              role="status"
-              className="mb-6 flex items-center justify-between gap-3 rounded-md border border-[#0F766E]/30 bg-[#F0FDFA] px-4 py-3 text-xs font-semibold text-[#0F766E]"
-            >
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{statusMessage}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setStatusMessage(null)}
-                aria-label="Dismiss notification"
-                className="text-[#0F766E]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
-          {errorMessage && (
-            <div
-              role="alert"
-              className="mb-6 flex items-center justify-between gap-3 rounded-md border border-[#7D1D25]/30 bg-[#FDF5F5] px-4 py-3 text-xs font-semibold text-[#7D1D25]"
-            >
-              <span>{errorMessage}</span>
-              <button
-                type="button"
-                onClick={() => setErrorMessage(null)}
-                aria-label="Dismiss error"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
           {activeTab === 'overview' && (
             <AdminDashboardOverview
               cms={cms}
@@ -891,6 +884,8 @@ export function AdminCmsPage({
                 handleSelectTab('seo');
               }}
               onNavigate={onNavigate}
+              onUpdateSiteAvailability={onUpdateSiteAvailability}
+              onNotifySuccess={notifySuccess}
               onExportStaticBundleJson={onExportStaticBundleJson}
             />
           )}
@@ -990,15 +985,28 @@ export function AdminCmsPage({
           {activeTab === 'media' && (
             <AdminMediaPanel
               heroSlides={cms.heroSlides}
-              galleryItems={cms.galleryItems}
+              galleryCount={cms.galleryItems.length}
               cloudinaryConfig={cms.cloudinary}
               onUpdateCloudinaryConfig={onUpdateCloudinaryConfig}
               onAddHeroSlide={onAddHeroSlide}
               onUpdateHeroSlide={onUpdateHeroSlide}
               onDeleteHeroSlide={onDeleteHeroSlide}
+              onOpenGalleryTab={() => handleSelectTab('gallery')}
+              onNotifySuccess={notifySuccess}
+              onNotifyError={notifyError}
+            />
+          )}
+
+          {activeTab === 'gallery' && (
+            <AdminGalleryPanel
+              galleryItems={cms.galleryItems}
+              cloudinaryConfig={cms.cloudinary}
               onAddGalleryItem={onAddGalleryItem}
+              onAddGalleryItemsBatch={onAddGalleryItemsBatch}
               onUpdateGalleryItem={onUpdateGalleryItem}
               onDeleteGalleryItem={onDeleteGalleryItem}
+              onOpenCdnSettings={() => handleSelectTab('media')}
+              onNavigate={onNavigate}
               onNotifySuccess={notifySuccess}
               onNotifyError={notifyError}
             />
@@ -1034,6 +1042,7 @@ export function AdminCmsPage({
               cms={cms}
               initialRoute={seoTargetRoute}
               onUpdatePageSeo={onUpdatePageSeo}
+              onUpdateSiteAvailability={onUpdateSiteAvailability}
               onExportStaticBundleJson={onExportStaticBundleJson}
               onImportStaticJson={onImportStaticJson}
               onResetAll={onResetAll}
@@ -1063,6 +1072,48 @@ export function AdminCmsPage({
           </div>
         </div>
       </div>
+
+      {/* Non-layout-shifting floating feedback notifications */}
+      {(statusMessage || errorMessage) && (
+        <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-md flex-col gap-2">
+          {statusMessage && (
+            <div
+              role="status"
+              className="pointer-events-auto flex items-center justify-between gap-3 rounded-md border border-[#0F766E]/40 bg-[#F0FDFA] px-4 py-3 text-xs font-semibold text-[#0F766E] shadow-lg"
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="break-words">{statusMessage}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStatusMessage(null)}
+                aria-label="Dismiss notification"
+                className="shrink-0 text-[#0F766E]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="pointer-events-auto flex items-center justify-between gap-3 rounded-md border border-[#7D1D25]/40 bg-[#FDF5F5] px-4 py-3 text-xs font-semibold text-[#7D1D25] shadow-lg"
+            >
+              <span className="break-words">{errorMessage}</span>
+              <button
+                type="button"
+                onClick={() => setErrorMessage(null)}
+                aria-label="Dismiss error"
+                className="shrink-0"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

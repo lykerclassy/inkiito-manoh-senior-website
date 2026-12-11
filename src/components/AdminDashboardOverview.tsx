@@ -16,9 +16,10 @@ import {
   Plus,
   ShieldCheck,
   Trophy,
+  Wrench,
 } from 'lucide-react';
 import type { CmsAuditLogRecord } from '../hooks/useAdminAuth';
-import type { PageRoute, SchoolCmsState } from '../types/school';
+import type { PageRoute, SchoolCmsState, SiteAvailabilityConfig } from '../types/school';
 
 export type DashboardTabId =
   | 'overview'
@@ -28,6 +29,7 @@ export type DashboardTabId =
   | 'announcements'
   | 'events'
   | 'media'
+  | 'gallery'
   | 'inbox'
   | 'seo'
   | 'security';
@@ -42,6 +44,8 @@ interface AdminDashboardOverviewProps {
   onSelectTab: (tab: DashboardTabId) => void;
   onSelectSeoRouteForEdit: (route: PageRoute) => void;
   onNavigate: (route: PageRoute) => void;
+  onUpdateSiteAvailability: (config: SiteAvailabilityConfig) => void;
+  onNotifySuccess: (msg: string, auditInfo?: { action: string; section: string }) => void;
   onExportStaticBundleJson: () => void;
 }
 
@@ -91,8 +95,29 @@ export function AdminDashboardOverview({
   onSelectTab,
   onSelectSeoRouteForEdit,
   onNavigate,
+  onUpdateSiteAvailability,
+  onNotifySuccess,
   onExportStaticBundleJson,
 }: AdminDashboardOverviewProps) {
+  const isMaintenanceMode = cms.siteAvailability.maintenanceMode;
+
+  const handleToggleMaintenance = (nextEnabled: boolean) => {
+    onUpdateSiteAvailability({
+      ...cms.siteAvailability,
+      maintenanceMode: nextEnabled,
+    });
+    onNotifySuccess(
+      nextEnabled
+        ? `Public ${
+            cms.siteAvailability.scope === 'entire-site' ? 'website' : 'landing page'
+          } switched OFF for maintenance.`
+        : 'Public website is now LIVE for visitors.',
+      {
+        action: nextEnabled ? 'Enabled Maintenance Mode' : 'Restored Live Website',
+        section: 'Website Availability',
+      }
+    );
+  };
   const pinnedAnnouncement = cms.announcements.find((a) => a.pinned);
   const totalInboxCount =
     cms.admissionsInquiries.length +
@@ -211,7 +236,7 @@ export function AdminDashboardOverview({
       label: 'Photo Gallery Media',
       detail: `${cms.galleryItems.length} campus photograph(s) published`,
       ok: cms.galleryItems.length >= 4,
-      tab: 'media' as DashboardTabId,
+      tab: 'gallery' as DashboardTabId,
     },
     {
       label: 'Cloud Subscriber Backup',
@@ -298,11 +323,11 @@ export function AdminDashboardOverview({
             </button>
             <button
               type="button"
-              onClick={() => onSelectTab('media')}
+              onClick={() => onSelectTab('gallery')}
               className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md border border-[#E4DFD5] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] transition-colors hover:border-[#0E233F]/40 hover:bg-[#F2EFE9]"
             >
               <ImageIcon className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
-              <span>Upload Gallery Photo</span>
+              <span>Upload Gallery Photos</span>
             </button>
             <button
               type="button"
@@ -311,6 +336,61 @@ export function AdminDashboardOverview({
             >
               <Building2 className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
               <span>School Profile &amp; Staff</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Public Website Maintenance Switch Bar */}
+        <div
+          className={`mt-5 flex flex-col justify-between gap-3 rounded-md border p-3.5 sm:flex-row sm:items-center ${
+            isMaintenanceMode
+              ? 'border-[#7D1D25]/40 bg-[#FDF5F5]'
+              : 'border-[#E4DFD5] bg-[#FAF8F5]'
+          }`}
+        >
+          <div className="flex min-w-0 items-start gap-2.5">
+            <Wrench
+              className={`mt-0.5 h-4 w-4 shrink-0 ${
+                isMaintenanceMode ? 'text-[#7D1D25]' : 'text-[#0F766E]'
+              }`}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[#0E233F]">
+                {isMaintenanceMode
+                  ? `Maintenance Mode Active (${
+                      cms.siteAvailability.scope === 'entire-site'
+                        ? 'All Public Pages Offline'
+                        : 'Landing Page Switched Off'
+                    })`
+                  : 'Public Website Status: Live & Open to Visitors'}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#4A5568]">
+                {isMaintenanceMode
+                  ? 'Visitors see the official maintenance notice while you update content in Admin.'
+                  : 'Switch off the landing page or entire public site temporarily while making major updates.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onSelectTab('seo')}
+              className="inline-flex min-h-[36px] items-center rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold whitespace-nowrap text-[#0E233F] hover:bg-[#F2EFE9]"
+            >
+              Edit Scope &amp; Message
+            </button>
+            <button
+              type="button"
+              onClick={() => handleToggleMaintenance(!isMaintenanceMode)}
+              className={`inline-flex min-h-[36px] items-center rounded-md px-3.5 text-xs font-semibold whitespace-nowrap text-white transition-colors ${
+                isMaintenanceMode
+                  ? 'bg-[#0F766E] hover:bg-[#0B5D56]'
+                  : 'bg-[#7D1D25] hover:bg-[#5F1319]'
+              }`}
+            >
+              {isMaintenanceMode ? 'Bring Public Site Live' : 'Switch Off Public Site'}
             </button>
           </div>
         </div>

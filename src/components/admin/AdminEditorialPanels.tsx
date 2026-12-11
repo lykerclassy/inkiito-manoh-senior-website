@@ -8,17 +8,18 @@ import {
   Edit3,
   ExternalLink,
   Globe,
+  Images,
   Pin,
   RotateCcw,
   Save,
   Trash2,
   Upload,
+  Wrench,
 } from 'lucide-react';
 import { MEDIA_PRESETS, resolveNewsImage } from '../../data/schoolData';
 import type {
   AchievementItem,
   AnnouncementKind,
-  CampusGalleryItem,
   CloudinaryConfig,
   HeroSlide,
   MediaPresetKey,
@@ -28,6 +29,7 @@ import type {
   SchoolCmsState,
   SchoolEvent,
   SchoolNewsPost,
+  SiteAvailabilityConfig,
 } from '../../types/school';
 import { getAnnouncementRealtimeStatus } from '../../utils/schoolUtils';
 import {
@@ -292,7 +294,7 @@ export function AdminNewsPanel({
               Custom Photo {isCloudinaryConfigured(cloudinaryConfig) ? '(Cloudinary HD)' : '(Auto-Optimized)'}
             </label>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#FAF8F5]">
+              <label className="relative inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#FAF8F5]">
                 <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
                 <span>{uploadingImage ? 'Uploading...' : 'Upload Photo'}</span>
                 <input
@@ -366,13 +368,13 @@ export function AdminNewsPanel({
           </div>
         </div>
         {customImage && (
-          <div className="flex items-center gap-3 rounded-md border border-[#D4CEC2] bg-white p-2.5">
+          <div className="flex min-w-0 items-center gap-3 rounded-md border border-[#D4CEC2] bg-white p-2.5">
             <ImageWithFallback
               src={customImage}
               alt={imageAlt || title || 'News photo preview'}
               className="h-12 w-16 shrink-0 rounded object-cover"
             />
-            <span className="truncate text-xs font-medium text-[#0E233F]">
+            <span className="min-w-0 truncate text-xs font-medium text-[#0E233F]">
               Custom cover image active
             </span>
           </div>
@@ -768,7 +770,7 @@ export function AdminNoticesPanel({
             PNG together with your headline, deadline, and full notice details.
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#FAF8F5]">
+            <label className="relative inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#FAF8F5]">
               <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
               <span>{uploadingPoster ? 'Uploading Poster...' : 'Upload Poster Image'}</span>
               <input
@@ -809,7 +811,7 @@ export function AdminNoticesPanel({
           )}
           {posterImage && (
             <div className="mt-3 space-y-2.5 rounded-md border border-[#D4CEC2] bg-white p-3">
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <ImageWithFallback
                   src={posterImage}
                   alt={posterAlt || 'Uploaded poster preview'}
@@ -1370,7 +1372,7 @@ export function AdminEventsHonoursPanel({
           </select>
           <div className="space-y-2 rounded-md border border-[#D4CEC2] bg-white p-3">
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
+              <label className="relative inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 overflow-hidden rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
                 <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
                 <span>{uploadingAchImg ? 'Uploading...' : 'Upload Honour Photo'}</span>
                 <input
@@ -1513,33 +1515,29 @@ export function AdminEventsHonoursPanel({
   );
 }
 
-// ==================== 4. HERO SLIDER, PHOTO GALLERY & CLOUDINARY CDN ====================
+// ==================== 4. HERO SLIDER & CLOUDINARY CDN ====================
 interface AdminMediaPanelProps {
   heroSlides: HeroSlide[];
-  galleryItems: CampusGalleryItem[];
+  galleryCount: number;
   cloudinaryConfig: CloudinaryConfig;
   onUpdateCloudinaryConfig: (config: CloudinaryConfig) => void;
   onAddHeroSlide: (slide: HeroSlide) => void;
   onUpdateHeroSlide: (slide: HeroSlide) => void;
   onDeleteHeroSlide: (id: string) => void;
-  onAddGalleryItem: (item: CampusGalleryItem) => void;
-  onUpdateGalleryItem: (item: CampusGalleryItem) => void;
-  onDeleteGalleryItem: (id: string) => void;
+  onOpenGalleryTab: () => void;
   onNotifySuccess: (msg: string, auditInfo?: { action: string; section: string }) => void;
   onNotifyError: (msg: string) => void;
 }
 
 export function AdminMediaPanel({
   heroSlides,
-  galleryItems,
+  galleryCount,
   cloudinaryConfig,
   onUpdateCloudinaryConfig,
   onAddHeroSlide,
   onUpdateHeroSlide,
   onDeleteHeroSlide,
-  onAddGalleryItem,
-  onUpdateGalleryItem,
-  onDeleteGalleryItem,
+  onOpenGalleryTab,
   onNotifySuccess,
   onNotifyError,
 }: AdminMediaPanelProps) {
@@ -1642,58 +1640,8 @@ export function AdminMediaPanel({
     resetHeroForm();
   };
 
-  const [editingGalId, setEditingGalId] = useState<string | null>(null);
-  const [galTitle, setGalTitle] = useState('');
-  const [galCategory, setGalCategory] =
-    useState<CampusGalleryItem['category']>('School Facilities');
-  const [galLocation, setGalLocation] = useState('Main Campus');
-  const [galCaption, setGalCaption] = useState('');
-  const [galMediaKey, setGalMediaKey] = useState<MediaPresetKey>('library');
-  const [galCustomImg, setGalCustomImg] = useState('');
-  const [galImageAlt, setGalImageAlt] = useState('');
-  const [uploadingGalImg, setUploadingGalImg] = useState(false);
-  const [galUploadNote, setGalUploadNote] = useState('');
-
-  const resetGalForm = () => {
-    setEditingGalId(null);
-    setGalTitle('');
-    setGalCaption('');
-    setGalCustomImg('');
-    setGalImageAlt('');
-    setGalUploadNote('');
-  };
-
-  const handleGalSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const resolvedTitle = galTitle.trim() || MEDIA_PRESETS[galMediaKey].label;
-    const resolvedImage = galCustomImg.trim() || MEDIA_PRESETS[galMediaKey].image;
-    const payload: CampusGalleryItem = {
-      id: editingGalId ?? `gal-cms-${Date.now()}`,
-      title: resolvedTitle,
-      category: galCategory,
-      location: galLocation.trim() || 'Main Campus',
-      caption: galCaption.trim(),
-      image: resolvedImage,
-      imageAlt: galImageAlt.trim() || `${resolvedTitle} — Inkiito Manoh Senior School`,
-    };
-    if (editingGalId) {
-      onUpdateGalleryItem(payload);
-      onNotifySuccess(`Updated gallery photo “${payload.title}”.`, {
-        action: 'Updated Gallery Photo',
-        section: 'Photo Gallery',
-      });
-    } else {
-      onAddGalleryItem(payload);
-      onNotifySuccess(`Added gallery photo “${payload.title}”.`, {
-        action: 'Added Gallery Photo',
-        section: 'Photo Gallery',
-      });
-    }
-    resetGalForm();
-  };
-
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {/* Cloudinary HD Image CDN Configuration Card */}
       <section className="rounded-lg border border-[#E4DFD5] bg-white p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-4 border-b border-[#E4DFD5] pb-4 lg:flex-row lg:items-center">
@@ -1728,8 +1676,8 @@ export function AdminMediaPanel({
           </div>
         </div>
 
-        <form onSubmit={handleSaveCloudinary} className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4 md:items-end">
-          <div>
+        <form onSubmit={handleSaveCloudinary} className="mt-5 grid gap-4 md:grid-cols-2 md:items-end lg:grid-cols-4">
+          <div className="min-w-0">
             <label htmlFor="cld-cloud-name" className="block text-xs font-semibold text-[#0E233F]">
               Cloudinary Cloud Name
             </label>
@@ -1742,7 +1690,7 @@ export function AdminMediaPanel({
               className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 font-mono text-xs text-[#0E233F]"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor="cld-upload-preset" className="block text-xs font-semibold text-[#0E233F]">
               Unsigned Upload Preset
             </label>
@@ -1755,7 +1703,7 @@ export function AdminMediaPanel({
               className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 font-mono text-xs text-[#0E233F]"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor="cld-folder" className="block text-xs font-semibold text-[#0E233F]">
               Target Folder (Optional)
             </label>
@@ -1798,19 +1746,40 @@ export function AdminMediaPanel({
         </form>
       </section>
 
+      {/* Photo Gallery Quick Redirect Banner */}
+      <section className="flex flex-col justify-between gap-4 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-4 sm:flex-row sm:items-center sm:px-6">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-[#7D1D25] uppercase">
+            Looking to upload campus photos to /gallery?
+          </p>
+          <p className="mt-0.5 text-xs text-[#4A5568]">
+            Manage individual and multi-photo bulk uploads ({galleryCount} published photographs) in
+            the dedicated Photo Gallery workspace.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenGalleryTab}
+          className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md border border-[#D4CEC2] bg-white px-4 text-xs font-semibold whitespace-nowrap text-[#0E233F] hover:bg-[#F2EFE9]"
+        >
+          <Images className="h-4 w-4 text-[#7D1D25]" aria-hidden="true" />
+          <span>Open Photo Gallery Bulk Uploader</span>
+        </button>
+      </section>
+
       <div className="grid gap-6 lg:grid-cols-12">
         <form
           onSubmit={handleHeroSubmit}
-          className="min-w-0 space-y-3 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
+          className="min-w-0 space-y-3 self-start rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
         >
           <h2 className="font-serif text-lg font-bold text-[#0E233F]">
-            {editingHeroId ? 'Edit Homepage Hero Slide' : 'Add Hero Slide'}
+            {editingHeroId ? 'Edit Homepage Hero Slide' : 'Add Homepage Hero Banner'}
           </h2>
           <div className="grid gap-2 sm:grid-cols-2">
             <select
               value={heroKind}
               onChange={(e) => setHeroKind(e.target.value as HeroSlide['kind'])}
-              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+              className="min-h-[38px] min-w-0 rounded border border-[#D4CEC2] bg-white px-3 text-xs"
             >
               <option value="achievement">Achievement</option>
               <option value="event">Upcoming Event</option>
@@ -1820,7 +1789,7 @@ export function AdminMediaPanel({
               value={heroDateOrYear}
               onChange={(e) => setHeroDateOrYear(e.target.value)}
               placeholder="Year / Date"
-              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+              className="min-h-[38px] min-w-0 rounded border border-[#D4CEC2] bg-white px-3 text-xs"
             />
           </div>
           <input
@@ -1853,26 +1822,26 @@ export function AdminMediaPanel({
               value={heroMetric}
               onChange={(e) => setHeroMetric(e.target.value)}
               placeholder="Metric or Venue (e.g. Main Hall)"
-              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+              className="min-h-[38px] min-w-0 rounded border border-[#D4CEC2] bg-white px-3 text-xs"
             />
             <input
               type="text"
               value={heroTabLabel}
               onChange={(e) => setHeroTabLabel(e.target.value)}
               placeholder="Tab Label (optional)"
-              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+              className="min-h-[38px] min-w-0 rounded border border-[#D4CEC2] bg-white px-3 text-xs"
             />
             <input
               type="text"
               value={heroCta}
               onChange={(e) => setHeroCta(e.target.value)}
               placeholder="CTA Button Text"
-              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+              className="min-h-[38px] min-w-0 rounded border border-[#D4CEC2] bg-white px-3 text-xs"
             />
             <select
               value={heroTarget}
               onChange={(e) => setHeroTarget(e.target.value as PageRoute)}
-              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+              className="min-h-[38px] min-w-0 rounded border border-[#D4CEC2] bg-white px-3 text-xs"
             >
               <option value="admissions">Admissions</option>
               <option value="academics">Academics</option>
@@ -1880,6 +1849,7 @@ export function AdminMediaPanel({
               <option value="news">News</option>
               <option value="about">About</option>
               <option value="campus-life">Campus Life</option>
+              <option value="gallery">Photo Gallery</option>
               <option value="announcements">Official Notices</option>
             </select>
           </div>
@@ -1895,8 +1865,8 @@ export function AdminMediaPanel({
             ))}
           </select>
           <div className="space-y-2 rounded-md border border-[#D4CEC2] bg-white p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <label className="relative inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 overflow-hidden rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
                 <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
                 <span>{uploadingHeroImg ? 'Uploading...' : 'Upload Banner Image'}</span>
                 <input
@@ -1927,7 +1897,7 @@ export function AdminMediaPanel({
                 value={heroCustomImg}
                 onChange={(e) => setHeroCustomImg(e.target.value)}
                 placeholder="Or paste https:// image URL"
-                className="min-h-[38px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs sm:min-w-[180px] sm:flex-1"
+                className="min-h-[38px] min-w-0 flex-1 rounded border border-[#D4CEC2] px-2.5 text-xs"
               />
               {heroCustomImg && (
                 <button
@@ -1936,7 +1906,7 @@ export function AdminMediaPanel({
                     setHeroCustomImg('');
                     setHeroUploadNote('');
                   }}
-                  className="inline-flex min-h-[38px] items-center rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#7D1D25]"
+                  className="inline-flex min-h-[38px] shrink-0 items-center rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#7D1D25]"
                 >
                   Clear
                 </button>
@@ -1978,7 +1948,7 @@ export function AdminMediaPanel({
 
         <div className="min-w-0 space-y-3 lg:col-span-7">
           <h3 className="font-serif text-lg font-bold text-[#0E233F]">
-            Active Hero Slides ({heroSlides.length})
+            Active Homepage Hero Slides ({heroSlides.length})
           </h3>
           {heroSlides.length === 0 ? (
             <div className="rounded-lg border border-dashed border-[#D4CEC2] bg-white p-8 text-center text-xs text-[#4A5568]">
@@ -2043,201 +2013,16 @@ export function AdminMediaPanel({
           )}
         </div>
       </div>
-
-      <div className="grid gap-6 border-t border-[#E4DFD5] pt-8 lg:grid-cols-12">
-        <form
-          onSubmit={handleGalSubmit}
-          className="min-w-0 space-y-3 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
-        >
-          <h2 className="font-serif text-lg font-bold text-[#0E233F]">
-            {editingGalId ? 'Edit Campus Gallery Photo' : 'Add Photo Gallery Item'}
-          </h2>
-          <input
-            type="text"
-            value={galTitle}
-            onChange={(e) => setGalTitle(e.target.value)}
-            placeholder="Photo Label (optional)"
-            className="min-h-[40px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-sm"
-          />
-          <div className="grid gap-2 sm:grid-cols-2">
-            <select
-              value={galCategory}
-              onChange={(e) => setGalCategory(e.target.value as CampusGalleryItem['category'])}
-              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
-            >
-              <option value="School Facilities">School Facilities</option>
-              <option value="Student Labs">Student Labs</option>
-              <option value="Sports & Activities">Sports &amp; Activities</option>
-            </select>
-            <input
-              type="text"
-              value={galLocation}
-              onChange={(e) => setGalLocation(e.target.value)}
-              placeholder="Campus Location (optional)"
-              className="min-h-[38px] rounded border border-[#D4CEC2] bg-white px-3 text-xs"
-            />
-          </div>
-          <textarea
-            rows={2}
-            value={galCaption}
-            onChange={(e) => setGalCaption(e.target.value)}
-            placeholder="Short Note (optional — shown on Campus Life preview)"
-            className="w-full rounded border border-[#D4CEC2] bg-white p-2.5 text-sm"
-          />
-          <select
-            value={galMediaKey}
-            onChange={(e) => setGalMediaKey(e.target.value as MediaPresetKey)}
-            className="min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
-          >
-            {ALL_MEDIA_KEYS.map((k) => (
-              <option key={k} value={k}>
-                Preset Photo: {MEDIA_PRESETS[k].label}
-              </option>
-            ))}
-          </select>
-          <div className="space-y-2 rounded-md border border-[#D4CEC2] bg-white p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]">
-                <Upload className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
-                <span>{uploadingGalImg ? 'Uploading...' : 'Upload Gallery Photo'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  disabled={uploadingGalImg}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (file) {
-                      void handleImageUpload(
-                        file,
-                        cloudinaryConfig,
-                        setUploadingGalImg,
-                        (url, note) => {
-                          setGalCustomImg(url);
-                          setGalUploadNote(note);
-                        },
-                        onNotifyError
-                      );
-                    }
-                  }}
-                  className="sr-only"
-                />
-              </label>
-              <input
-                type="url"
-                value={galCustomImg}
-                onChange={(e) => setGalCustomImg(e.target.value)}
-                placeholder="Or paste https:// photo URL"
-                className="min-h-[38px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs sm:min-w-[180px] sm:flex-1"
-              />
-              {galCustomImg && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGalCustomImg('');
-                    setGalUploadNote('');
-                  }}
-                  className="inline-flex min-h-[38px] items-center rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#7D1D25]"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-            {(uploadingGalImg || galUploadNote) && (
-              <p className="text-[11px] font-medium text-[#0F766E]">
-                {uploadingGalImg ? 'Uploading gallery photograph...' : galUploadNote}
-              </p>
-            )}
-            <input
-              type="text"
-              value={galImageAlt}
-              onChange={(e) => setGalImageAlt(e.target.value)}
-              placeholder="Photo alt text (for accessibility & SEO)"
-              className="min-h-[36px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs"
-            />
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={uploadingGalImg}
-              className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded bg-[#0E233F] px-4 text-xs font-semibold text-white disabled:opacity-60"
-            >
-              <Save className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{editingGalId ? 'Update Photo' : 'Add Photo'}</span>
-            </button>
-            {editingGalId && (
-              <button
-                type="button"
-                onClick={resetGalForm}
-                className="min-h-[40px] rounded border border-[#D4CEC2] bg-white px-3 text-xs font-semibold"
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </form>
-
-        <div className="min-w-0 grid gap-3 sm:grid-cols-2 lg:col-span-7">
-          {galleryItems.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col justify-between overflow-hidden rounded-lg border border-[#E4DFD5] bg-white"
-            >
-              <ImageWithFallback
-                src={item.image}
-                alt={item.imageAlt}
-                className="aspect-[16/10] w-full object-cover"
-              />
-              <div className="p-4">
-                <p className="text-xs font-semibold text-[#7D1D25]">
-                  {item.category} · {item.location}
-                </p>
-                <p className="mt-1 font-serif text-sm font-bold text-[#0E233F]">{item.title}</p>
-                <p className="mt-1 line-clamp-2 text-xs text-[#4A5568]">{item.caption}</p>
-                <div className="mt-3 flex gap-2 border-t border-[#E4DFD5] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingGalId(item.id);
-                      setGalTitle(item.title);
-                      setGalCategory(item.category);
-                      setGalLocation(item.location);
-                      setGalCaption(item.caption);
-                      setGalCustomImg(item.image);
-                      setGalImageAlt(item.imageAlt);
-                      setGalUploadNote('');
-                    }}
-                    className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded border border-[#D4CEC2] text-xs font-semibold text-[#0E233F]"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onDeleteGalleryItem(item.id);
-                      onNotifySuccess(`Removed photo “${item.title}”.`);
-                    }}
-                    aria-label={`Delete ${item.title}`}
-                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-3 text-xs text-[#7D1D25]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
 
-// ==================== 5. SEO METADATA, DYNAMIC SITEMAP & BACKUP ====================
+// ==================== 5. SITE AVAILABILITY, SEO METADATA, SITEMAP & BACKUP ====================
 interface AdminSeoStaticPanelProps {
   cms: SchoolCmsState;
   initialRoute?: PageRoute;
   onUpdatePageSeo: (route: PageRoute, config: PageSEOConfig) => void;
+  onUpdateSiteAvailability: (config: SiteAvailabilityConfig) => void;
   onExportStaticBundleJson: () => void;
   onImportStaticJson: (jsonText: string) => { ok: boolean; error?: string };
   onResetAll: () => void;
@@ -2249,6 +2034,7 @@ export function AdminSeoStaticPanel({
   cms,
   initialRoute = 'home',
   onUpdatePageSeo,
+  onUpdateSiteAvailability,
   onExportStaticBundleJson,
   onImportStaticJson,
   onResetAll,
@@ -2262,10 +2048,19 @@ export function AdminSeoStaticPanel({
   const [confirmReset, setConfirmReset] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
+  // Public Website Maintenance / Availability Draft
+  const [maintEnabled, setMaintEnabled] = useState(cms.siteAvailability.maintenanceMode);
+  const [maintScope, setMaintScope] = useState<SiteAvailabilityConfig['scope']>(
+    cms.siteAvailability.scope
+  );
+  const [maintHeadline, setMaintHeadline] = useState(cms.siteAvailability.headline);
+  const [maintMessage, setMaintMessage] = useState(cms.siteAvailability.message);
+  const [maintReturn, setMaintReturn] = useState(cms.siteAvailability.expectedReturn);
+
   const siteOrigin =
     typeof window !== 'undefined' && window.location.origin
       ? window.location.origin
-      : 'https://inkiitomanoh.sc.ke';
+      : 'https://inkiitomanohseniorschool.co.ke';
   const liveSitemapUrl = `${siteOrigin}/sitemap.xml`;
   const liveRobotsUrl = `${siteOrigin}/robots.txt`;
 
@@ -2274,6 +2069,32 @@ export function AdminSeoStaticPanel({
     const cfg = cms.seoByRoute[route];
     setSeoTitle(cfg?.title ?? '');
     setSeoDesc(cfg?.description ?? '');
+  };
+
+  const handleSaveAvailability = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!maintHeadline.trim() || !maintMessage.trim()) {
+      onNotifyError('Maintenance notice headline and visitor message cannot be empty.');
+      return;
+    }
+    onUpdateSiteAvailability({
+      maintenanceMode: maintEnabled,
+      scope: maintScope,
+      headline: maintHeadline.trim(),
+      message: maintMessage.trim(),
+      expectedReturn: maintReturn.trim(),
+    });
+    onNotifySuccess(
+      maintEnabled
+        ? `Public website switched OFF (${
+            maintScope === 'entire-site' ? 'All public pages' : 'Landing page only'
+          } showing maintenance notice).`
+        : 'Public website is now LIVE for all visitors.',
+      {
+        action: maintEnabled ? 'Enabled Maintenance Mode' : 'Restored Live Website',
+        section: 'Website Availability',
+      }
+    );
   };
 
   const handleSaveSeo = (e: React.FormEvent) => {
@@ -2327,6 +2148,114 @@ export function AdminSeoStaticPanel({
 
   return (
     <div className="space-y-8">
+      {/* Public Website Availability & Maintenance Switch */}
+      <form
+        onSubmit={handleSaveAvailability}
+        className="rounded-lg border border-[#E4DFD5] bg-white p-4 sm:p-6"
+      >
+        <div className="flex flex-col justify-between gap-4 border-b border-[#E4DFD5] pb-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E4DFD5] bg-[#FAF8F5] text-[#0E233F]">
+              <Wrench className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                Public Site Visibility Control
+              </p>
+              <h2 className="font-serif text-xl font-bold text-[#0E233F]">
+                Maintenance &amp; Website Updating Switch
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#4A5568]">
+                Temporarily switch off the public landing page (or the whole website) while uploading
+                term updates or photos. Staff signed in at <code className="font-mono">/admin</code>{' '}
+                keep full dashboard and preview access.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 self-start rounded-md bg-[#7D1D25] px-4 text-xs font-semibold whitespace-nowrap text-white hover:bg-[#5F1319] sm:self-auto"
+          >
+            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Save Visibility Settings</span>
+          </button>
+        </div>
+
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#E4DFD5] bg-[#FAF8F5] p-3.5">
+            <input
+              type="checkbox"
+              checked={maintEnabled}
+              onChange={(e) => setMaintEnabled(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[#7D1D25]"
+            />
+            <div>
+              <p className="text-xs font-semibold text-[#0E233F]">
+                Enable Maintenance Mode (Take Public Website Offline)
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#4A5568]">
+                {maintEnabled
+                  ? 'Visitors currently see the official school maintenance notice.'
+                  : 'Public website is currently live for visitors.'}
+              </p>
+            </div>
+          </label>
+
+          <div className="min-w-0">
+            <label className="block text-xs font-semibold text-[#0E233F]">
+              Maintenance Scope
+            </label>
+            <select
+              value={maintScope}
+              onChange={(e) => setMaintScope(e.target.value as SiteAvailabilityConfig['scope'])}
+              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs text-[#0E233F]"
+            >
+              <option value="home-only">Landing Page Only (Keep other subpages open)</option>
+              <option value="entire-site">Entire Public Website (All public routes)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="min-w-0">
+            <label className="block text-xs font-semibold text-[#0E233F]">
+              Notice Headline
+            </label>
+            <input
+              type="text"
+              value={maintHeadline}
+              onChange={(e) => setMaintHeadline(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] px-3 text-sm"
+            />
+          </div>
+          <div className="min-w-0">
+            <label className="block text-xs font-semibold text-[#0E233F]">
+              Expected Restoration Note
+            </label>
+            <input
+              type="text"
+              value={maintReturn}
+              onChange={(e) => setMaintReturn(e.target.value)}
+              placeholder="e.g. Today at 4:00 PM EAT"
+              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] px-3 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label className="block text-xs font-semibold text-[#0E233F]">
+            Visitor Maintenance Message
+          </label>
+          <textarea
+            rows={2}
+            value={maintMessage}
+            onChange={(e) => setMaintMessage(e.target.value)}
+            className="mt-1 w-full rounded border border-[#D4CEC2] p-3 text-sm"
+          />
+        </div>
+      </form>
+
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-2 lg:col-span-4">
           {ROUTE_LABELS.map((item) => (
@@ -2480,7 +2409,7 @@ export function AdminSeoStaticPanel({
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Download Full Backup (.json)</span>
           </button>
-          <label className="inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#D4CEC2] bg-white px-4 py-2 text-xs font-semibold whitespace-nowrap text-[#0E233F] hover:bg-[#FAF8F5] sm:w-auto">
+          <label className="relative inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-md border border-[#D4CEC2] bg-white px-4 py-2 text-xs font-semibold whitespace-nowrap text-[#0E233F] hover:bg-[#FAF8F5] sm:w-auto">
             <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Import JSON Backup</span>
             <input type="file" accept=".json,application/json" onChange={handleImportFile} className="sr-only" />

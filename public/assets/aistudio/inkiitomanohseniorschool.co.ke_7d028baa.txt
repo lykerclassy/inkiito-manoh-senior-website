@@ -1,0 +1,73 @@
+;;
+;; Domain:     inkiitomanohseniorschool.co.ke.
+;; Exported:   2026-12-10 14:09:14
+;;
+;; This file is intended for use for informational and archival
+;; purposes ONLY and MUST be edited before use on a production
+;; DNS server.  In particular, you must:
+;;   -- update the SOA record with the correct authoritative name server
+;;   -- update the SOA record with the contact e-mail address information
+;;   -- update the NS record(s) with the authoritative name servers for this domain.
+;;
+;; For further information, please consult the BIND documentation
+;; located on the following website:
+;;
+;; http://www.isc.org/
+;;
+;; And RFC 1035:
+;;
+;; http://www.ietf.org/rfc/rfc1035.txt
+;;
+;; Please note that we do NOT offer technical support for any use
+;; of this zone data, the BIND name server, or any other third-party
+;; DNS software.
+;;
+;; Use at your own risk.
+;; SOA Record
+inkiitomanohseniorschool.co.ke	3600	IN	SOA	amir.ns.cloudflare.com. dns.cloudflare.com. 2054857835 10000 2400 604800 3600
+
+;; NS Records
+inkiitomanohseniorschool.co.ke.	86400	IN	NS	amir.ns.cloudflare.com.
+inkiitomanohseniorschool.co.ke.	86400	IN	NS	galilea.ns.cloudflare.com.
+
+;; A Records
+api.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+app.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+autoconfig.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+autodiscover.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+backend.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+cpanel.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+cpcalendars.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+cpcontacts.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+ftp.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+webdisk.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+webmail.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+whm.inkiitomanohseniorschool.co.ke.	1	IN	A	64.204.254.19 ; cf_tags=cf-proxied:true
+
+;; CNAME Records
+mail.inkiitomanohseniorschool.co.ke.	1	IN	CNAME	inkiitomanohseniorschool.co.ke. ; cf_tags=cf-proxied:true
+www.inkiitomanohseniorschool.co.ke.	1	IN	CNAME	inkiitomanohseniorschool.co.ke. ; cf_tags=cf-proxied:true
+
+;; MX Records
+inkiitomanohseniorschool.co.ke.	1	IN	MX	0 inkiitomanohseniorschool.co.ke.
+
+;; SRV Records
+_autodiscover._tcp.inkiitomanohseniorschool.co.ke.	1	IN	SRV	0 0 443 cpanelemaildiscovery.cpanel.net.
+_caldavs._tcp.inkiitomanohseniorschool.co.ke.	1	IN	SRV	0 0 2080 inkiitomanohseniorschool.co.ke.
+_caldav._tcp.inkiitomanohseniorschool.co.ke.	1	IN	SRV	0 0 2079 inkiitomanohseniorschool.co.ke.
+_carddavs._tcp.inkiitomanohseniorschool.co.ke.	1	IN	SRV	0 0 2080 inkiitomanohseniorschool.co.ke.
+_carddav._tcp.inkiitomanohseniorschool.co.ke.	1	IN	SRV	0 0 2079 inkiitomanohseniorschool.co.ke.
+
+;; TXT Records
+_acme-challenge.inkiitomanohseniorschool.co.ke.	1	IN	TXT	"ZIAslyBJMHLaD0kAD9-MGS4Bkxs8YeAVwD0KmZWEM3Y"
+app.inkiitomanohseniorschool.co.ke.	1	IN	TXT	"v=spf1 +a +mx +ip4:212.95.49.139 include:relay.mailbaby.net +ip4:64.204.254.19 ~all"
+_caldavs._tcp.inkiitomanohseniorschool.co.ke.	1	IN	TXT	"path=/"
+_caldav._tcp.inkiitomanohseniorschool.co.ke.	1	IN	TXT	"path=/"
+_carddavs._tcp.inkiitomanohseniorschool.co.ke.	1	IN	TXT	"path=/"
+_carddav._tcp.inkiitomanohseniorschool.co.ke.	1	IN	TXT	"path=/"
+_cpanel-dcv-test-record.inkiitomanohseniorschool.co.ke.	1	IN	TXT	"_cpanel-dcv-test-record=2_U773EgwqQGFw79IFo0oEcx7ss9NvkoVYWpIqij5ax5WSxYrpC9WoKRojXjbojg"
+default._domainkey.inkiitomanohseniorschool.co.ke.	1	IN	TXT	"v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsMifx9rSDa7XExMepT6MZ3O0m7bkP1Sg+o7F6cYICTIgXoET2d3V+9pkgnPEFtcjY4vqr3tLvC9pqbIxUoT5cOwK7re+h8cSPtSlT06igM38z6SW13sDzsPJMaj1NjgLIjKpYBTmIptiT3mzs7pLaZpuk5w8TQY1FJvtKIGURV5HCJyxhs45ebawsBWdQupDd" "H9/VZFB/o1CROFPMTihvCO7UYRq7a3qHnkqYM+GFGFpib/AhqCosIpfrMwNRZzICXFRAGp8LizMIkLbFgnZ9wsn9gT9gM4Z22uudCwykVwTTY3JLhqRw1H3YkflyE/pk61vlmzEBLSzwtbrg//lxwIDAQAB;"
+_dmarc.inkiitomanohseniorschool.co.ke.	1	IN	TXT	"v=DMARC1; p=none;"
+inkiitomanohseniorschool.co.ke.	1	IN	TXT	"v=spf1 +a +mx +ip4:212.95.49.139 include:relay.mailbaby.net +ip4:64.204.254.19 ~all"
+inkiitomanohseniorschool.co.ke.	1	IN	TXT	"google-site-verification=998vpW69_NrB8RswBaQ_lIuMRa6ZQ7S2P-kf9qY8dO8"
