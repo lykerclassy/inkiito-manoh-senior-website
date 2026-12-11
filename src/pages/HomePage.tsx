@@ -4,7 +4,7 @@ import type {
   AcademicPathway,
   AchievementItem,
   AnnouncementKind,
-  CampusGalleryItem,
+  CampusShowcaseItem,
   CoreValueItem,
   ExternalPortalLink,
   HeroSlide,
@@ -30,7 +30,7 @@ interface HomePageProps {
   announcements: SchoolAnnouncement[];
   heroSlides: HeroSlide[];
   newsPosts: SchoolNewsPost[];
-  galleryItems: CampusGalleryItem[];
+  campusShowcaseItems: CampusShowcaseItem[];
   events: SchoolEvent[];
   achievements: AchievementItem[];
   externalPortals: ExternalPortalLink[];
@@ -58,7 +58,7 @@ export function HomePage({
   announcements,
   heroSlides,
   newsPosts,
-  galleryItems,
+  campusShowcaseItems,
   events,
   achievements,
   externalPortals,
@@ -463,7 +463,11 @@ export function HomePage({
       {/* 5. News Dispatches + Campus Facilities Gallery */}
       <SchoolNewsSection posts={newsPosts} onExploreMore={() => onNavigate('news')} />
 
-      <CampusLifeGallery items={galleryItems} onExploreMore={() => onNavigate('gallery')} />
+      <CampusLifeGallery
+        items={campusShowcaseItems}
+        onExploreMore={() => onNavigate('campus-life')}
+        ctaLabel="Explore Campus Life"
+      />
 
       {/* 6. Community Voices & 2027 Intake CTA */}
       <section className="border-t border-[#E4DFD5] bg-white py-16 sm:py-20">

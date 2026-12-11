@@ -29,6 +29,7 @@ export type DashboardTabId =
   | 'announcements'
   | 'events'
   | 'media'
+  | 'campus-life'
   | 'gallery'
   | 'inbox'
   | 'seo'

@@ -287,14 +287,50 @@ export interface SchoolNewsPost {
   featured?: boolean;
 }
 
-export interface CampusGalleryItem {
+export type CampusShowcaseCategory =
+  | 'School Facilities'
+  | 'Student Labs'
+  | 'Sports & Activities'
+  | 'Boarding & Student Life'
+  | (string & {});
+
+export interface CampusShowcaseItem {
   id: string;
   title: string;
-  category: 'School Facilities' | 'Student Labs' | 'Sports & Activities';
+  category: CampusShowcaseCategory;
   location: string;
   caption: string;
+  description: string;
   image: string;
   imageAlt: string;
+}
+
+export type GalleryCategory =
+  | 'Campus Grounds & Architecture'
+  | 'Academic Blocks & Classrooms'
+  | 'Science & Chemistry Labs'
+  | 'ICT, Coding & Robotics'
+  | 'Library & Reading Rooms'
+  | 'Student Life & Mentorship'
+  | 'Boarding & Residential Houses'
+  | 'Dining & Campus Welfare'
+  | 'Sports, Football & Athletics'
+  | 'Clubs, Debate & Model UN'
+  | 'Music, Drama & Cultural Day'
+  | 'Ceremonies & Graduation'
+  | 'Agriculture & Environmental Care'
+  | 'Student Leadership & Honours'
+  | (string & {});
+
+export interface CampusGalleryItem {
+  id: string;
+  category: GalleryCategory;
+  image: string;
+  imageAlt: string;
+  // Legacy optional fields kept solely for backward compatibility with existing stored records; never displayed on /gallery
+  title?: string;
+  location?: string;
+  caption?: string;
 }
 
 export type AnnouncementKind =
@@ -432,6 +468,7 @@ export interface SchoolCmsState {
   events: SchoolEvent[];
   achievements: AchievementItem[];
   heroSlides: HeroSlide[];
+  campusShowcaseItems: CampusShowcaseItem[];
   galleryItems: CampusGalleryItem[];
   externalPortals: ExternalPortalLink[];
   cloudinary: CloudinaryConfig;

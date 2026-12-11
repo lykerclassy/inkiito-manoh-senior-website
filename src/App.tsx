@@ -134,6 +134,9 @@ export default function App() {
     addHeroSlide,
     updateHeroSlide,
     deleteHeroSlide,
+    addCampusShowcaseItem,
+    updateCampusShowcaseItem,
+    deleteCampusShowcaseItem,
     addGalleryItem,
     addGalleryItemsBatch,
     updateGalleryItem,
@@ -308,7 +311,7 @@ export default function App() {
             announcements={cms.announcements}
             heroSlides={cms.heroSlides}
             newsPosts={cms.newsPosts}
-            galleryItems={cms.galleryItems}
+            campusShowcaseItems={cms.campusShowcaseItems}
             events={cms.events}
             achievements={cms.achievements}
             externalPortals={cms.externalPortals}
@@ -366,6 +369,7 @@ export default function App() {
           <CampusLifePage
             boardingHouses={cms.boardingHouses}
             studentSocieties={cms.studentSocieties}
+            campusShowcaseItems={cms.campusShowcaseItems}
             onNavigate={navigate}
           />
         )}
@@ -462,6 +466,9 @@ export default function App() {
               onAddHeroSlide={addHeroSlide}
               onUpdateHeroSlide={updateHeroSlide}
               onDeleteHeroSlide={deleteHeroSlide}
+              onAddCampusShowcaseItem={addCampusShowcaseItem}
+              onUpdateCampusShowcaseItem={updateCampusShowcaseItem}
+              onDeleteCampusShowcaseItem={deleteCampusShowcaseItem}
               onAddGalleryItem={addGalleryItem}
               onAddGalleryItemsBatch={addGalleryItemsBatch}
               onUpdateGalleryItem={updateGalleryItem}

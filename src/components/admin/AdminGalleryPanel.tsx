@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -12,10 +12,11 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { MEDIA_PRESETS } from '../../data/schoolData';
+import { GALLERY_CATEGORIES, MEDIA_PRESETS } from '../../data/schoolData';
 import type {
   CampusGalleryItem,
   CloudinaryConfig,
+  GalleryCategory,
   MediaPresetKey,
   PageRoute,
 } from '../../types/school';
@@ -36,32 +37,13 @@ interface AdminGalleryPanelProps {
 }
 
 const ALL_MEDIA_KEYS = Object.keys(MEDIA_PRESETS) as MediaPresetKey[];
-const GALLERY_CATEGORIES: CampusGalleryItem['category'][] = [
-  'School Facilities',
-  'Student Labs',
-  'Sports & Activities',
-];
+const CUSTOM_CATEGORY_SENTINEL = '__custom__';
 
 interface BulkQueueItem {
   id: string;
   fileName: string;
-  title: string;
   status: 'queued' | 'uploading' | 'done' | 'error';
   detail: string;
-}
-
-function formatFileNameToTitle(fileName: string): string {
-  const withoutExt = fileName.replace(/\.[^.]+$/, '');
-  const cleaned = withoutExt
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!cleaned) return 'School Campus Photograph';
-  return cleaned
-    .split(' ')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
-    .slice(0, 80);
 }
 
 export function AdminGalleryPanel({
@@ -78,22 +60,40 @@ export function AdminGalleryPanel({
 }: AdminGalleryPanelProps) {
   const cloudinaryActive = isCloudinaryConfigured(cloudinaryConfig);
 
+  const allCategoryOptions = useMemo(() => {
+    const seen = new Set<string>(GALLERY_CATEGORIES);
+    const extras: string[] = [];
+    for (const item of galleryItems) {
+      const cat = item.category?.trim();
+      if (cat && !seen.has(cat)) {
+        seen.add(cat);
+        extras.push(cat);
+      }
+    }
+    return [...GALLERY_CATEGORIES, ...extras];
+  }, [galleryItems]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of galleryItems) {
+      const cat = item.category?.trim();
+      if (!cat) continue;
+      counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    }
+    return counts;
+  }, [galleryItems]);
+
   // Bulk Upload State
-  const [bulkCategory, setBulkCategory] =
-    useState<CampusGalleryItem['category']>('School Facilities');
-  const [bulkLocation, setBulkLocation] = useState('Main Campus');
-  const [bulkCaption, setBulkCaption] = useState('');
+  const [bulkCategoryChoice, setBulkCategoryChoice] = useState<string>(GALLERY_CATEGORIES[0]);
+  const [bulkCustomCategory, setBulkCustomCategory] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [isBulkUploading, setIsBulkUploading] = useState(false);
   const [bulkQueue, setBulkQueue] = useState<BulkQueueItem[]>([]);
 
-  // Single Photo Add / Edit State
+  // Single Photo Add / Edit State (category + photo only — no titles or descriptions)
   const [editingGalId, setEditingGalId] = useState<string | null>(null);
-  const [galTitle, setGalTitle] = useState('');
-  const [galCategory, setGalCategory] =
-    useState<CampusGalleryItem['category']>('School Facilities');
-  const [galLocation, setGalLocation] = useState('Main Campus');
-  const [galCaption, setGalCaption] = useState('');
+  const [galCategoryChoice, setGalCategoryChoice] = useState<string>(GALLERY_CATEGORIES[0]);
+  const [galCustomCategory, setGalCustomCategory] = useState('');
   const [galMediaKey, setGalMediaKey] = useState<MediaPresetKey>('library');
   const [galCustomImg, setGalCustomImg] = useState('');
   const [galImageAlt, setGalImageAlt] = useState('');
@@ -101,29 +101,46 @@ export function AdminGalleryPanel({
   const [galUploadNote, setGalUploadNote] = useState('');
 
   // Gallery Filter State
-  const [filterCategory, setFilterCategory] = useState<'All' | CampusGalleryItem['category']>('All');
+  const [filterCategory, setFilterCategory] = useState<string>('All');
+
+  const resolvedBulkCategory: GalleryCategory =
+    bulkCategoryChoice === CUSTOM_CATEGORY_SENTINEL
+      ? bulkCustomCategory.trim() || GALLERY_CATEGORIES[0]
+      : bulkCategoryChoice;
+
+  const resolvedSingleCategory: GalleryCategory =
+    galCategoryChoice === CUSTOM_CATEGORY_SENTINEL
+      ? galCustomCategory.trim() || GALLERY_CATEGORIES[0]
+      : galCategoryChoice;
 
   const resetGalForm = () => {
     setEditingGalId(null);
-    setGalTitle('');
-    setGalLocation('Main Campus');
-    setGalCaption('');
+    setGalCategoryChoice(GALLERY_CATEGORIES[0]);
+    setGalCustomCategory('');
     setGalCustomImg('');
     setGalImageAlt('');
     setGalUploadNote('');
   };
 
   const handleBulkFiles = async (fileList: FileList | File[]) => {
+    if (
+      bulkCategoryChoice === CUSTOM_CATEGORY_SENTINEL &&
+      !bulkCustomCategory.trim()
+    ) {
+      onNotifyError('Please type your custom category name before starting the bulk upload.');
+      return;
+    }
+
     const imageFiles = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
     if (imageFiles.length === 0) {
       onNotifyError('Please select one or more valid image files (JPG, PNG, or WebP).');
       return;
     }
 
+    const targetCategory = resolvedBulkCategory;
     const initialQueue: BulkQueueItem[] = imageFiles.map((file, index) => ({
       id: `bulk-${Date.now()}-${index}`,
       fileName: file.name,
-      title: formatFileNameToTitle(file.name),
       status: 'queued',
       detail: `${Math.max(1, Math.round(file.size / 1024))} KB waiting`,
     }));
@@ -146,15 +163,11 @@ export function AdminGalleryPanel({
 
       const res = await uploadCmsImageAsset(file, cloudinaryConfig);
       if (res.ok) {
-        const cleanTitle = qItem.title;
         createdItems.push({
           id: `gal-bulk-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-          title: cleanTitle,
-          category: bulkCategory,
-          location: bulkLocation.trim() || 'Main Campus',
-          caption: bulkCaption.trim(),
+          category: targetCategory,
           image: res.url,
-          imageAlt: `${cleanTitle} — Inkiito Manoh Senior School`,
+          imageAlt: `${targetCategory} — Inkiito Manoh Senior School`,
         });
 
         setBulkQueue((prev) =>
@@ -175,9 +188,9 @@ export function AdminGalleryPanel({
     if (createdItems.length > 0) {
       onAddGalleryItemsBatch(createdItems);
       onNotifySuccess(
-        `Added ${createdItems.length} photograph${createdItems.length === 1 ? '' : 's'} to the Photo Gallery (/gallery)${
-          failCount > 0 ? ` (${failCount} failed)` : '.'
-        }`,
+        `Added ${createdItems.length} photograph${
+          createdItems.length === 1 ? '' : 's'
+        } under “${targetCategory}” on /gallery${failCount > 0 ? ` (${failCount} failed)` : '.'}`,
         { action: 'Bulk Upload Gallery Photos', section: 'Photo Gallery' }
       );
     } else if (failCount > 0) {
@@ -196,9 +209,6 @@ export function AdminGalleryPanel({
       if (result.ok) {
         setGalCustomImg(result.url);
         setGalUploadNote(result.sizeLabel);
-        if (!galTitle.trim()) {
-          setGalTitle(formatFileNameToTitle(file.name));
-        }
       } else {
         onNotifyError(result.error);
       }
@@ -209,26 +219,31 @@ export function AdminGalleryPanel({
 
   const handleGalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const resolvedTitle = galTitle.trim() || MEDIA_PRESETS[galMediaKey].label;
+    if (
+      galCategoryChoice === CUSTOM_CATEGORY_SENTINEL &&
+      !galCustomCategory.trim()
+    ) {
+      onNotifyError('Please enter a custom category name.');
+      return;
+    }
+
+    const resolvedCategory = resolvedSingleCategory;
     const resolvedImage = galCustomImg.trim() || MEDIA_PRESETS[galMediaKey].image;
     const payload: CampusGalleryItem = {
       id: editingGalId ?? `gal-cms-${Date.now()}`,
-      title: resolvedTitle,
-      category: galCategory,
-      location: galLocation.trim() || 'Main Campus',
-      caption: galCaption.trim(),
+      category: resolvedCategory,
       image: resolvedImage,
-      imageAlt: galImageAlt.trim() || `${resolvedTitle} — Inkiito Manoh Senior School`,
+      imageAlt: galImageAlt.trim() || `${resolvedCategory} — Inkiito Manoh Senior School`,
     };
     if (editingGalId) {
       onUpdateGalleryItem(payload);
-      onNotifySuccess(`Updated gallery photo “${payload.title}”.`, {
+      onNotifySuccess(`Updated gallery photo under “${payload.category}”.`, {
         action: 'Updated Gallery Photo',
         section: 'Photo Gallery',
       });
     } else {
       onAddGalleryItem(payload);
-      onNotifySuccess(`Added gallery photo “${payload.title}” to /gallery.`, {
+      onNotifySuccess(`Added photograph to “${payload.category}” on /gallery.`, {
         action: 'Added Gallery Photo',
         section: 'Photo Gallery',
       });
@@ -255,11 +270,13 @@ export function AdminGalleryPanel({
                 Standalone Public Page · /gallery
               </p>
               <h2 className="font-serif text-xl font-bold text-[#0E233F]">
-                Official School Photo Gallery &amp; Bulk Uploader
+                Categorised School Photo Gallery &amp; Bulk Uploader
               </h2>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#4A5568]">
-                Every photograph uploaded here publishes directly to the standalone{' '}
-                <code className="font-mono">/gallery</code> page and the homepage campus preview.
+                Photos uploaded here publish to the standalone{' '}
+                <code className="font-mono">/gallery</code> archive organised purely by category (no
+                titles or descriptions). For captioned student life showcases, use the Campus Life
+                Showcase tab.
               </p>
             </div>
           </div>
@@ -300,59 +317,49 @@ export function AdminGalleryPanel({
             Batch Media Upload
           </p>
           <h3 className="mt-0.5 font-serif text-lg font-bold text-[#0E233F]">
-            Bulk Upload Multiple Photographs to Photo Gallery
+            Bulk Upload Multiple Photographs by Category
           </h3>
           <p className="mt-1 text-xs text-[#4A5568]">
-            Set the default category and location below, then select or drop multiple images at once.
-            Filenames automatically become editable photo titles.
+            Choose a gallery category below (or add a custom category), then drop or select multiple
+            images at once.
             {!cloudinaryActive &&
               ' Tip: Connect Cloudinary under Hero Banners & CDN before bulk uploading large batches of HD photos.'}
           </p>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="min-w-0">
             <label className="block text-xs font-semibold text-[#0E233F]">
-              Default Category for Batch
+              Gallery Category for Batch ({allCategoryOptions.length} options)
             </label>
             <select
-              value={bulkCategory}
-              onChange={(e) => setBulkCategory(e.target.value as CampusGalleryItem['category'])}
-              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs text-[#0E233F]"
+              value={bulkCategoryChoice}
+              onChange={(e) => setBulkCategoryChoice(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-medium text-[#0E233F]"
             >
-              {GALLERY_CATEGORIES.map((cat) => (
+              {allCategoryOptions.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
               ))}
+              <option value={CUSTOM_CATEGORY_SENTINEL}>+ Type Custom Category…</option>
             </select>
           </div>
 
-          <div className="min-w-0">
-            <label className="block text-xs font-semibold text-[#0E233F]">
-              Campus Location (Optional)
-            </label>
-            <input
-              type="text"
-              value={bulkLocation}
-              onChange={(e) => setBulkLocation(e.target.value)}
-              placeholder="e.g. Science Block / Main Field"
-              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs text-[#0E233F]"
-            />
-          </div>
-
-          <div className="min-w-0">
-            <label className="block text-xs font-semibold text-[#0E233F]">
-              Shared Caption Note (Optional)
-            </label>
-            <input
-              type="text"
-              value={bulkCaption}
-              onChange={(e) => setBulkCaption(e.target.value)}
-              placeholder="e.g. Term 1 2027 Campus Highlight"
-              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs text-[#0E233F]"
-            />
-          </div>
+          {bulkCategoryChoice === CUSTOM_CATEGORY_SENTINEL && (
+            <div className="min-w-0">
+              <label className="block text-xs font-semibold text-[#0E233F]">
+                Custom Category Name *
+              </label>
+              <input
+                type="text"
+                value={bulkCustomCategory}
+                onChange={(e) => setBulkCustomCategory(e.target.value)}
+                placeholder="e.g. Form 4 / Grade 12 Farewell"
+                className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs text-[#0E233F]"
+              />
+            </div>
+          )}
         </div>
 
         <div
@@ -378,10 +385,10 @@ export function AdminGalleryPanel({
           <p className="mt-2 font-serif text-base font-bold text-[#0E233F]">
             {isBulkUploading
               ? 'Uploading Selected Photographs…'
-              : 'Drag & drop multiple school photos here'}
+              : `Drag & drop photos for “${resolvedBulkCategory}”`}
           </p>
           <p className="mt-1 text-xs text-[#4A5568]">
-            Supports JPG, PNG, or WebP (up to 10 MB per photo). You can select 2, 5, 10+ photos together.
+            Supports JPG, PNG, or WebP (up to 10 MB per photo). Select 2, 5, 10+ photos together.
           </p>
 
           <label className="relative mt-4 inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-md bg-[#7D1D25] px-5 text-xs font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#5F1319]">
@@ -428,10 +435,7 @@ export function AdminGalleryPanel({
                   {row.status === 'queued' && (
                     <Images className="h-4 w-4 shrink-0 text-[#64748B]" aria-hidden="true" />
                   )}
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#0E233F]">{row.title}</p>
-                    <p className="truncate text-[11px] text-[#4A5568]">{row.fileName}</p>
-                  </div>
+                  <p className="truncate font-medium text-[#0E233F]">{row.fileName}</p>
                 </div>
                 <span
                   className={`shrink-0 font-mono text-[11px] ${
@@ -450,64 +454,70 @@ export function AdminGalleryPanel({
         )}
       </section>
 
-      {/* Single Add / Edit Photo Form + Published Gallery Grid */}
+      {/* Single Add / Category Update Form + Published Gallery Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
         <form
           onSubmit={handleGalSubmit}
           className="min-w-0 space-y-3 self-start rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
         >
           <h3 className="font-serif text-lg font-bold text-[#0E233F]">
-            {editingGalId ? 'Edit Gallery Photograph' : 'Add Single Gallery Photo'}
+            {editingGalId ? 'Update Photo Category or Image' : 'Add Single Gallery Photo'}
           </h3>
+          <p className="text-xs text-[#4A5568]">
+            Gallery photos appear without titles or descriptions — just pick the category and
+            upload or link the photograph.
+          </p>
 
-          <input
-            type="text"
-            value={galTitle}
-            onChange={(e) => setGalTitle(e.target.value)}
-            placeholder="Photo Title / Label"
-            className="min-h-[40px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-sm"
-          />
-
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">
+              Photo Category *
+            </label>
             <select
-              value={galCategory}
-              onChange={(e) => setGalCategory(e.target.value as CampusGalleryItem['category'])}
-              className="min-h-[38px] min-w-0 rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+              value={galCategoryChoice}
+              onChange={(e) => setGalCategoryChoice(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs font-medium text-[#0E233F]"
             >
-              {GALLERY_CATEGORIES.map((cat) => (
+              {allCategoryOptions.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
               ))}
+              <option value={CUSTOM_CATEGORY_SENTINEL}>+ Type Custom Category…</option>
             </select>
-            <input
-              type="text"
-              value={galLocation}
-              onChange={(e) => setGalLocation(e.target.value)}
-              placeholder="Campus Location (e.g. Science Wing)"
-              className="min-h-[38px] min-w-0 rounded border border-[#D4CEC2] bg-white px-3 text-xs"
-            />
           </div>
 
-          <textarea
-            rows={2}
-            value={galCaption}
-            onChange={(e) => setGalCaption(e.target.value)}
-            placeholder="Caption displayed on Photo Gallery cards & lightbox (optional)"
-            className="w-full rounded border border-[#D4CEC2] bg-white p-2.5 text-sm"
-          />
+          {galCategoryChoice === CUSTOM_CATEGORY_SENTINEL && (
+            <div>
+              <label className="block text-xs font-semibold text-[#0E233F]">
+                Custom Category Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={galCustomCategory}
+                onChange={(e) => setGalCustomCategory(e.target.value)}
+                placeholder="e.g. Science Week 2027"
+                className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+              />
+            </div>
+          )}
 
-          <select
-            value={galMediaKey}
-            onChange={(e) => setGalMediaKey(e.target.value as MediaPresetKey)}
-            className="min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
-          >
-            {ALL_MEDIA_KEYS.map((k) => (
-              <option key={k} value={k}>
-                Preset Photo: {MEDIA_PRESETS[k].label}
-              </option>
-            ))}
-          </select>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">
+              Built-in Campus Preset (if not uploading custom file)
+            </label>
+            <select
+              value={galMediaKey}
+              onChange={(e) => setGalMediaKey(e.target.value as MediaPresetKey)}
+              className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] bg-white px-3 text-xs"
+            >
+              {ALL_MEDIA_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  Preset Photo: {MEDIA_PRESETS[k].label}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div className="space-y-2 rounded-md border border-[#D4CEC2] bg-white p-3">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -555,7 +565,7 @@ export function AdminGalleryPanel({
               <div className="flex min-w-0 items-center gap-2.5 rounded border border-[#E4DFD5] bg-[#FAF8F5] p-2">
                 <ImageWithFallback
                   src={galCustomImg}
-                  alt={galImageAlt || galTitle || 'Gallery photo preview'}
+                  alt={galImageAlt || resolvedSingleCategory}
                   className="h-12 w-16 shrink-0 rounded object-cover"
                 />
                 <span className="min-w-0 truncate text-[11px] font-medium text-[#0E233F]">
@@ -572,7 +582,7 @@ export function AdminGalleryPanel({
               type="text"
               value={galImageAlt}
               onChange={(e) => setGalImageAlt(e.target.value)}
-              placeholder="Photo alt text (for accessibility & SEO)"
+              placeholder="Screen-reader alt description (optional, hidden on page)"
               className="min-h-[36px] w-full rounded border border-[#D4CEC2] px-2.5 text-xs"
             />
           </div>
@@ -584,7 +594,7 @@ export function AdminGalleryPanel({
               className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded bg-[#0E233F] px-4 text-xs font-semibold text-white disabled:opacity-60"
             >
               <Save className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{editingGalId ? 'Update Photo' : 'Add to Gallery'}</span>
+              <span>{editingGalId ? 'Save Category / Photo' : 'Add to Gallery'}</span>
             </button>
             {editingGalId && (
               <button
@@ -599,32 +609,61 @@ export function AdminGalleryPanel({
         </form>
 
         <div className="min-w-0 space-y-4 lg:col-span-7">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <h3 className="font-serif text-lg font-bold text-[#0E233F]">
-              Published Gallery ({visibleItems.length})
-            </h3>
-            <div className="flex flex-wrap gap-1 rounded-lg border border-[#E4DFD5] bg-white p-1">
-              {(['All', ...GALLERY_CATEGORIES] as const).map((cat) => (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-serif text-lg font-bold text-[#0E233F]">
+                Published Gallery Photos ({visibleItems.length})
+              </h3>
+              {filterCategory !== 'All' && (
                 <button
-                  key={cat}
                   type="button"
-                  onClick={() => setFilterCategory(cat)}
-                  className={`min-h-[32px] whitespace-nowrap rounded px-2.5 text-[11px] font-semibold transition-colors ${
-                    filterCategory === cat
-                      ? 'bg-[#0E233F] text-white'
-                      : 'text-[#4A5568] hover:text-[#0E233F]'
-                  }`}
+                  onClick={() => setFilterCategory('All')}
+                  className="text-xs font-semibold text-[#7D1D25] hover:underline"
                 >
-                  {cat === 'All' ? 'All' : cat}
+                  Reset Filter
                 </button>
-              ))}
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 rounded-lg border border-[#E4DFD5] bg-white p-1.5">
+              <button
+                type="button"
+                onClick={() => setFilterCategory('All')}
+                className={`min-h-[32px] whitespace-nowrap rounded px-2.5 text-[11px] font-semibold transition-colors ${
+                  filterCategory === 'All'
+                    ? 'bg-[#0E233F] text-white'
+                    : 'text-[#4A5568] hover:text-[#0E233F]'
+                }`}
+              >
+                All ({galleryItems.length})
+              </button>
+              {allCategoryOptions.map((cat) => {
+                const count = categoryCounts.get(cat) ?? 0;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setFilterCategory(cat)}
+                    className={`min-h-[32px] whitespace-nowrap rounded px-2.5 text-[11px] font-semibold transition-colors ${
+                      filterCategory === cat
+                        ? 'bg-[#0E233F] text-white'
+                        : count > 0
+                        ? 'text-[#0E233F] hover:bg-[#FAF8F5]'
+                        : 'text-[#94A3B8] hover:text-[#4A5568]'
+                    }`}
+                  >
+                    {cat}
+                    {count > 0 ? ` (${count})` : ''}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {visibleItems.length === 0 ? (
             <div className="rounded-lg border border-dashed border-[#D4CEC2] bg-white p-10 text-center text-xs text-[#4A5568]">
-              No photographs in this category yet. Use the Bulk Uploader above or Single Photo form
-              to add campus photographs.
+              No photographs under “{filterCategory}” yet. Select “{filterCategory}” in the Bulk
+              Uploader above to upload photos directly here.
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -638,42 +677,69 @@ export function AdminGalleryPanel({
                     alt={item.imageAlt}
                     className="aspect-[16/10] w-full object-cover"
                   />
-                  <div className="p-4">
-                    <p className="truncate text-xs font-semibold text-[#7D1D25]">
-                      {item.category} · {item.location}
-                    </p>
-                    <p className="mt-1 truncate font-serif text-sm font-bold text-[#0E233F]">
-                      {item.title}
-                    </p>
-                    {item.caption && (
-                      <p className="mt-1 line-clamp-2 text-xs text-[#4A5568]">{item.caption}</p>
-                    )}
-                    <div className="mt-3 flex gap-2 border-t border-[#E4DFD5] pt-3">
+                  <div className="p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-xs font-semibold text-[#7D1D25]">
+                        {item.category}
+                      </p>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center gap-2 border-t border-[#E4DFD5] pt-2.5">
+                      <select
+                        aria-label={`Change category for photo ${item.id}`}
+                        value={allCategoryOptions.includes(item.category) ? item.category : ''}
+                        onChange={(e) => {
+                          if (!e.target.value) return;
+                          onUpdateGalleryItem({
+                            ...item,
+                            category: e.target.value,
+                            imageAlt:
+                              item.imageAlt ||
+                              `${e.target.value} — Inkiito Manoh Senior School`,
+                          });
+                          onNotifySuccess(`Moved photo to “${e.target.value}”.`, {
+                            action: 'Reassigned Gallery Category',
+                            section: 'Photo Gallery',
+                          });
+                        }}
+                        className="min-h-[34px] min-w-0 flex-1 rounded border border-[#D4CEC2] bg-[#FAF8F5] px-2 text-[11px] font-medium text-[#0E233F]"
+                      >
+                        {allCategoryOptions.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+
                       <button
                         type="button"
                         onClick={() => {
                           setEditingGalId(item.id);
-                          setGalTitle(item.title);
-                          setGalCategory(item.category);
-                          setGalLocation(item.location);
-                          setGalCaption(item.caption);
+                          if (allCategoryOptions.includes(item.category)) {
+                            setGalCategoryChoice(item.category);
+                            setGalCustomCategory('');
+                          } else {
+                            setGalCategoryChoice(CUSTOM_CATEGORY_SENTINEL);
+                            setGalCustomCategory(item.category);
+                          }
                           setGalCustomImg(item.image);
                           setGalImageAlt(item.imageAlt);
                           setGalUploadNote('');
                         }}
-                        className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded border border-[#D4CEC2] text-xs font-semibold text-[#0E233F]"
+                        aria-label="Edit photo"
+                        className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#0E233F]"
                       >
                         <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Edit</span>
                       </button>
+
                       <button
                         type="button"
                         onClick={() => {
                           onDeleteGalleryItem(item.id);
-                          onNotifySuccess(`Removed photo “${item.title}”.`);
+                          onNotifySuccess(`Removed photograph from “${item.category}”.`);
                         }}
-                        aria-label={`Delete ${item.title}`}
-                        className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-3 text-xs text-[#7D1D25]"
+                        aria-label={`Delete ${item.category} photo`}
+                        className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded border border-[#D4CEC2] px-2 text-xs text-[#7D1D25]"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>

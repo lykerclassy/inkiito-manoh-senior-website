@@ -14,11 +14,13 @@ import type {
   AdmissionsFaqItem,
   BoardingHouseItem,
   CampusGalleryItem,
+  CampusShowcaseItem,
   CloudinaryConfig,
   CoreValueItem,
   DepartmentContact,
   ExternalPortalLink,
   FeeStructureRow,
+  GalleryCategory,
   HeroSlide,
   LeadershipMember,
   MediaPreset,
@@ -1047,86 +1049,170 @@ export const TESTIMONIALS: TestimonialItem[] = [
   },
 ];
 
-export const CAMPUS_GALLERY_ITEMS: CampusGalleryItem[] = [
+export const GALLERY_CATEGORIES: GalleryCategory[] = [
+  'Campus Grounds & Architecture',
+  'Academic Blocks & Classrooms',
+  'Science & Chemistry Labs',
+  'ICT, Coding & Robotics',
+  'Library & Reading Rooms',
+  'Student Life & Mentorship',
+  'Boarding & Residential Houses',
+  'Dining & Campus Welfare',
+  'Sports, Football & Athletics',
+  'Clubs, Debate & Model UN',
+  'Music, Drama & Cultural Day',
+  'Ceremonies & Graduation',
+  'Agriculture & Environmental Care',
+  'Student Leadership & Honours',
+];
+
+export const CAMPUS_SHOWCASE_ITEMS: CampusShowcaseItem[] = [
   {
-    id: 'gal-library',
+    id: 'campus-library',
     title: 'Main Academic Library & Quiet Reading Room',
     category: 'School Facilities',
     location: 'North Academic Wing',
     caption:
       'Daylit timber and stone reading hall stocked with CBE reference texts, past papers, and silent evening prep desks.',
+    description:
+      'Open daily from 6:30 AM through supervised evening prep, our central library gives Grade 10–12 learners quiet individual study booths, curriculum textbooks across all three CBE pathways, and guided research tables.',
     image: libraryGalleryImg,
     imageAlt: 'Inkiito Manoh Senior School students studying quietly at oak tables in the main library',
   },
   {
-    id: 'gal-chemistry-lab',
+    id: 'campus-chemistry-lab',
     title: 'Senior Chemistry & Analytical Titration Lab',
     category: 'Student Labs',
     location: 'Science Complex · Lab 02',
     caption:
       'Dedicated wet-bench workstations supporting practical Chemistry investigations, titration trials, and safety-certified science sessions.',
+    description:
+      'Equipped with fume extraction, digital balances, and individual titration burette stations, Lab 02 hosts weekly hands-on Chemistry practicals that train learners in careful observation and laboratory safety.',
     image: chemistryLabImg,
     imageAlt: 'Senior school students in white lab coats and safety goggles performing chemistry titration experiments',
   },
   {
-    id: 'gal-computer-lab',
+    id: 'campus-computer-lab',
     title: 'ICT, Coding & Robotics Studio',
     category: 'Student Labs',
     location: 'Technology Pavilion',
     caption:
       '48-seat computing studio equipped for Python programming, microcontroller prototyping, and digital literacy.',
+    description:
+      'Students build software logic, sensor circuits, and solar automation prototypes during timetabled Computer Science lessons and afternoon Robotics Club clinics under faculty supervision.',
     image: computerLabImg,
     imageAlt: 'Students collaborating at desktop computers and robotics kits in the school ICT studio',
   },
   {
-    id: 'gal-track',
+    id: 'campus-track',
     title: 'High-Altitude Track & Field Oval',
     category: 'Sports & Activities',
     location: 'Inkiito Stadium Grounds',
     caption:
       '400-metre athletics circuit where our regional medalists train daily for KSSSA sprints, relays, and cross-country championships.',
+    description:
+      'Every afternoon at 4:15 PM, varsity track squads and residential house teams gather on our red-earth oval for structured speed conditioning, middle-distance interval runs, and inter-house athletics trials.',
     image: trackAthleticsImg,
     imageAlt: 'Kenyan senior school track athletes in navy and maroon vests sprinting on the campus athletics track',
   },
   {
-    id: 'gal-campus-quad',
+    id: 'campus-quad',
     title: 'Main Administration & Classroom Quadrangle',
     category: 'School Facilities',
     location: 'Central Campus',
     caption:
       'Masonry classroom wings shaded by indigenous acacia trees linking the administration offices, staffroom, and senior lecture blocks.',
+    description:
+      'Constructed during our September 4, 2018 foundational milestone, the central stone quadrangle anchors daily morning assemblies, mentor check-ins, and calm transitions between lessons.',
     image: campusHeroImg,
     imageAlt: 'Inkiito Manoh Senior School stone and maroon-roofed classroom blocks with students walking between classes',
   },
   {
-    id: 'gal-stem-fair',
+    id: 'campus-stem-fair',
     title: 'KSEF Renewable Engineering Workshop',
     category: 'Student Labs',
     location: 'Applied Physics Bay',
     caption:
       'Student innovators testing solar-powered filtration prototypes ahead of the Kenya Science and Engineering Fair national finals.',
+    description:
+      'Applied Sciences learners partner with Physics and Agriculture teachers to design practical water purification and dryland drip-irrigation solutions tailored for Kajiado communities.',
     image: stemHeroImg,
     imageAlt: 'Three student finalists presenting their solar water purification prototype in the school lab',
   },
   {
-    id: 'gal-football',
+    id: 'campus-football',
     title: 'Varsity Football Pitch & Team Training',
     category: 'Sports & Activities',
     location: 'Main Sports Field',
     caption:
       'Home turf of our 2026 KSSSA Rift Valley Regional Champions, hosting inter-house tournaments and weekend fixtures.',
+    description:
+      'Balancing disciplined academic prep with competitive teamwork, our football and netball academies nurture sportsmanship across Ngong, Amboseli, Kilimanjaro, and Mara houses.',
     image: athleticsHeroImg,
     imageAlt: 'Senior school football squad celebrating on the grass pitch with their championship trophy',
   },
   {
-    id: 'gal-cultural',
+    id: 'campus-cultural',
     title: 'Amphitheatre & Annual Cultural Festival',
-    category: 'Sports & Activities',
+    category: 'Boarding & Student Life',
     location: 'Main Quadrangle Lawn',
     caption:
       'Open-air gathering lawn hosting choral verse, traditional Maa beadwork showcases, and inter-house performing arts.',
+    description:
+      'Boarding and day scholars come together each term for choral verse rehearsals, Kenya Drama Festival staging, and Maasai heritage celebrations reflecting our motto From Here I Arise — Inyuat.',
     image: culturalHeroImg,
     imageAlt: 'Students in navy uniforms and traditional beadwork performing choral songs on the school quadrangle',
+  },
+];
+
+export const CAMPUS_GALLERY_ITEMS: CampusGalleryItem[] = [
+  {
+    id: 'gal-campus-quad',
+    category: 'Campus Grounds & Architecture',
+    image: campusHeroImg,
+    imageAlt: 'Inkiito Manoh Senior School stone classroom complex and landscaped walkways',
+  },
+  {
+    id: 'gal-library',
+    category: 'Library & Reading Rooms',
+    image: libraryGalleryImg,
+    imageAlt: 'Students reading inside the Inkiito Manoh academic library',
+  },
+  {
+    id: 'gal-chemistry-lab',
+    category: 'Science & Chemistry Labs',
+    image: chemistryLabImg,
+    imageAlt: 'Senior school learners conducting chemistry titration experiments in the lab',
+  },
+  {
+    id: 'gal-computer-lab',
+    category: 'ICT, Coding & Robotics',
+    image: computerLabImg,
+    imageAlt: 'Students working at computers and robotics benches in the ICT studio',
+  },
+  {
+    id: 'gal-stem-fair',
+    category: 'Clubs, Debate & Model UN',
+    image: stemHeroImg,
+    imageAlt: 'KSEF student innovators presenting a solar engineering project',
+  },
+  {
+    id: 'gal-track',
+    category: 'Sports, Football & Athletics',
+    image: trackAthleticsImg,
+    imageAlt: 'Student track athletes sprinting on the campus 400m athletics oval',
+  },
+  {
+    id: 'gal-football',
+    category: 'Student Leadership & Honours',
+    image: athleticsHeroImg,
+    imageAlt: 'Inkiito Manoh varsity squad celebrating with their regional trophy',
+  },
+  {
+    id: 'gal-cultural',
+    category: 'Music, Drama & Cultural Day',
+    image: culturalHeroImg,
+    imageAlt: 'Students in traditional beadwork and navy uniforms during Cultural Day choral performance',
   },
 ];
 

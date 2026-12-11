@@ -1,25 +1,40 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowRight, ZoomIn } from 'lucide-react';
-import type { CampusGalleryItem } from '../types/school';
+import type { CampusShowcaseItem } from '../types/school';
 import { GalleryLightboxModal } from './GalleryLightboxModal';
 import { ImageWithFallback } from './ImageWithFallback';
 import { ScrollReveal } from './ScrollReveal';
 
-type GalleryCategory = 'All' | CampusGalleryItem['category'];
-
 interface CampusLifeGalleryProps {
-  items: CampusGalleryItem[];
+  items: CampusShowcaseItem[];
   onExploreMore?: () => void;
   kickerLabel?: string;
+  headingTitle?: string;
+  ctaLabel?: string;
+  showFullDescription?: boolean;
 }
 
 export function CampusLifeGallery({
   items,
   onExploreMore,
   kickerLabel = 'Campus Life & Facilities',
+  headingTitle = 'Inside Our Facilities, Laboratories & Sports Grounds',
+  ctaLabel = 'Explore Campus Life',
+  showFullDescription = false,
 }: CampusLifeGalleryProps) {
-  const [category, setCategory] = useState<GalleryCategory>('All');
+  const [category, setCategory] = useState<string>('All');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const categories = useMemo(() => {
+    const unique: string[] = [];
+    for (const item of items) {
+      const cat = item.category?.trim();
+      if (cat && !unique.includes(cat)) {
+        unique.push(cat);
+      }
+    }
+    return unique;
+  }, [items]);
 
   const filteredItems =
     category === 'All' ? items : items.filter((item) => item.category === category);
@@ -44,19 +59,17 @@ export function CampusLifeGallery({
               id="campus-life-heading"
               className="mt-3 font-serif text-[clamp(1.75rem,2.8vw,2.5rem)] leading-[1.18] font-bold text-[#0E233F]"
             >
-              Inside Our Facilities, Laboratories &amp; Sports Grounds
+              {headingTitle}
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <div
               role="group"
-              aria-label="Filter campus life gallery by area"
+              aria-label="Filter campus life showcase by area"
               className="flex flex-wrap gap-1.5 self-start rounded-lg border border-[#E4DFD5] bg-white p-1"
             >
-              {(
-                ['All', 'School Facilities', 'Student Labs', 'Sports & Activities'] as const
-              ).map((tab) => {
+              {(['All', ...categories] as const).map((tab) => {
                 const isSelected = category === tab;
                 return (
                   <button
@@ -84,7 +97,7 @@ export function CampusLifeGallery({
                 onClick={onExploreMore}
                 className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-md border border-[#0E233F] bg-white px-4 py-2 text-xs font-semibold text-[#0E233F] transition-colors hover:bg-[#0E233F] hover:text-white"
               >
-                <span>Full Photo Gallery</span>
+                <span>{ctaLabel}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
@@ -94,14 +107,18 @@ export function CampusLifeGallery({
         {filteredItems.length === 0 ? (
           <div className="mt-10 rounded-lg border border-[#E4DFD5] bg-white p-8 text-center">
             <p className="font-serif text-lg font-bold text-[#0E233F]">
-              No campus photographs in this view
+              No campus life highlights in this view
             </p>
             <p className="mt-2 text-sm text-[#4E5968]">
-              Select another category filter to view available campus photographs.
+              Select another campus area above to read student life highlights and view photographs.
             </p>
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            className={`mt-10 grid grid-cols-1 gap-6 ${
+              showFullDescription ? 'md:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'
+            }`}
+          >
             {filteredItems.map((item, idx) => (
               <article
                 key={item.id}
@@ -132,16 +149,31 @@ export function CampusLifeGallery({
                   <div>
                     <p className="text-xs font-medium text-[#4E5968]">
                       <span className="font-semibold text-[#7D1D25]">{item.category}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span>{item.location}</span>
+                      {item.location && (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          <span>{item.location}</span>
+                        </>
+                      )}
                     </p>
                     <h3 className="mt-1.5 font-serif text-base font-bold leading-snug text-[#0E233F]">
                       {item.title}
                     </h3>
+                    {item.caption && (
+                      <p className="mt-2 text-xs font-medium leading-relaxed text-[#17202E]">
+                        {item.caption}
+                      </p>
+                    )}
                   </div>
-                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#4E5968]">
-                    {item.caption}
-                  </p>
+                  {item.description && (
+                    <p
+                      className={`mt-2 text-xs leading-relaxed text-[#4E5968] ${
+                        showFullDescription ? '' : 'line-clamp-3'
+                      }`}
+                    >
+                      {item.description}
+                    </p>
+                  )}
                 </div>
               </article>
             ))}

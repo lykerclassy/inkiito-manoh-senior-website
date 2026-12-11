@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   BookOpen,
   Building2,
+  Camera,
   CheckCircle2,
   ChevronDown,
   Cloud,
@@ -34,6 +35,7 @@ import type {
   AdmissionsFaqItem,
   BoardingHouseItem,
   CampusGalleryItem,
+  CampusShowcaseItem,
   CloudSyncStatus,
   CloudinaryConfig,
   CoreValueItem,
@@ -65,6 +67,7 @@ import {
 import { AdminSecurityPanel } from '../components/AdminSecurityPanel';
 import { AdminSchoolProfilePanel } from '../components/admin/AdminSchoolProfilePanel';
 import { AdminAcademicsFeesPanel } from '../components/admin/AdminAcademicsFeesPanel';
+import { AdminCampusShowcasePanel } from '../components/admin/AdminCampusShowcasePanel';
 import { AdminGalleryPanel } from '../components/admin/AdminGalleryPanel';
 import { AdminSubmissionsInboxPanel } from '../components/admin/AdminSubmissionsInboxPanel';
 import {
@@ -125,6 +128,9 @@ interface AdminCmsPageProps {
   onAddHeroSlide: (slide: HeroSlide) => void;
   onUpdateHeroSlide: (slide: HeroSlide) => void;
   onDeleteHeroSlide: (id: string) => void;
+  onAddCampusShowcaseItem: (item: CampusShowcaseItem) => void;
+  onUpdateCampusShowcaseItem: (item: CampusShowcaseItem) => void;
+  onDeleteCampusShowcaseItem: (id: string) => void;
   onAddGalleryItem: (item: CampusGalleryItem) => void;
   onAddGalleryItemsBatch: (items: CampusGalleryItem[]) => void;
   onUpdateGalleryItem: (item: CampusGalleryItem) => void;
@@ -205,6 +211,14 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
     previewLabel: 'View Homepage Hero',
   },
   {
+    id: 'campus-life',
+    label: 'Campus Life Showcase',
+    icon: Camera,
+    group: 'School Content',
+    previewRoute: 'campus-life',
+    previewLabel: 'View Campus Life Page',
+  },
+  {
     id: 'gallery',
     label: 'Photo Gallery',
     icon: Images,
@@ -283,6 +297,9 @@ export function AdminCmsPage({
   onAddHeroSlide,
   onUpdateHeroSlide,
   onDeleteHeroSlide,
+  onAddCampusShowcaseItem,
+  onUpdateCampusShowcaseItem,
+  onDeleteCampusShowcaseItem,
   onAddGalleryItem,
   onAddGalleryItemsBatch,
   onUpdateGalleryItem,
@@ -463,6 +480,8 @@ export function AdminCmsPage({
         return cms.events.length + cms.achievements.length;
       case 'media':
         return cms.heroSlides.length;
+      case 'campus-life':
+        return cms.campusShowcaseItems.length;
       case 'gallery':
         return cms.galleryItems.length;
       default:
@@ -992,6 +1011,20 @@ export function AdminCmsPage({
               onUpdateHeroSlide={onUpdateHeroSlide}
               onDeleteHeroSlide={onDeleteHeroSlide}
               onOpenGalleryTab={() => handleSelectTab('gallery')}
+              onNotifySuccess={notifySuccess}
+              onNotifyError={notifyError}
+            />
+          )}
+
+          {activeTab === 'campus-life' && (
+            <AdminCampusShowcasePanel
+              items={cms.campusShowcaseItems}
+              cloudinaryConfig={cms.cloudinary}
+              onAddItem={onAddCampusShowcaseItem}
+              onUpdateItem={onUpdateCampusShowcaseItem}
+              onDeleteItem={onDeleteCampusShowcaseItem}
+              onOpenCdnSettings={() => handleSelectTab('media')}
+              onNavigate={onNavigate}
               onNotifySuccess={notifySuccess}
               onNotifyError={notifyError}
             />

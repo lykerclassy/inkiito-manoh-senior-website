@@ -100,6 +100,7 @@ export function extractSectionData(
     case 'media':
       return stripUndefined({
         heroSlides: cms.heroSlides,
+        campusShowcaseItems: cms.campusShowcaseItems,
         galleryItems: cms.galleryItems,
       });
     case 'settings':

@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
-import type { CampusGalleryItem } from '../types/school';
 import { ImageWithFallback } from './ImageWithFallback';
 
+export interface GalleryLightboxItem {
+  id: string;
+  category: string;
+  image: string;
+  imageAlt: string;
+  title?: string;
+  location?: string;
+  caption?: string;
+  description?: string;
+}
+
 interface GalleryLightboxModalProps {
-  items: CampusGalleryItem[];
+  items: GalleryLightboxItem[];
   activeIndex: number | null;
   showMetadata?: boolean;
   onSelectIndex: (index: number | null) => void;
@@ -90,12 +100,14 @@ export function GalleryLightboxModal({
     touchStartX.current = null;
   };
 
+  const hasTitle = showMetadata && Boolean(activeItem.title?.trim());
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby={showMetadata ? 'lightbox-image-title' : undefined}
-      aria-label={showMetadata ? undefined : 'Photo lightbox view'}
+      aria-labelledby={hasTitle ? 'lightbox-image-title' : undefined}
+      aria-label={hasTitle ? undefined : `${activeItem.category} photo lightbox`}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           closeLightbox();
@@ -109,27 +121,33 @@ export function GalleryLightboxModal({
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-slate-300">
               <span className="font-semibold text-white">{activeItem.category}</span>
-              <span aria-hidden="true"> · </span>
-              <span>{activeItem.location}</span>
+              {activeItem.location && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span>{activeItem.location}</span>
+                </>
+              )}
               <span aria-hidden="true"> · </span>
               <span className="font-mono tabular-nums">
                 {String(activeIndex + 1).padStart(2, '0')} /{' '}
                 {String(items.length).padStart(2, '0')}
               </span>
             </p>
-            <h3
-              id="lightbox-image-title"
-              className="mt-0.5 truncate font-serif text-base font-bold text-white sm:text-xl"
-            >
-              {activeItem.title}
-            </h3>
+            {activeItem.title && (
+              <h3
+                id="lightbox-image-title"
+                className="mt-0.5 truncate font-serif text-base font-bold text-white sm:text-xl"
+              >
+                {activeItem.title}
+              </h3>
+            )}
           </div>
         ) : (
           <div className="min-w-0">
-            <p className="truncate font-serif text-sm font-bold text-white sm:text-base">
-              {activeItem.title}
+            <p className="truncate text-xs font-semibold tracking-wide text-slate-200 uppercase">
+              {activeItem.category}
             </p>
-            <span className="font-mono text-xs text-slate-300 tabular-nums">
+            <span className="font-mono text-xs text-slate-400 tabular-nums">
               {String(activeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
             </span>
           </div>
@@ -201,8 +219,8 @@ export function GalleryLightboxModal({
             <ImageWithFallback
               src={activeItem.image}
               alt={activeItem.imageAlt}
-              fallbackTitle={activeItem.title}
-              className="max-h-[calc(100dvh-12rem)] w-auto max-w-full rounded-md object-contain sm:max-h-[calc(100dvh-10.5rem)]"
+              fallbackTitle={showMetadata ? activeItem.title : activeItem.category}
+              className="max-h-[calc(100dvh-12rem)] w-auto max-w-full rounded-md object-contain sm:max-h-[calc(100dvh-11.5rem)]"
             />
           </div>
         </div>
@@ -219,12 +237,21 @@ export function GalleryLightboxModal({
         )}
       </div>
 
-      {/* Bottom Caption & Mobile Controls */}
-      <div className="mx-auto flex w-full max-w-4xl shrink-0 flex-col gap-2.5 border-t border-white/15 pt-2.5 sm:pt-3">
-        {showMetadata && activeItem.caption && (
-          <p className="text-center text-xs leading-relaxed text-slate-200 sm:text-sm">
-            {activeItem.caption}
-          </p>
+      {/* Bottom Caption/Description (only when showMetadata is enabled) & Mobile Controls */}
+      <div className="mx-auto flex w-full max-w-4xl shrink-0 flex-col gap-2 border-t border-white/15 pt-2.5 sm:pt-3">
+        {showMetadata && (activeItem.caption || activeItem.description) && (
+          <div className="space-y-1 text-center">
+            {activeItem.caption && (
+              <p className="text-xs font-medium leading-relaxed text-white sm:text-sm">
+                {activeItem.caption}
+              </p>
+            )}
+            {activeItem.description && (
+              <p className="mx-auto max-w-3xl text-xs leading-relaxed text-slate-300">
+                {activeItem.description}
+              </p>
+            )}
+          </div>
         )}
 
         {items.length > 1 && (

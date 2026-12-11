@@ -1,20 +1,24 @@
 import { ArrowRight } from 'lucide-react';
 import type {
   BoardingHouseItem,
+  CampusShowcaseItem,
   PageRoute,
   StudentSocietyItem,
 } from '../types/school';
+import { CampusLifeGallery } from '../components/CampusLifeGallery';
 import { PageHeader } from '../components/PageHeader';
 
 interface CampusLifePageProps {
   boardingHouses: BoardingHouseItem[];
   studentSocieties: StudentSocietyItem[];
+  campusShowcaseItems: CampusShowcaseItem[];
   onNavigate: (route: PageRoute) => void;
 }
 
 export function CampusLifePage({
   boardingHouses,
   studentSocieties,
+  campusShowcaseItems,
   onNavigate,
 }: CampusLifePageProps) {
   return (
@@ -22,7 +26,7 @@ export function CampusLifePage({
       <PageHeader
         kicker="Campus Life, Boarding & Co-Curriculars"
         title="A Purpose-Built Mixed Boarding Senior School in Kajiado West"
-        description="Explore our separate supervised residential boarding houses, pastoral mentorship, and afternoon clubs and competitive athletics where boys and girls thrive daily."
+        description="Explore our student life highlights, supervised residential boarding houses, academic facilities, and afternoon clubs where boys and girls thrive daily."
         currentPageLabel="Campus Life"
         onNavigate={onNavigate}
       />
@@ -74,8 +78,18 @@ export function CampusLifePage({
         </div>
       </section>
 
+      {/* Student Life Photo Showcase (with Titles, Captions & Descriptions) */}
+      <CampusLifeGallery
+        items={campusShowcaseItems}
+        kickerLabel="Student Life & Campus Showcase"
+        headingTitle="Daily Campus Spaces, Student Labs & Co-Curricular Life"
+        ctaLabel="View Categorised Photo Gallery"
+        onExploreMore={() => onNavigate('gallery')}
+        showFullDescription
+      />
+
       {/* Clubs & Co-Curricular Societies */}
-      <section className="border-t border-[#E4DFD5] bg-[#FAF8F5] py-16 sm:py-20">
+      <section className="border-t border-[#E4DFD5] bg-white py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
@@ -90,7 +104,7 @@ export function CampusLifePage({
             {studentSocieties.map((club) => (
               <div
                 key={club.id}
-                className="min-w-0 rounded-lg border border-[#E4DFD5] bg-white p-6 sm:p-7"
+                className="min-w-0 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-7"
               >
                 <p className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
                   {club.schedule}

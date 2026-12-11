@@ -6,6 +6,7 @@ import {
   ADMISSIONS_FAQS,
   BOARDING_HOUSES,
   CAMPUS_GALLERY_ITEMS,
+  CAMPUS_SHOWCASE_ITEMS,
   CORE_VALUES,
   DAILY_TIMETABLE,
   DEFAULT_ACADEMICS_SETTINGS,
@@ -51,6 +52,7 @@ import type {
   AdmissionsInquiry,
   BoardingHouseItem,
   CampusGalleryItem,
+  CampusShowcaseItem,
   CloudSyncStatus,
   CloudinaryConfig,
   ContactMessage,
@@ -131,6 +133,7 @@ export function createDefaultCmsState(): SchoolCmsState {
     events: UPCOMING_EVENTS,
     achievements: ACHIEVEMENTS,
     heroSlides: HERO_SLIDES,
+    campusShowcaseItems: CAMPUS_SHOWCASE_ITEMS,
     galleryItems: CAMPUS_GALLERY_ITEMS,
     externalPortals: EXTERNAL_PORTALS.map((p) => ({ ...p })),
     cloudinary: { ...DEFAULT_CLOUDINARY_CONFIG },
@@ -246,6 +249,9 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
       ? parsed.achievements
       : defaults.achievements,
     heroSlides: Array.isArray(parsed.heroSlides) ? parsed.heroSlides : defaults.heroSlides,
+    campusShowcaseItems: Array.isArray(parsed.campusShowcaseItems)
+      ? parsed.campusShowcaseItems
+      : defaults.campusShowcaseItems,
     galleryItems: Array.isArray(parsed.galleryItems)
       ? parsed.galleryItems
       : defaults.galleryItems,
@@ -930,6 +936,32 @@ export function useSchoolCmsStore() {
     }));
   };
 
+  const addCampusShowcaseItem = (item: CampusShowcaseItem) => {
+    mutateSection('media', (prev) => ({
+      ...prev,
+      campusShowcaseItems: [item, ...prev.campusShowcaseItems],
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const updateCampusShowcaseItem = (updated: CampusShowcaseItem) => {
+    mutateSection('media', (prev) => ({
+      ...prev,
+      campusShowcaseItems: prev.campusShowcaseItems.map((item) =>
+        item.id === updated.id ? updated : item
+      ),
+      lastUpdated: stamp(),
+    }));
+  };
+
+  const deleteCampusShowcaseItem = (id: string) => {
+    mutateSection('media', (prev) => ({
+      ...prev,
+      campusShowcaseItems: prev.campusShowcaseItems.filter((item) => item.id !== id),
+      lastUpdated: stamp(),
+    }));
+  };
+
   const addGalleryItem = (item: CampusGalleryItem) => {
     mutateSection('media', (prev) => ({
       ...prev,
@@ -1308,6 +1340,9 @@ export function useSchoolCmsStore() {
     addHeroSlide,
     updateHeroSlide,
     deleteHeroSlide,
+    addCampusShowcaseItem,
+    updateCampusShowcaseItem,
+    deleteCampusShowcaseItem,
     addGalleryItem,
     addGalleryItemsBatch,
     updateGalleryItem,
