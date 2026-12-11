@@ -22,30 +22,30 @@ interface AdmissionsPageProps {
   onNavigate: (route: PageRoute) => void;
 }
 
-const ADMISSION_STEPS = [
+const PLACEMENT_STEPS = [
   {
     step: '01',
-    title: 'Submit Inquiry & Pathway Preference',
+    title: 'Ministry of Education Placement',
     detail:
-      'Complete the inquiry form below or visit our Kajiado West Admissions Office to indicate your learner’s preferred Senior School pathway.',
+      'Grade 10 placement is done by the Ministry of Education—not by individual schools—based on KJSEA Pathway Performance Index scores, learner choices, competencies, government policy, and available places.',
   },
   {
     step: '02',
-    title: 'Academic Placement & Transcript Review',
+    title: 'Verify Official Notification',
     detail:
-      'Provide Grade 9 KJSEA assessment reports or transfer transcripts along with a birth certificate copy and passport photographs.',
+      'Learners placed at Inkiito Manoh Senior School should follow official Ministry channels and report with the details in their placement notification. Do not pay any "admission" fee to secure a Grade 10 place.',
   },
   {
     step: '03',
-    title: 'Campus Visit & Learner Interview',
+    title: 'Prepare Reporting Documents',
     detail:
-      'Families tour classrooms, laboratories, and boarding hostels before a learner orientation conversation with the Deputy Principal, Academics.',
+      'Gather your official placement notification, KJSEA result slip, Birth Certificate copy with NEMIS UPI reference, passport photographs, and a signed medical declaration.',
   },
   {
     step: '04',
-    title: 'Admission Letter & Fee Settlement',
+    title: 'Term 1 Reporting & Transfers',
     detail:
-      'Successful applicants receive an official joining instruction package, uniform specifications, and termly fee confirmation.',
+      'Term 1 reporting is expected in January 2027. Transfer requests for Grade 11 and continuing classes are reviewed termly through the school office based on available boarding spaces.',
   },
 ];
 
@@ -100,26 +100,31 @@ export function AdmissionsPage({
     <div>
       <PageHeader
         kicker={schoolProfile.intakeLabel}
-        title={`Join ${schoolProfile.name}`}
-        description={`We welcome motivated boys and girls into our ${schoolProfile.category} in ${schoolProfile.location} across Grade 10 and continuing senior forms.`}
-        currentPageLabel="Admissions"
+        title={`Placement, Reporting & Transfers at ${schoolProfile.name}`}
+        description={`Grade 10 placement is conducted by the Ministry of Education following KJSEA results. Review official reporting guidelines, termly boarding fees, and transfer procedures for our ${schoolProfile.category} in ${schoolProfile.location}.`}
+        currentPageLabel="Placement & Fees"
         onNavigate={onNavigate}
       />
 
-      {/* Enrollment Steps + Joining Checklist */}
+      {/* Placement Roadmap + Joining Checklist */}
       <section className="bg-white py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
+          <div className="max-w-3xl">
             <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-              Application Roadmap
+              Ministry Placement &amp; Reporting Process
             </p>
             <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-              Four Clear Steps to Enrollment
+              How Grade 10 Placement, Reporting &amp; Transfers Work
             </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#4E5968] sm:text-base">
+              Please follow official Ministry of Education placement channels and do not pay any
+              “admission” fees to secure a Grade 10 place. Our STEM, Social Sciences, and Arts &amp;
+              Sports Science pathways remain subject to government placement.
+            </p>
           </div>
 
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {ADMISSION_STEPS.map((item) => (
+            {PLACEMENT_STEPS.map((item) => (
               <div
                 key={item.step}
                 className="rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6"
@@ -139,10 +144,11 @@ export function AdmissionsPage({
             <div className="flex flex-col justify-between gap-4 border-b border-[#E4DFD5] pb-4 sm:flex-row sm:items-center">
               <div>
                 <h3 className="font-serif text-xl font-bold text-[#0E233F]">
-                  Joining &amp; Assessment Document Checklist
+                  Reporting &amp; Joining Document Checklist
                 </h3>
                 <p className="mt-1 text-xs text-[#4E5968]">
-                  Present these requirements at the Admissions Registrar desk on reporting day.
+                  Placed and transferring learners present these documents at the school office on
+                  official reporting day.
                 </p>
               </div>
               <button
@@ -151,7 +157,7 @@ export function AdmissionsPage({
                 className="inline-flex min-h-[40px] shrink-0 items-center gap-2 self-start rounded-md border border-[#0E233F] bg-white px-4 py-2 text-xs font-semibold text-[#0E233F] transition-colors hover:bg-[#0E233F] hover:text-white print:hidden sm:self-auto"
               >
                 <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Print Admissions Guide</span>
+                <span>Print Reporting &amp; Fee Guide</span>
               </button>
             </div>
             <ul className="mt-5 grid gap-3 text-sm text-[#1E242B] md:grid-cols-2">
@@ -180,8 +186,9 @@ export function AdmissionsPage({
               Termly Fee Schedule &amp; Reporting Dates
             </h2>
             <p className="mt-3 text-base text-[#4E5968]">
-              All figures are stated in Kenya Shillings (KES) per school term. County bursary and
-              NG-CDF cheques are accepted through the Bursar’s Office.
+              All figures are stated in Kenya Shillings (KES) per school term for reported boarding
+              learners. No fee is charged to secure a Grade 10 placement; County bursary and NG-CDF
+              cheques are accepted through the Bursar’s Office.
             </p>
           </div>
 
@@ -257,19 +264,20 @@ export function AdmissionsPage({
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-                Admissions &amp; Campus Visit Inquiry
+                Transfers, Campus Visits &amp; Office Inquiries
               </p>
               <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-                Request Placement Information or Book a School Tour
+                Submit a Transfer Request or Reporting Question
               </h2>
               <p className="mt-4 text-base leading-relaxed text-[#4E5968]">
-                Submit your learner’s details and preferred pathway. Your inquiry is logged directly
-                for our Admissions Registrar in {schoolProfile.location}.
+                Use this form for Grade 11 or continuing learner transfer inquiries, boarding and
+                fee questions, or weekday visits in {schoolProfile.location}. Initial Grade 10
+                placement is handled exclusively by the Ministry of Education, not via this form.
               </p>
 
               <div className="mt-8 space-y-3 border-t border-[#D6CFC2] pt-6 text-sm text-[#4E5968]">
                 <p>
-                  <span className="font-semibold text-[#0E233F]">Admissions Desk:</span>{' '}
+                  <span className="font-semibold text-[#0E233F]">School Office Line:</span>{' '}
                   <span className="tabular-nums">{schoolProfile.phone}</span>
                 </p>
                 <p>
@@ -289,15 +297,15 @@ export function AdmissionsPage({
                   <div role="status" aria-live="polite" className="py-6">
                     <CheckCircle2 className="h-10 w-10 text-[#7D1D25]" aria-hidden="true" />
                     <h3 className="mt-4 font-serif text-2xl font-bold text-[#0E233F]">
-                      Admissions Inquiry Recorded
+                      School Office Inquiry Recorded
                     </h3>
                     <p className="mt-3 text-base leading-relaxed text-[#4E5968]">
                       Thank you,{' '}
                       <span className="font-semibold text-[#0E233F]">{savedRecord.parentName}</span>.
-                      Your placement inquiry for{' '}
+                      Your transfer or reporting inquiry regarding{' '}
                       <span className="font-semibold text-[#0E233F]">{savedRecord.studentName}</span>{' '}
-                      ({savedRecord.pathway} · {savedRecord.boardingOption}) has been saved to the
-                      Admissions Registrar inbox.
+                      ({savedRecord.pathway} · {savedRecord.boardingOption}) has been logged for our
+                      school office.
                     </p>
                     <p className="mt-3 text-sm text-[#4E5968]">
                       Reference Number:{' '}
@@ -424,7 +432,7 @@ export function AdmissionsPage({
                       disabled={submitting}
                       className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#7D1D25] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#5F1319] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {submitting ? 'Submitting Inquiry...' : 'Submit Admissions Inquiry'}
+                      {submitting ? 'Submitting Inquiry...' : 'Submit School Office Inquiry'}
                     </button>
                   </form>
                 )}

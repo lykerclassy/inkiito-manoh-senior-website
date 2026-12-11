@@ -60,17 +60,17 @@ export function AdmissionsFaqSection({
               Frequently Asked Admissions Questions
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#4E5968]">
-              Quick answers for parents and guardians regarding Grade 10 CBE pathway placement,
-              required joining documents, bursaries, and boarding life policies.
+              Factual answers for parents and guardians regarding Ministry Grade 10 placement,
+              transfers, reporting requirements, bursaries, and boarding life policies.
             </p>
 
             <div className="mt-7 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-5">
               <h3 className="font-serif text-base font-bold text-[#0E233F]">
-                Need Personal Placement Guidance?
+                Transfers, Reporting or Fee Questions?
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-[#4E5968]">
-                If your learner has a specific subject combination or transfer request, reach our
-                Admissions Registrar directly.
+                For Grade 11 transfer guidelines, reporting documents, or boarding inquiries,
+                contact our school office directly.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 {onJumpToInquiry && (
@@ -173,9 +173,15 @@ export function AdmissionsFaqSection({
                         hidden={!isOpen}
                         className="px-5 pb-5 sm:px-6 sm:pb-6"
                       >
-                        <p className="max-w-[68ch] border-t border-[#E4DFD5] pt-3.5 text-sm leading-[1.7] text-[#4E5968] sm:text-base">
-                          {item.answer}
-                        </p>
+                        <div className="max-w-[68ch] space-y-3 border-t border-[#E4DFD5] pt-3.5 text-sm leading-[1.7] text-[#4E5968] sm:text-base">
+                          {item.answer
+                            .split(/\n\s*\n/)
+                            .map((para) => para.trim())
+                            .filter(Boolean)
+                            .map((para, pIdx) => (
+                              <p key={pIdx}>{para}</p>
+                            ))}
+                        </div>
                       </div>
                     </div>
                   );

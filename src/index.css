@@ -43,6 +43,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 @keyframes heroSlideInRight {
   from {
     transform: translate3d(100%, 0, 0);

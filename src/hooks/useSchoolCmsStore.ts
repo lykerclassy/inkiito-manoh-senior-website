@@ -154,6 +154,10 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
       ? {
           ...defaults.schoolProfile,
           ...parsed.schoolProfile,
+          intakeLabel:
+            parsed.schoolProfile.intakeLabel === '2027 Grade 10 Intake Open'
+              ? defaults.schoolProfile.intakeLabel
+              : parsed.schoolProfile.intakeLabel ?? defaults.schoolProfile.intakeLabel,
           welcomeParagraphs: Array.isArray(parsed.schoolProfile.welcomeParagraphs)
             ? parsed.schoolProfile.welcomeParagraphs
             : defaults.schoolProfile.welcomeParagraphs,
@@ -236,7 +240,57 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
       : defaults.feeSchedule,
     termDates: Array.isArray(parsed.termDates) ? parsed.termDates : defaults.termDates,
     admissionsFaqs: Array.isArray(parsed.admissionsFaqs)
-      ? parsed.admissionsFaqs
+      ? (() => {
+          const defaultById = new Map(defaults.admissionsFaqs.map((f) => [f.id, f]));
+          const upgraded: AdmissionsFaqItem[] = [];
+          let addedNewScheduleFaqs = parsed.admissionsFaqs.some(
+            (f) => f.id === 'faq-transfers-continuing' || f.id === 'faq-reporting-dates'
+          );
+
+          for (const item of parsed.admissionsFaqs) {
+            if (item.id === 'faq-intake-dates') {
+              const isStaleIntake = /5 December 2026|admissions open every November/i.test(
+                item.answer ?? ''
+              );
+              if (isStaleIntake) {
+                if (!addedNewScheduleFaqs) {
+                  const transferFaq = defaultById.get('faq-transfers-continuing');
+                  const reportingFaq = defaultById.get('faq-reporting-dates');
+                  if (transferFaq) upgraded.push(transferFaq);
+                  if (reportingFaq) upgraded.push(reportingFaq);
+                  addedNewScheduleFaqs = true;
+                }
+                continue;
+              }
+            }
+
+            if (
+              item.id === 'faq-grade10-placement' &&
+              /direct school inquiries/i.test(item.answer ?? '')
+            ) {
+              upgraded.push(defaultById.get('faq-grade10-placement') ?? item);
+              continue;
+            }
+            if (
+              item.id === 'faq-campus-visit' &&
+              /scheduled Open Day|before applying/i.test(item.answer ?? '')
+            ) {
+              upgraded.push(defaultById.get('faq-campus-visit') ?? item);
+              continue;
+            }
+            if (
+              item.id === 'faq-required-docs' &&
+              /Applicants must present|accompany an application/i.test(
+                `${item.question ?? ''} ${item.answer ?? ''}`
+              )
+            ) {
+              upgraded.push(defaultById.get('faq-required-docs') ?? item);
+              continue;
+            }
+            upgraded.push(item);
+          }
+          return upgraded;
+        })()
       : defaults.admissionsFaqs,
     boardingHouses: Array.isArray(parsed.boardingHouses)
       ? parsed.boardingHouses
@@ -253,13 +307,28 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
     // Respect empty arrays intentionally cleared in Admin CMS — no length > 0 false fallback
     newsPosts: Array.isArray(parsed.newsPosts) ? parsed.newsPosts : defaults.newsPosts,
     announcements: Array.isArray(parsed.announcements)
-      ? parsed.announcements
+      ? parsed.announcements.map((item) =>
+          item.id === 'ann-2027-intake-advert' &&
+          /Applications are now open/i.test(item.body ?? '')
+            ? defaults.announcements.find((a) => a.id === 'ann-2027-reporting-notice') ?? item
+            : item
+        )
       : defaults.announcements,
-    events: Array.isArray(parsed.events) ? parsed.events : defaults.events,
+    events: Array.isArray(parsed.events)
+      ? parsed.events.filter(
+          (evt) => !(evt.id === 'evt-open-day' && evt.isoDate === '2026-12-05')
+        )
+      : defaults.events,
     achievements: Array.isArray(parsed.achievements)
       ? parsed.achievements
       : defaults.achievements,
-    heroSlides: Array.isArray(parsed.heroSlides) ? parsed.heroSlides : defaults.heroSlides,
+    heroSlides: Array.isArray(parsed.heroSlides)
+      ? parsed.heroSlides.map((slide) =>
+          slide.id === 'slide-open-day' && /5 December 2026/i.test(slide.kicker ?? '')
+            ? defaults.heroSlides.find((s) => s.id === 'slide-grade10-reporting') ?? slide
+            : slide
+        )
+      : defaults.heroSlides,
     campusShowcaseItems: Array.isArray(parsed.campusShowcaseItems)
       ? parsed.campusShowcaseItems
       : defaults.campusShowcaseItems,

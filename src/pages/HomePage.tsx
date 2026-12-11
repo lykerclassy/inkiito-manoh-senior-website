@@ -588,7 +588,7 @@ export function HomePage({
               onClick={() => onNavigate('admissions')}
               className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-md bg-[#7D1D25] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#5F1319]"
             >
-              <span>Apply &amp; View Fees</span>
+              <span>Placement &amp; Fee Guide</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
@@ -596,7 +596,7 @@ export function HomePage({
               onClick={() => onNavigate('contact')}
               className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-md border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/20"
             >
-              Contact Admissions Desk
+              Contact School Office
             </button>
           </div>
         </ScrollReveal>

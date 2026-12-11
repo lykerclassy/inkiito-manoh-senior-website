@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
   Cloud,
   Edit3,
   ExternalLink,
@@ -102,6 +103,20 @@ export function AdminGalleryPanel({
 
   // Gallery Filter State
   const [filterCategory, setFilterCategory] = useState<string>('All');
+  const mobileFilterRailRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const container = mobileFilterRailRef.current;
+    if (!container) return;
+    const activeButton = container.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (activeButton) {
+      activeButton.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [filterCategory]);
 
   const resolvedBulkCategory: GalleryCategory =
     bulkCategoryChoice === CUSTOM_CATEGORY_SENTINEL
@@ -625,7 +640,78 @@ export function AdminGalleryPanel({
               )}
             </div>
 
-            <div className="flex flex-wrap gap-1.5 rounded-lg border border-[#E4DFD5] bg-white p-1.5">
+            {/* Small screens (< md): Compact dropdown + single-row swipeable strip */}
+            <div className="space-y-2 md:hidden">
+              <div className="relative">
+                <label htmlFor="admin-gallery-mobile-filter" className="sr-only">
+                  Filter published gallery photos by category
+                </label>
+                <select
+                  id="admin-gallery-mobile-filter"
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none rounded-md border border-[#D4CEC2] bg-white py-2 pr-10 pl-3 text-xs font-semibold text-[#0E233F]"
+                >
+                  <option value="All">All Categories ({galleryItems.length})</option>
+                  {allCategoryOptions.map((cat) => {
+                    const count = categoryCounts.get(cat) ?? 0;
+                    return (
+                      <option key={cat} value={cat}>
+                        {cat} ({count})
+                      </option>
+                    );
+                  })}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[#4A5568]"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div
+                ref={mobileFilterRailRef}
+                role="group"
+                aria-label="Swipeable gallery category filters"
+                className="scrollbar-none flex snap-x flex-nowrap gap-1.5 overflow-x-auto rounded-lg border border-[#E4DFD5] bg-white p-1.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={filterCategory === 'All'}
+                  onClick={() => setFilterCategory('All')}
+                  className={`min-h-[38px] shrink-0 snap-start rounded px-3 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                    filterCategory === 'All'
+                      ? 'bg-[#0E233F] text-white'
+                      : 'text-[#4A5568] hover:text-[#0E233F]'
+                  }`}
+                >
+                  All ({galleryItems.length})
+                </button>
+                {allCategoryOptions.map((cat) => {
+                  const count = categoryCounts.get(cat) ?? 0;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      aria-pressed={filterCategory === cat}
+                      onClick={() => setFilterCategory(cat)}
+                      className={`min-h-[38px] shrink-0 snap-start rounded px-3 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                        filterCategory === cat
+                          ? 'bg-[#0E233F] text-white'
+                          : count > 0
+                          ? 'text-[#0E233F] hover:bg-[#FAF8F5]'
+                          : 'text-[#94A3B8] hover:text-[#4A5568]'
+                      }`}
+                    >
+                      {cat}
+                      {count > 0 ? ` (${count})` : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Medium+ screens (>= md): Wrapped category filter buttons */}
+            <div className="hidden flex-wrap gap-1.5 rounded-lg border border-[#E4DFD5] bg-white p-1.5 md:flex">
               <button
                 type="button"
                 onClick={() => setFilterCategory('All')}

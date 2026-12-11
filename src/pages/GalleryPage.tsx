@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ZoomIn } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ZoomIn } from 'lucide-react';
 import { GALLERY_CATEGORIES } from '../data/schoolData';
 import type { CampusGalleryItem, PageRoute } from '../types/school';
 import { GalleryLightboxModal } from '../components/GalleryLightboxModal';
@@ -14,6 +14,7 @@ interface GalleryPageProps {
 export function GalleryPage({ items, onNavigate }: GalleryPageProps) {
   const [category, setCategory] = useState<string>('All');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const mobileRailRef = useRef<HTMLDivElement | null>(null);
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -41,6 +42,24 @@ export function GalleryPage({ items, onNavigate }: GalleryPageProps) {
   const filteredItems =
     category === 'All' ? items : items.filter((item) => item.category === category);
 
+  const handleSelectCategory = (nextCategory: string) => {
+    setCategory(nextCategory);
+    setLightboxIndex(null);
+  };
+
+  useEffect(() => {
+    const container = mobileRailRef.current;
+    if (!container) return;
+    const activeButton = container.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (activeButton) {
+      activeButton.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [category]);
+
   return (
     <div>
       <PageHeader
@@ -51,31 +70,118 @@ export function GalleryPage({ items, onNavigate }: GalleryPageProps) {
         onNavigate={onNavigate}
       />
 
-      <section className="bg-white py-14 sm:py-16 lg:py-20">
+      <section className="bg-white py-10 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="space-y-4 border-b border-[#E4DFD5] pb-6">
-            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div className="space-y-4 border-b border-[#E4DFD5] pb-5 sm:pb-6">
+            <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-center sm:gap-2">
               <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
                 Select Category ({allCategories.length} categories)
               </p>
               <p className="text-xs font-medium text-[#4E5968] tabular-nums">
                 {filteredItems.length} {filteredItems.length === 1 ? 'photograph' : 'photographs'} ·
-                Click any photo to view full size
+                Tap any photo to view full size
               </p>
             </div>
 
+            {/* Small screens (< md): Native quick-jump selector + single-row swipeable category rail */}
+            <div className="space-y-2.5 md:hidden">
+              <div className="relative">
+                <label htmlFor="mobile-gallery-category-select" className="sr-only">
+                  Filter gallery photos by category
+                </label>
+                <select
+                  id="mobile-gallery-category-select"
+                  value={category}
+                  onChange={(e) => handleSelectCategory(e.target.value)}
+                  className="min-h-[44px] w-full appearance-none rounded-md border border-[#D4CEC2] bg-[#FAF8F5] py-2 pr-10 pl-3.5 text-sm font-semibold text-[#0E233F] focus-visible:border-[#0E233F]"
+                >
+                  <option value="All">All Photos ({items.length})</option>
+                  {allCategories.map((cat) => {
+                    const count = categoryCounts.get(cat) ?? 0;
+                    return (
+                      <option key={cat} value={cat}>
+                        {cat}
+                        {count > 0 ? ` (${count})` : ' (0)'}
+                      </option>
+                    );
+                  })}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[#4E5968]"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div
+                ref={mobileRailRef}
+                role="group"
+                aria-label="Swipeable gallery category tabs"
+                className="scrollbar-none -mx-4 flex snap-x flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+              >
+                <button
+                  type="button"
+                  aria-pressed={category === 'All'}
+                  onClick={() => handleSelectCategory('All')}
+                  className={`inline-flex min-h-[44px] shrink-0 snap-start items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    category === 'All'
+                      ? 'border-[#0E233F] bg-[#0E233F] text-white'
+                      : 'border-[#E4DFD5] bg-[#FAF8F5] text-[#0E233F] hover:border-[#0E233F]/40 hover:bg-[#F2EFE9]'
+                  }`}
+                >
+                  <span>All Photos</span>
+                  <span
+                    className={`font-mono text-[11px] tabular-nums ${
+                      category === 'All' ? 'text-slate-200' : 'text-[#64748B]'
+                    }`}
+                  >
+                    {items.length}
+                  </span>
+                </button>
+
+                {allCategories.map((cat) => {
+                  const count = categoryCounts.get(cat) ?? 0;
+                  const active = category === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleSelectCategory(cat)}
+                      className={`inline-flex min-h-[44px] shrink-0 snap-start items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+                        active
+                          ? 'border-[#0E233F] bg-[#0E233F] text-white'
+                          : count > 0
+                          ? 'border-[#E4DFD5] bg-[#FAF8F5] text-[#0E233F] hover:border-[#0E233F]/40 hover:bg-[#F2EFE9]'
+                          : 'border-[#EAE6DD] bg-white text-[#64748B] hover:border-[#D4CEC2] hover:text-[#0E233F]'
+                      }`}
+                    >
+                      <span>{cat}</span>
+                      {count > 0 && (
+                        <span
+                          className={`font-mono text-[11px] tabular-nums ${
+                            active ? 'text-slate-200' : 'text-[#7D1D25]'
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Medium+ screens (>= md): Wrapped category button grid */}
             <div
               role="group"
               aria-label="Filter gallery photos by category"
-              className="flex flex-wrap gap-2"
+              className="hidden flex-wrap gap-2 md:flex"
             >
               <button
                 type="button"
-                onClick={() => {
-                  setCategory('All');
-                  setLightboxIndex(null);
-                }}
-                className={`inline-flex min-h-[38px] items-center gap-2 whitespace-nowrap rounded-md border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                aria-pressed={category === 'All'}
+                onClick={() => handleSelectCategory('All')}
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-md border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   category === 'All'
                     ? 'border-[#0E233F] bg-[#0E233F] text-white'
                     : 'border-[#E4DFD5] bg-[#FAF8F5] text-[#0E233F] hover:border-[#0E233F]/40 hover:bg-[#F2EFE9]'
@@ -98,11 +204,9 @@ export function GalleryPage({ items, onNavigate }: GalleryPageProps) {
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => {
-                      setCategory(cat);
-                      setLightboxIndex(null);
-                    }}
-                    className={`inline-flex min-h-[38px] items-center gap-2 whitespace-nowrap rounded-md border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    aria-pressed={active}
+                    onClick={() => handleSelectCategory(cat)}
+                    className={`inline-flex min-h-[40px] items-center gap-2 rounded-md border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                       active
                         ? 'border-[#0E233F] bg-[#0E233F] text-white'
                         : count > 0
@@ -127,7 +231,7 @@ export function GalleryPage({ items, onNavigate }: GalleryPageProps) {
           </div>
 
           {filteredItems.length === 0 ? (
-            <div className="mt-8 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-10 text-center">
+            <div className="mt-8 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 text-center sm:p-10">
               <p className="font-serif text-lg font-bold text-[#0E233F]">
                 No photographs added under “{category}” yet
               </p>
@@ -137,14 +241,14 @@ export function GalleryPage({ items, onNavigate }: GalleryPageProps) {
               </p>
               <button
                 type="button"
-                onClick={() => setCategory('All')}
-                className="mt-5 inline-flex min-h-[42px] items-center rounded-md bg-[#0E233F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#16355E]"
+                onClick={() => handleSelectCategory('All')}
+                className="mt-5 inline-flex min-h-[44px] items-center rounded-md bg-[#0E233F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#16355E]"
               >
                 Show All Photos
               </button>
             </div>
           ) : (
-            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3">
               {filteredItems.map((item, idx) => (
                 <button
                   key={item.id}

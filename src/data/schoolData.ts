@@ -71,17 +71,18 @@ export const SCHOOL_PROFILE: SchoolProfile = {
   admissionsEmail: 'admissions@inkiitomanoh.sc.ke',
   generalEmail: 'info@inkiitomanoh.sc.ke',
   officeHours: 'Monday – Friday, 8:00 AM – 4:30 PM EAT',
-  intakeLabel: '2027 Grade 10 Intake Open',
+  intakeLabel: '2027 Grade 10 Placement & Reporting',
   directionsSummary:
     'Located in Kajiado West Subcounty off the Magadi–Kiserian corridor. Accessible via Kiserian Town and public matatu routes to Kajiado West.',
   mapsUrl: 'https://maps.google.com/?q=Kajiado+West,Kajiado+County,Kenya',
   joiningChecklist: [
+    'Official Ministry of Education Grade 10 placement notification / joining letter',
     'Official KJSEA result slip or recent terminal school academic transcript',
     'Photocopy of learner’s Birth Certificate with Ministry NEMIS UPI reference',
     'Two recent colour passport photographs and parent/guardian National ID copy',
     'Signed Medical Declaration & immunisation record for campus infirmary clearance',
     'Transfer clearance letter from previous institution (for Grade 11/continuing transfers)',
-    'Full school uniform, bedding (for boarders), and bank/Paybill fee deposit slip',
+    'Full school uniform, boarding bedding, and official school Paybill/bank fee deposit slip',
   ],
   metrics: [
     { label: 'University & TVET Transition', value: '91.4%', detail: 'Class of 2025 Cohort' },
@@ -172,13 +173,13 @@ export const PAGE_SEO: Record<PageRoute, PageSEOConfig> = {
   events: {
     title: 'Student Achievements & Events | Inkiito Manoh Senior School',
     description:
-      'Celebrate national KSEF STEM finalists, regional sports champions, and RSVP for upcoming cultural and open day events at Inkiito Manoh Senior School.',
+      'Celebrate national KSEF STEM finalists, regional sports champions, and upcoming cultural and academic events at Inkiito Manoh Senior School.',
     path: '/events',
   },
   admissions: {
-    title: '2027 Admissions & Fees | Inkiito Manoh Senior School Kenya',
+    title: 'Grade 10 Placement, Fees & Reporting | Inkiito Manoh',
     description:
-      'Apply for Grade 10 placement at Inkiito Manoh Senior School, a C3 Subcounty Mixed Boarding School in Kajiado West. Review fee guidelines, joining checklist, and intake dates.',
+      'Ministry of Education Grade 10 placement, Term 1 reporting dates, boarding fees, joining checklist, and transfer guidelines for Inkiito Manoh Senior School.',
     path: '/admissions',
   },
   news: {
@@ -493,20 +494,20 @@ export const HERO_SLIDES: HeroSlide[] = [
     tabLabel: '03 · Sports Champions',
   },
   {
-    id: 'slide-open-day',
+    id: 'slide-grade10-reporting',
     kind: 'event',
-    kicker: 'Upcoming Event & Intake · 5 December 2026',
-    dateOrYear: '5 Dec 2026 · 8:30 AM',
-    title: '2027 Senior School Open Day & Grade 10 Admissions',
+    kicker: 'Ministry Placement & Term 1 Reporting · January 2027',
+    dateOrYear: 'Expected Jan 2027',
+    title: '2027 Grade 10 Placement, Boarding & CBE Pathways',
     summary:
-      'Prospective Grade 10 families are invited to tour our science laboratories, library, and boarding hostels, meet pathway heads, and submit 2027 placement inquiries.',
-    metricOrVenue: 'Administration & Science Block · Campus Tours',
+      'Learners placed at Inkiito Manoh Senior School by the Ministry of Education pursue STEM, Social Sciences, or Arts & Sports Science across our Kajiado West mixed boarding campus.',
+    metricOrVenue: 'Kajiado West · C3 Mixed Boarding',
     image: campusHeroImg,
     imageAlt:
       'Inkiito Manoh Senior School stone and maroon-roofed classroom blocks with students walking across landscaped pathways',
-    ctaLabel: 'Apply for 2027 Intake',
+    ctaLabel: 'Placement & Fee Guide',
     targetRoute: 'admissions',
-    tabLabel: '04 · Open Day Dec 5',
+    tabLabel: '04 · Grade 10 Guide',
   },
 ];
 
@@ -873,19 +874,6 @@ export const UPCOMING_EVENTS: SchoolEvent[] = [
     audience: 'Students, Parents, Alumni & Local Community',
     description:
       'A full-day celebration of Maa and Kenyan heritage featuring inter-house folk music, traditional attire showcases, choral verse, and student art exhibitions.',
-    rsvpAvailable: true,
-  },
-  {
-    id: 'evt-open-day',
-    title: '2027 Senior School Open Day & Grade 10 Admissions',
-    category: 'Admissions',
-    date: 'Saturday, 5 December 2026',
-    isoDate: '2026-12-05',
-    time: '8:30 AM – 3:00 PM',
-    venue: 'Administration Block & Science Laboratories',
-    audience: 'Prospective Grade 10 Learners & Parents',
-    description:
-      'Guided campus tours, CBE Senior School pathway briefings with Heads of Department, fee structure consultations, and on-site placement guidance.',
     rsvpAvailable: true,
   },
   {
@@ -1269,21 +1257,21 @@ export const CAMPUS_GALLERY_ITEMS: CampusGalleryItem[] = [
 
 export const INITIAL_ANNOUNCEMENTS: SchoolAnnouncement[] = [
   {
-    id: 'ann-2027-intake-advert',
-    kind: 'School Advert',
-    title: '2027 Grade 10 Senior School Admissions & Merit Scholarships Open',
-    audience: 'Prospective Grade 10 Families & Guardians',
-    publishedDate: '12 Nov 2026',
-    effectiveDate: 'Closes 18 Dec 2026 · 5:00 PM',
-    body: 'Applications are now open for Grade 10 Full Boarding placements across STEM, Social Sciences, and Arts & Sports Science pathways. Top KJSEA performers in Kajiado County qualify for partial tuition merit awards.',
+    id: 'ann-2027-reporting-notice',
+    kind: 'Admissions Notice',
+    title: '2027 Grade 10 Ministry Placement & Term 1 Reporting Guidance',
+    audience: 'Placed Grade 10 Learners, Parents & Guardians',
+    publishedDate: '10 Dec 2026',
+    effectiveDate: 'Expected Reporting: Jan 2027',
+    body: 'Grade 10 placement is handled exclusively by the Ministry of Education following KJSEA results—not by individual schools. Learners placed at Inkiito Manoh Senior School should report with the documents stated in their official placement notification and must not pay any "admission" fee to secure a Grade 10 place.',
     posterImage: campusHeroImg,
     posterAlt:
-      'Inkiito Manoh Senior School campus buildings and student pathways — 2027 Grade 10 Admissions Open',
-    ctaLabel: 'Apply for 2027 Intake',
+      'Inkiito Manoh Senior School campus buildings — 2027 Grade 10 Ministry Placement & Reporting Guidance',
+    ctaLabel: 'Placement & Fee Guide',
     targetRoute: 'admissions',
     pinned: true,
-    closingIsoDate: '2026-12-18',
-    closingTime: '17:00',
+    closingIsoDate: '2027-01-11',
+    closingTime: '08:00',
   },
   {
     id: 'ann-tender-lab-supply',
@@ -1428,30 +1416,37 @@ export const ADMISSIONS_FAQS: AdmissionsFaqItem[] = [
   {
     id: 'faq-grade10-placement',
     category: 'Enrollment Process',
-    question: 'How does Grade 10 CBE Senior School placement and selection work?',
+    question: 'How does Grade 10 placement work?',
     answer:
-      'Grade 10 applicants are placed based on their Kenya Junior School Education Assessment (KJSEA) results and Ministry of Education Senior School placement guidelines, alongside direct school inquiries. During enrollment, learners select one primary CBE pathway—STEM, Social Sciences, or Arts & Sports Science—after a brief academic advisory session with our Deputy Principal, Academics.',
+      'Grade 10 placement is done by the Ministry of Education, not by individual schools. After the Junior School assessment (KJSEA), KNEC gives each learner three Pathway Performance Index scores, one each for STEM, Social Sciences, and Arts & Sports Science. Placement considers the learner’s pathway and school preferences, demonstrated competencies, government policy, and the places available in senior schools. The Cabinet Secretary has clarified that pathway scores show strengths and are not final placement decisions.\n\nLearners who are placed at Inkiito Manoh Senior School should report on the date and with the documents stated in their official placement notification. Please follow the Ministry’s placement channels and do not pay any "admission" fees to secure a Grade 10 place. Our STEM, Social Sciences, and Arts & Sports Science pathways remain subject to government placement.',
   },
   {
-    id: 'faq-intake-dates',
+    id: 'faq-transfers-continuing',
     category: 'Enrollment Process',
-    question: 'When are applications open for 2027 intake and mid-year transfers?',
+    question: 'Can my child transfer into Grade 11 or a later class?',
     answer:
-      'Main Grade 10 admissions open every November following Junior School national assessments, with our Open Day taking place on 5 December 2026 and Term 1 reporting in January. Grade 11 and continuing form transfers are reviewed at the start of each school term subject to available boarding house spaces.',
+      'Transfer requests for continuing learners are reviewed at the start of each school term. Approval depends on available boarding spaces and on the school’s transfer guidelines. Parents should apply through the school office.',
+  },
+  {
+    id: 'faq-reporting-dates',
+    category: 'Enrollment Process',
+    question: 'When do learners report?',
+    answer:
+      'Term 1 reporting is expected in January 2027. The exact date and the list of requirements will be shared through the Ministry’s placement communication and the school’s official notices.',
   },
   {
     id: 'faq-campus-visit',
     category: 'Enrollment Process',
-    question: 'Can parents and prospective students tour the school before applying?',
+    question: 'Can parents and placed learners visit the school before reporting?',
     answer:
-      'Yes. Families may attend our scheduled Open Day or book an individual weekday campus tour between 8:30 AM and 3:30 PM through the inquiry form below or via our Admissions WhatsApp desk. Tours cover science and ICT laboratories, the library, dining hall, and residential boarding houses.',
+      'Yes. Families may arrange a weekday campus visit between 8:30 AM and 3:30 PM through the inquiry form below or via our school office. Visits cover science and ICT laboratories, the library, dining hall, and residential boarding houses.',
   },
   {
     id: 'faq-required-docs',
     category: 'Documents Required',
-    question: 'Which original and photocopied documents must accompany an application?',
+    question: 'Which original and photocopied documents must accompany reporting learners?',
     answer:
-      'Applicants must present a copy of their KJSEA result slip or recent terminal school report, a copy of the learner’s Birth Certificate with NEMIS UPI reference, two recent colour passport photographs, and a signed medical declaration form. Transferring learners must also provide an official transfer clearance letter from their previous secondary school.',
+      'Placed learners reporting to school must present their official Ministry placement notification, a copy of their KJSEA result slip or recent terminal school report, a copy of the learner’s Birth Certificate with NEMIS UPI reference, two recent colour passport photographs, and a signed medical declaration form. Transferring learners must also provide an official transfer clearance letter from their previous senior school.',
   },
   {
     id: 'faq-nemis-medical',

@@ -93,7 +93,7 @@ export function HeroSlider({
               onClick={() => onNavigate('admissions')}
               className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-md bg-[#7D1D25] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#5F1319]"
             >
-              <span>Apply for 2027 Intake</span>
+              <span>Placement &amp; Fee Guide</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
