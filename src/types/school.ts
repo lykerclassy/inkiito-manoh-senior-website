@@ -249,7 +249,7 @@ export interface LeadershipMember {
 export interface FeeStructureRow {
   id: string;
   votehead: string;
-  dayScholarKes: string;
+  dayScholarKes?: string;
   boardingKes: string;
   notes: string;
 }

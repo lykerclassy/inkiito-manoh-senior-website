@@ -90,9 +90,9 @@ interface AdminCmsPageProps {
   onRetryCloudSync: () => Promise<void>;
   onRefreshInboxFromCloud: () => Promise<void>;
   onNavigate: (route: PageRoute) => void;
-  onUpdateSchoolProfile: (profile: SchoolProfile) => void;
-  onUpdateHistory: (history: SchoolHistory) => void;
-  onUpdateCoreValues: (values: CoreValueItem[]) => void;
+  onUpdateSchoolProfile: (profile: SchoolProfile) => Promise<{ ok: boolean; error?: string }> | void;
+  onUpdateHistory: (history: SchoolHistory) => Promise<{ ok: boolean; error?: string }> | void;
+  onUpdateCoreValues: (values: CoreValueItem[]) => Promise<{ ok: boolean; error?: string }> | void;
   onUpdateLeadershipTeam: (team: LeadershipMember[]) => void;
   onUpdateAcademicPathways: (items: AcademicPathway[]) => void;
   onUpdateAcademicDepartments: (items: AcademicDepartment[]) => void;

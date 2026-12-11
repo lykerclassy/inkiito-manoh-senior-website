@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Edit3, ExternalLink, Plus, Save, Trash2, Upload } from 'lucide-react';
 import type {
   CloudinaryConfig,
@@ -13,6 +13,15 @@ import type {
 import { uploadCmsImageAsset } from '../../utils/cloudinaryUpload';
 import { ImageWithFallback } from '../ImageWithFallback';
 
+type CloudUpdateResult = Promise<{ ok: boolean; error?: string }> | void;
+
+function normalizeOptionalUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
 interface AdminSchoolProfilePanelProps {
   schoolProfile: SchoolProfile;
   history: SchoolHistory;
@@ -21,9 +30,9 @@ interface AdminSchoolProfilePanelProps {
   testimonials: TestimonialItem[];
   externalPortals: ExternalPortalLink[];
   cloudinaryConfig?: CloudinaryConfig;
-  onUpdateSchoolProfile: (profile: SchoolProfile) => void;
-  onUpdateHistory: (history: SchoolHistory) => void;
-  onUpdateCoreValues: (values: CoreValueItem[]) => void;
+  onUpdateSchoolProfile: (profile: SchoolProfile) => CloudUpdateResult;
+  onUpdateHistory: (history: SchoolHistory) => CloudUpdateResult;
+  onUpdateCoreValues: (values: CoreValueItem[]) => CloudUpdateResult;
   onUpdateLeadershipTeam: (team: LeadershipMember[]) => void;
   onUpdateTestimonials: (items: TestimonialItem[]) => void;
   onUpdateExternalPortals: (items: ExternalPortalLink[]) => void;
@@ -67,16 +76,28 @@ export function AdminSchoolProfilePanel({
   const [checklistText, setChecklistText] = useState(() =>
     schoolProfile.joiningChecklist.join('\n')
   );
+  const [isProfileDirty, setIsProfileDirty] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [principalPhotoUploading, setPrincipalPhotoUploading] = useState(false);
   const [principalPhotoNote, setPrincipalPhotoNote] = useState<string | null>(null);
+  const lastSyncedProfileJsonRef = useRef<string>(JSON.stringify(schoolProfile));
+
+  const updateProfileDraft = (updater: (prev: SchoolProfile) => SchoolProfile) => {
+    setIsProfileDirty(true);
+    setProfileForm(updater);
+  };
 
   useEffect(() => {
-    setProfileForm(schoolProfile);
-    setWelcomeText(schoolProfile.welcomeParagraphs.join('\n\n'));
-    setChecklistText(schoolProfile.joiningChecklist.join('\n'));
-  }, [schoolProfile]);
+    const incomingJson = JSON.stringify(schoolProfile);
+    if (!isProfileDirty && incomingJson !== lastSyncedProfileJsonRef.current) {
+      lastSyncedProfileJsonRef.current = incomingJson;
+      setProfileForm(schoolProfile);
+      setWelcomeText(schoolProfile.welcomeParagraphs.join('\n\n'));
+      setChecklistText(schoolProfile.joiningChecklist.join('\n'));
+    }
+  }, [schoolProfile, isProfileDirty]);
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profileForm.name.trim() || !profileForm.phone.trim()) {
       onNotifyError('School name and primary telephone line are required.');
@@ -94,24 +115,45 @@ export function AdminSchoolProfilePanel({
     const currentSocial = schoolProfile.socialLinks;
     const draftSocial = profileForm.socialLinks;
     const nextSocial = {
-      facebook: (draftSocial?.facebook ?? currentSocial?.facebook ?? '').trim(),
-      instagram: (draftSocial?.instagram ?? currentSocial?.instagram ?? '').trim(),
-      x: (draftSocial?.x ?? currentSocial?.x ?? '').trim(),
-      youtube: (draftSocial?.youtube ?? currentSocial?.youtube ?? '').trim(),
+      facebook: normalizeOptionalUrl(draftSocial?.facebook ?? currentSocial?.facebook ?? ''),
+      instagram: normalizeOptionalUrl(draftSocial?.instagram ?? currentSocial?.instagram ?? ''),
+      x: normalizeOptionalUrl(draftSocial?.x ?? currentSocial?.x ?? ''),
+      youtube: normalizeOptionalUrl(draftSocial?.youtube ?? currentSocial?.youtube ?? ''),
     };
 
-    onUpdateSchoolProfile({
+    const payload: SchoolProfile = {
       ...profileForm,
+      name: profileForm.name.trim(),
+      shortName: profileForm.shortName.trim() || profileForm.name.trim(),
+      phone: profileForm.phone.trim(),
+      whatsappUrl: normalizeOptionalUrl(profileForm.whatsappUrl),
+      mapsUrl: normalizeOptionalUrl(profileForm.mapsUrl),
       principalPhoto: profileForm.principalPhoto?.trim() || undefined,
       principalPhotoAlt: profileForm.principalPhotoAlt?.trim() || undefined,
       socialLinks: nextSocial,
       welcomeParagraphs: nextParagraphs.length > 0 ? nextParagraphs : schoolProfile.welcomeParagraphs,
       joiningChecklist: nextChecklist,
-    });
-    onNotifySuccess('Saved School Profile, Contacts, Principal Welcome & Social Links.', {
-      action: 'Updated School Profile',
-      section: 'School Identity',
-    });
+    };
+
+    setSavingProfile(true);
+    try {
+      const result = await onUpdateSchoolProfile(payload);
+      lastSyncedProfileJsonRef.current = JSON.stringify(payload);
+      setProfileForm(payload);
+      setIsProfileDirty(false);
+      if (result && !result.ok) {
+        onNotifyError(
+          `Saved locally in this browser, but could not publish to Firestore: ${result.error ?? 'Unknown error'}`
+        );
+        return;
+      }
+      onNotifySuccess('Saved & published School Profile, Contacts, Principal Welcome & Social Links.', {
+        action: 'Updated School Profile',
+        section: 'School Identity',
+      });
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const handlePrincipalPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -125,26 +167,39 @@ export function AdminSchoolProfilePanel({
       onNotifyError(result.error);
       return;
     }
-    setProfileForm((prev) => ({ ...prev, principalPhoto: result.url }));
-    setPrincipalPhotoNote(`Photo ready (${result.sizeLabel})`);
+    updateProfileDraft((prev) => ({ ...prev, principalPhoto: result.url }));
+    setPrincipalPhotoNote(`Photo ready (${result.sizeLabel}) — click Save Profile Changes`);
   };
 
   // 2. History & Core Values State
   const [historyForm, setHistoryForm] = useState<SchoolHistory>(history);
   const [historyBodyText, setHistoryBodyText] = useState(() => history.paragraphs.join('\n\n'));
+  const [isHistoryDirty, setIsHistoryDirty] = useState(false);
+  const [savingHistory, setSavingHistory] = useState(false);
+  const lastSyncedHistoryJsonRef = useRef<string>(JSON.stringify(history));
   const [historyPhotoUploading, setHistoryPhotoUploading] = useState(false);
   const [historyPhotoNote, setHistoryPhotoNote] = useState<string | null>(null);
   const [coreValuesDraft, setCoreValuesDraft] = useState<CoreValueItem[]>(coreValues);
+  const [isValuesDirty, setIsValuesDirty] = useState(false);
+  const lastSyncedValuesJsonRef = useRef<string>(JSON.stringify(coreValues));
   const [newCoreValueName, setNewCoreValueName] = useState('');
 
   useEffect(() => {
-    setHistoryForm(history);
-    setHistoryBodyText(history.paragraphs.join('\n\n'));
-  }, [history]);
+    const incomingJson = JSON.stringify(history);
+    if (!isHistoryDirty && incomingJson !== lastSyncedHistoryJsonRef.current) {
+      lastSyncedHistoryJsonRef.current = incomingJson;
+      setHistoryForm(history);
+      setHistoryBodyText(history.paragraphs.join('\n\n'));
+    }
+  }, [history, isHistoryDirty]);
 
   useEffect(() => {
-    setCoreValuesDraft(coreValues);
-  }, [coreValues]);
+    const incomingJson = JSON.stringify(coreValues);
+    if (!isValuesDirty && incomingJson !== lastSyncedValuesJsonRef.current) {
+      lastSyncedValuesJsonRef.current = incomingJson;
+      setCoreValuesDraft(coreValues);
+    }
+  }, [coreValues, isValuesDirty]);
 
   const handleHistoryPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -157,37 +212,61 @@ export function AdminSchoolProfilePanel({
       onNotifyError(result.error);
       return;
     }
+    setIsHistoryDirty(true);
     setHistoryForm((prev) => ({ ...prev, image: result.url }));
-    setHistoryPhotoNote(`Photo ready (${result.sizeLabel})`);
+    setHistoryPhotoNote(`Photo ready (${result.sizeLabel}) — click Save History`);
   };
 
-  const handleSaveHistory = (e: React.FormEvent) => {
+  const handleSaveHistory = async (e: React.FormEvent) => {
     e.preventDefault();
     const paragraphs = historyBodyText
       .split(/\n\s*\n/)
       .map((p) => p.trim())
       .filter(Boolean);
-    onUpdateHistory({
+    const payload: SchoolHistory = {
       ...historyForm,
       image: historyForm.image?.trim() || undefined,
       imageAlt: historyForm.imageAlt?.trim() || undefined,
       imageCaption: historyForm.imageCaption?.trim() || undefined,
       paragraphs,
-    });
-    onNotifySuccess('Updated School History & Institutional Heritage.', {
-      action: 'Updated School History',
-      section: 'School Identity',
-    });
+    };
+    setSavingHistory(true);
+    try {
+      const result = await onUpdateHistory(payload);
+      lastSyncedHistoryJsonRef.current = JSON.stringify(payload);
+      setIsHistoryDirty(false);
+      if (result && !result.ok) {
+        onNotifyError(
+          `Saved History locally, but failed to publish to Firestore: ${result.error ?? 'Unknown error'}`
+        );
+        return;
+      }
+      onNotifySuccess('Updated School History & Institutional Heritage.', {
+        action: 'Updated School History',
+        section: 'School Identity',
+      });
+    } finally {
+      setSavingHistory(false);
+    }
   };
 
-  const handleSaveCoreValues = () => {
+  const handleSaveCoreValues = async () => {
     const cleaned = coreValuesDraft
       .map((item, idx) => ({
         index: String(idx + 1).padStart(2, '0'),
         name: item.name.trim(),
       }))
       .filter((item) => item.name.length > 0);
-    onUpdateCoreValues(cleaned);
+    const result = await onUpdateCoreValues(cleaned);
+    lastSyncedValuesJsonRef.current = JSON.stringify(cleaned);
+    setCoreValuesDraft(cleaned);
+    setIsValuesDirty(false);
+    if (result && !result.ok) {
+      onNotifyError(
+        `Saved Core Values locally, but failed to publish to Firestore: ${result.error ?? 'Unknown error'}`
+      );
+      return;
+    }
     onNotifySuccess(`Saved ${cleaned.length} institutional core values.`, {
       action: 'Updated Core Values',
       section: 'School Identity',
@@ -394,22 +473,34 @@ export function AdminSchoolProfilePanel({
       </div>
 
       {subTab === 'identity' && (
-        <form onSubmit={handleSaveProfile} className="space-y-6 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:p-6">
+        <form
+          onSubmit={(e) => void handleSaveProfile(e)}
+          noValidate
+          className="space-y-6 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:p-6"
+        >
           <div className="flex flex-col justify-between gap-3 border-b border-[#E4DFD5] pb-4 sm:flex-row sm:items-center">
             <div className="min-w-0">
-              <h2 className="font-serif text-xl font-bold text-[#0E233F]">
-                Institutional Identity, Contacts &amp; Principal&apos;s Welcome
-              </h2>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-serif text-xl font-bold text-[#0E233F]">
+                  Institutional Identity, Contacts &amp; Principal&apos;s Welcome
+                </h2>
+                {isProfileDirty && (
+                  <span className="font-mono text-[11px] font-semibold text-[#7D1D25]">
+                    · Unsaved changes
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-[#4A5568]">
-                Changes sync immediately across the Header, Home, About, Admissions, Footer, and Contact pages.
+                Changes sync live to Firestore across Header, Home, About, Admissions, Footer, and Contact pages.
               </p>
             </div>
             <button
               type="submit"
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-md bg-[#7D1D25] px-5 py-2 text-xs font-semibold text-white hover:bg-[#61141B] sm:self-auto"
+              disabled={savingProfile}
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-md bg-[#7D1D25] px-5 py-2 text-xs font-semibold text-white hover:bg-[#61141B] disabled:opacity-60 sm:self-auto"
             >
               <Save className="h-4 w-4" aria-hidden="true" />
-              <span>Save Profile Changes</span>
+              <span>{savingProfile ? 'Saving to Cloud…' : 'Save Profile Changes'}</span>
             </button>
           </div>
 
@@ -420,7 +511,7 @@ export function AdminSchoolProfilePanel({
                 type="text"
                 required
                 value={profileForm.name}
-                onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                onChange={(e) => updateProfileDraft((prev) => ({ ...prev, name: e.target.value }))}
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -429,7 +520,9 @@ export function AdminSchoolProfilePanel({
               <input
                 type="text"
                 value={profileForm.shortName}
-                onChange={(e) => setProfileForm({ ...profileForm, shortName: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, shortName: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -438,7 +531,9 @@ export function AdminSchoolProfilePanel({
               <input
                 type="text"
                 value={profileForm.intakeLabel}
-                onChange={(e) => setProfileForm({ ...profileForm, intakeLabel: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, intakeLabel: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -447,7 +542,9 @@ export function AdminSchoolProfilePanel({
               <input
                 type="text"
                 value={profileForm.mottoDisplay}
-                onChange={(e) => setProfileForm({ ...profileForm, mottoDisplay: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, mottoDisplay: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -456,7 +553,20 @@ export function AdminSchoolProfilePanel({
               <input
                 type="text"
                 value={profileForm.category}
-                onChange={(e) => setProfileForm({ ...profileForm, category: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, category: e.target.value }))
+                }
+                className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#0E233F]">Curriculum Framework</label>
+              <input
+                type="text"
+                value={profileForm.curriculum}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, curriculum: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -465,7 +575,9 @@ export function AdminSchoolProfilePanel({
               <input
                 type="text"
                 value={profileForm.location}
-                onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, location: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -475,7 +587,7 @@ export function AdminSchoolProfilePanel({
                 type="text"
                 required
                 value={profileForm.phone}
-                onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                onChange={(e) => updateProfileDraft((prev) => ({ ...prev, phone: e.target.value }))}
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 font-mono text-sm"
               />
             </div>
@@ -484,16 +596,21 @@ export function AdminSchoolProfilePanel({
               <input
                 type="text"
                 value={profileForm.whatsappNumber}
-                onChange={(e) => setProfileForm({ ...profileForm, whatsappNumber: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, whatsappNumber: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 font-mono text-sm"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#0E233F]">WhatsApp Direct URL</label>
               <input
-                type="url"
+                type="text"
                 value={profileForm.whatsappUrl}
-                onChange={(e) => setProfileForm({ ...profileForm, whatsappUrl: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, whatsappUrl: e.target.value }))
+                }
+                placeholder="https://wa.me/254..."
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -502,7 +619,9 @@ export function AdminSchoolProfilePanel({
               <input
                 type="email"
                 value={profileForm.generalEmail}
-                onChange={(e) => setProfileForm({ ...profileForm, generalEmail: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, generalEmail: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -511,7 +630,9 @@ export function AdminSchoolProfilePanel({
               <input
                 type="email"
                 value={profileForm.admissionsEmail}
-                onChange={(e) => setProfileForm({ ...profileForm, admissionsEmail: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, admissionsEmail: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -520,7 +641,9 @@ export function AdminSchoolProfilePanel({
               <input
                 type="text"
                 value={profileForm.postalAddress}
-                onChange={(e) => setProfileForm({ ...profileForm, postalAddress: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, postalAddress: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -529,16 +652,32 @@ export function AdminSchoolProfilePanel({
               <input
                 type="text"
                 value={profileForm.officeHours}
-                onChange={(e) => setProfileForm({ ...profileForm, officeHours: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, officeHours: e.target.value }))
+                }
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div>
+              <label className="block text-xs font-semibold text-[#0E233F]">Year Established</label>
+              <input
+                type="text"
+                value={profileForm.established}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, established: e.target.value }))
+                }
+                className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 font-mono text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2 lg:col-span-3">
               <label className="block text-xs font-semibold text-[#0E233F]">Google Maps / Directions URL</label>
               <input
-                type="url"
+                type="text"
                 value={profileForm.mapsUrl}
-                onChange={(e) => setProfileForm({ ...profileForm, mapsUrl: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, mapsUrl: e.target.value }))
+                }
+                placeholder="https://maps.google.com/..."
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>
@@ -550,7 +689,9 @@ export function AdminSchoolProfilePanel({
               <textarea
                 rows={3}
                 value={profileForm.mission}
-                onChange={(e) => setProfileForm({ ...profileForm, mission: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, mission: e.target.value }))
+                }
                 className="mt-1.5 w-full rounded-md border border-[#D4CEC2] p-3 text-sm"
               />
             </div>
@@ -559,7 +700,9 @@ export function AdminSchoolProfilePanel({
               <textarea
                 rows={3}
                 value={profileForm.vision}
-                onChange={(e) => setProfileForm({ ...profileForm, vision: e.target.value })}
+                onChange={(e) =>
+                  updateProfileDraft((prev) => ({ ...prev, vision: e.target.value }))
+                }
                 className="mt-1.5 w-full rounded-md border border-[#D4CEC2] p-3 text-sm"
               />
             </div>
@@ -570,7 +713,9 @@ export function AdminSchoolProfilePanel({
             <textarea
               rows={2}
               value={profileForm.directionsSummary}
-              onChange={(e) => setProfileForm({ ...profileForm, directionsSummary: e.target.value })}
+              onChange={(e) =>
+                updateProfileDraft((prev) => ({ ...prev, directionsSummary: e.target.value }))
+              }
               className="mt-1.5 w-full rounded-md border border-[#D4CEC2] p-3 text-sm"
             />
           </div>
@@ -583,7 +728,9 @@ export function AdminSchoolProfilePanel({
                 <input
                   type="text"
                   value={profileForm.welcomeTitle}
-                  onChange={(e) => setProfileForm({ ...profileForm, welcomeTitle: e.target.value })}
+                  onChange={(e) =>
+                    updateProfileDraft((prev) => ({ ...prev, welcomeTitle: e.target.value }))
+                  }
                   className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
                 />
               </div>
@@ -592,7 +739,9 @@ export function AdminSchoolProfilePanel({
                 <input
                   type="text"
                   value={profileForm.welcomeAuthor}
-                  onChange={(e) => setProfileForm({ ...profileForm, welcomeAuthor: e.target.value })}
+                  onChange={(e) =>
+                    updateProfileDraft((prev) => ({ ...prev, welcomeAuthor: e.target.value }))
+                  }
                   className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
                 />
               </div>
@@ -601,7 +750,9 @@ export function AdminSchoolProfilePanel({
                 <input
                   type="text"
                   value={profileForm.welcomeRole}
-                  onChange={(e) => setProfileForm({ ...profileForm, welcomeRole: e.target.value })}
+                  onChange={(e) =>
+                    updateProfileDraft((prev) => ({ ...prev, welcomeRole: e.target.value }))
+                  }
                   className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
                 />
               </div>
@@ -614,7 +765,10 @@ export function AdminSchoolProfilePanel({
                 <textarea
                   rows={5}
                   value={welcomeText}
-                  onChange={(e) => setWelcomeText(e.target.value)}
+                  onChange={(e) => {
+                    setIsProfileDirty(true);
+                    setWelcomeText(e.target.value);
+                  }}
                   className="mt-1.5 w-full rounded-md border border-[#D4CEC2] p-3 text-sm"
                 />
               </div>
@@ -625,7 +779,10 @@ export function AdminSchoolProfilePanel({
                 <textarea
                   rows={5}
                   value={checklistText}
-                  onChange={(e) => setChecklistText(e.target.value)}
+                  onChange={(e) => {
+                    setIsProfileDirty(true);
+                    setChecklistText(e.target.value);
+                  }}
                   className="mt-1.5 w-full rounded-md border border-[#D4CEC2] p-3 text-sm"
                 />
               </div>
@@ -669,7 +826,7 @@ export function AdminSchoolProfilePanel({
                         <button
                           type="button"
                           onClick={() => {
-                            setProfileForm((prev) => ({
+                            updateProfileDraft((prev) => ({
                               ...prev,
                               principalPhoto: '',
                               principalPhotoAlt: '',
@@ -685,10 +842,10 @@ export function AdminSchoolProfilePanel({
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <input
-                      type="url"
+                      type="text"
                       value={profileForm.principalPhoto ?? ''}
                       onChange={(e) =>
-                        setProfileForm({ ...profileForm, principalPhoto: e.target.value })
+                        updateProfileDraft((prev) => ({ ...prev, principalPhoto: e.target.value }))
                       }
                       placeholder="https://... or upload portrait photo"
                       className="min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
@@ -697,7 +854,10 @@ export function AdminSchoolProfilePanel({
                       type="text"
                       value={profileForm.principalPhotoAlt ?? ''}
                       onChange={(e) =>
-                        setProfileForm({ ...profileForm, principalPhotoAlt: e.target.value })
+                        updateProfileDraft((prev) => ({
+                          ...prev,
+                          principalPhotoAlt: e.target.value,
+                        }))
                       }
                       placeholder="Portrait alt text (e.g. Chief Principal in office)"
                       className="min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
@@ -722,13 +882,13 @@ export function AdminSchoolProfilePanel({
               <div>
                 <label className="block text-xs font-semibold text-[#0E233F]">Facebook URL</label>
                 <input
-                  type="url"
+                  type="text"
                   value={profileForm.socialLinks?.facebook ?? ''}
                   onChange={(e) =>
-                    setProfileForm({
-                      ...profileForm,
-                      socialLinks: { ...(profileForm.socialLinks ?? {}), facebook: e.target.value },
-                    })
+                    updateProfileDraft((prev) => ({
+                      ...prev,
+                      socialLinks: { ...(prev.socialLinks ?? {}), facebook: e.target.value },
+                    }))
                   }
                   placeholder="https://facebook.com/..."
                   className="mt-1.5 min-h-[40px] w-full rounded-md border border-[#D4CEC2] px-3 text-xs"
@@ -737,13 +897,13 @@ export function AdminSchoolProfilePanel({
               <div>
                 <label className="block text-xs font-semibold text-[#0E233F]">Instagram URL</label>
                 <input
-                  type="url"
+                  type="text"
                   value={profileForm.socialLinks?.instagram ?? ''}
                   onChange={(e) =>
-                    setProfileForm({
-                      ...profileForm,
-                      socialLinks: { ...(profileForm.socialLinks ?? {}), instagram: e.target.value },
-                    })
+                    updateProfileDraft((prev) => ({
+                      ...prev,
+                      socialLinks: { ...(prev.socialLinks ?? {}), instagram: e.target.value },
+                    }))
                   }
                   placeholder="https://instagram.com/..."
                   className="mt-1.5 min-h-[40px] w-full rounded-md border border-[#D4CEC2] px-3 text-xs"
@@ -752,13 +912,13 @@ export function AdminSchoolProfilePanel({
               <div>
                 <label className="block text-xs font-semibold text-[#0E233F]">X (Twitter) URL</label>
                 <input
-                  type="url"
+                  type="text"
                   value={profileForm.socialLinks?.x ?? ''}
                   onChange={(e) =>
-                    setProfileForm({
-                      ...profileForm,
-                      socialLinks: { ...(profileForm.socialLinks ?? {}), x: e.target.value },
-                    })
+                    updateProfileDraft((prev) => ({
+                      ...prev,
+                      socialLinks: { ...(prev.socialLinks ?? {}), x: e.target.value },
+                    }))
                   }
                   placeholder="https://x.com/..."
                   className="mt-1.5 min-h-[40px] w-full rounded-md border border-[#D4CEC2] px-3 text-xs"
@@ -767,13 +927,13 @@ export function AdminSchoolProfilePanel({
               <div>
                 <label className="block text-xs font-semibold text-[#0E233F]">YouTube URL</label>
                 <input
-                  type="url"
+                  type="text"
                   value={profileForm.socialLinks?.youtube ?? ''}
                   onChange={(e) =>
-                    setProfileForm({
-                      ...profileForm,
-                      socialLinks: { ...(profileForm.socialLinks ?? {}), youtube: e.target.value },
-                    })
+                    updateProfileDraft((prev) => ({
+                      ...prev,
+                      socialLinks: { ...(prev.socialLinks ?? {}), youtube: e.target.value },
+                    }))
                   }
                   placeholder="https://youtube.com/@..."
                   className="mt-1.5 min-h-[40px] w-full rounded-md border border-[#D4CEC2] px-3 text-xs"
@@ -793,7 +953,7 @@ export function AdminSchoolProfilePanel({
                     onChange={(e) => {
                       const next = [...profileForm.metrics];
                       next[idx] = { ...metric, value: e.target.value };
-                      setProfileForm({ ...profileForm, metrics: next });
+                      updateProfileDraft((prev) => ({ ...prev, metrics: next }));
                     }}
                     placeholder="Metric value"
                     className="w-full rounded border border-[#D4CEC2] bg-white px-2.5 py-1.5 font-mono text-sm font-bold text-[#0E233F]"
@@ -804,7 +964,7 @@ export function AdminSchoolProfilePanel({
                     onChange={(e) => {
                       const next = [...profileForm.metrics];
                       next[idx] = { ...metric, label: e.target.value };
-                      setProfileForm({ ...profileForm, metrics: next });
+                      updateProfileDraft((prev) => ({ ...prev, metrics: next }));
                     }}
                     placeholder="Metric label"
                     className="w-full rounded border border-[#D4CEC2] bg-white px-2.5 py-1.5 text-xs font-semibold"
@@ -815,7 +975,7 @@ export function AdminSchoolProfilePanel({
                     onChange={(e) => {
                       const next = [...profileForm.metrics];
                       next[idx] = { ...metric, detail: e.target.value };
-                      setProfileForm({ ...profileForm, metrics: next });
+                      updateProfileDraft((prev) => ({ ...prev, metrics: next }));
                     }}
                     placeholder="Sub-detail"
                     className="w-full rounded border border-[#D4CEC2] bg-white px-2.5 py-1.5 text-xs text-[#4A5568]"
@@ -824,23 +984,56 @@ export function AdminSchoolProfilePanel({
               ))}
             </div>
           </div>
+
+          <div className="flex flex-col justify-between gap-3 border-t border-[#E4DFD5] pt-4 sm:flex-row sm:items-center">
+            <p className="text-xs text-[#4A5568]">
+              {isProfileDirty
+                ? 'You have unsaved edits in School Profile.'
+                : 'All School Profile fields match your saved state.'}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {isProfileDirty && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileForm(schoolProfile);
+                    setWelcomeText(schoolProfile.welcomeParagraphs.join('\n\n'));
+                    setChecklistText(schoolProfile.joiningChecklist.join('\n'));
+                    setIsProfileDirty(false);
+                  }}
+                  className="inline-flex min-h-[42px] items-center rounded-md border border-[#D4CEC2] bg-white px-4 text-xs font-semibold text-[#0E233F] hover:bg-[#FAF8F5]"
+                >
+                  Discard Unsaved Edits
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-md bg-[#7D1D25] px-5 py-2 text-xs font-semibold text-white hover:bg-[#61141B] disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" aria-hidden="true" />
+                <span>{savingProfile ? 'Saving to Cloud…' : 'Save Profile Changes'}</span>
+              </button>
+            </div>
+          </div>
         </form>
       )}
 
       {subTab === 'history' && (
         <div className="grid gap-6 lg:grid-cols-12">
           <form
-            onSubmit={handleSaveHistory}
+            onSubmit={(e) => void handleSaveHistory(e)}
             className="min-w-0 space-y-4 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:p-6 lg:col-span-7"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4DFD5] pb-3">
               <h2 className="font-serif text-lg font-bold text-[#0E233F]">School History &amp; Heritage</h2>
               <button
                 type="submit"
-                className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md bg-[#7D1D25] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#61141B]"
+                disabled={savingHistory}
+                className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md bg-[#7D1D25] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#61141B] disabled:opacity-60"
               >
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Save History</span>
+                <span>{savingHistory ? 'Saving…' : 'Save History'}</span>
               </button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -849,7 +1042,10 @@ export function AdminSchoolProfilePanel({
                 <input
                   type="text"
                   value={historyForm.milestoneDate}
-                  onChange={(e) => setHistoryForm({ ...historyForm, milestoneDate: e.target.value })}
+                  onChange={(e) => {
+                    setIsHistoryDirty(true);
+                    setHistoryForm({ ...historyForm, milestoneDate: e.target.value });
+                  }}
                   className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] px-3 text-sm"
                 />
               </div>
@@ -858,7 +1054,10 @@ export function AdminSchoolProfilePanel({
                 <input
                   type="text"
                   value={historyForm.subcounty}
-                  onChange={(e) => setHistoryForm({ ...historyForm, subcounty: e.target.value })}
+                  onChange={(e) => {
+                    setIsHistoryDirty(true);
+                    setHistoryForm({ ...historyForm, subcounty: e.target.value });
+                  }}
                   className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] px-3 text-sm"
                 />
               </div>
@@ -867,7 +1066,10 @@ export function AdminSchoolProfilePanel({
                 <input
                   type="text"
                   value={historyForm.category}
-                  onChange={(e) => setHistoryForm({ ...historyForm, category: e.target.value })}
+                  onChange={(e) => {
+                    setIsHistoryDirty(true);
+                    setHistoryForm({ ...historyForm, category: e.target.value });
+                  }}
                   className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] px-3 text-sm"
                 />
               </div>
@@ -876,7 +1078,10 @@ export function AdminSchoolProfilePanel({
                 <input
                   type="text"
                   value={historyForm.keyLeader}
-                  onChange={(e) => setHistoryForm({ ...historyForm, keyLeader: e.target.value })}
+                  onChange={(e) => {
+                    setIsHistoryDirty(true);
+                    setHistoryForm({ ...historyForm, keyLeader: e.target.value });
+                  }}
                   className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] px-3 text-sm"
                 />
               </div>
@@ -888,7 +1093,10 @@ export function AdminSchoolProfilePanel({
               <textarea
                 rows={6}
                 value={historyBodyText}
-                onChange={(e) => setHistoryBodyText(e.target.value)}
+                onChange={(e) => {
+                  setIsHistoryDirty(true);
+                  setHistoryBodyText(e.target.value);
+                }}
                 className="mt-1 w-full rounded-md border border-[#D4CEC2] p-3 text-sm"
               />
             </div>
@@ -919,6 +1127,7 @@ export function AdminSchoolProfilePanel({
                     <button
                       type="button"
                       onClick={() => {
+                        setIsHistoryDirty(true);
                         setHistoryForm((prev) => ({ ...prev, image: '' }));
                         setHistoryPhotoNote(null);
                       }}
@@ -940,16 +1149,22 @@ export function AdminSchoolProfilePanel({
               )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <input
-                  type="url"
+                  type="text"
                   value={historyForm.image ?? ''}
-                  onChange={(e) => setHistoryForm({ ...historyForm, image: e.target.value })}
+                  onChange={(e) => {
+                    setIsHistoryDirty(true);
+                    setHistoryForm({ ...historyForm, image: e.target.value });
+                  }}
                   placeholder="Custom photo HTTPS URL"
                   className="min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
                 />
                 <input
                   type="text"
                   value={historyForm.imageAlt ?? ''}
-                  onChange={(e) => setHistoryForm({ ...historyForm, imageAlt: e.target.value })}
+                  onChange={(e) => {
+                    setIsHistoryDirty(true);
+                    setHistoryForm({ ...historyForm, imageAlt: e.target.value });
+                  }}
                   placeholder="Photo alt text for accessibility"
                   className="min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
                 />
@@ -957,7 +1172,10 @@ export function AdminSchoolProfilePanel({
               <input
                 type="text"
                 value={historyForm.imageCaption ?? ''}
-                onChange={(e) => setHistoryForm({ ...historyForm, imageCaption: e.target.value })}
+                onChange={(e) => {
+                  setIsHistoryDirty(true);
+                  setHistoryForm({ ...historyForm, imageCaption: e.target.value });
+                }}
                 placeholder="Photo caption displayed below the image on the About page"
                 className="min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
               />
@@ -972,7 +1190,7 @@ export function AdminSchoolProfilePanel({
               <h2 className="font-serif text-lg font-bold text-[#0E233F]">Core Values</h2>
               <button
                 type="button"
-                onClick={handleSaveCoreValues}
+                onClick={() => void handleSaveCoreValues()}
                 className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0E233F] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#17365E]"
               >
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
@@ -991,13 +1209,17 @@ export function AdminSchoolProfilePanel({
                     onChange={(e) => {
                       const next = [...coreValuesDraft];
                       next[idx] = { ...item, name: e.target.value };
+                      setIsValuesDirty(true);
                       setCoreValuesDraft(next);
                     }}
                     className="min-h-[38px] min-w-0 flex-1 rounded-md border border-[#D4CEC2] px-3 text-sm"
                   />
                   <button
                     type="button"
-                    onClick={() => setCoreValuesDraft(coreValuesDraft.filter((_, i) => i !== idx))}
+                    onClick={() => {
+                      setIsValuesDirty(true);
+                      setCoreValuesDraft(coreValuesDraft.filter((_, i) => i !== idx));
+                    }}
                     aria-label="Remove core value"
                     className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-[#D4CEC2] text-[#7D1D25] hover:bg-[#FAF8F5]"
                   >
@@ -1018,6 +1240,7 @@ export function AdminSchoolProfilePanel({
                 type="button"
                 onClick={() => {
                   if (!newCoreValueName.trim()) return;
+                  setIsValuesDirty(true);
                   setCoreValuesDraft([
                     ...coreValuesDraft,
                     {

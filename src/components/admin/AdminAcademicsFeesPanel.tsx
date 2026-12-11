@@ -400,10 +400,9 @@ export function AdminAcademicsFeesPanel({
     });
   };
 
-  // 2. Fee Schedule State
+  // 2. Fee Schedule State (Full Boarding School)
   const [editingFeeId, setEditingFeeId] = useState<string | null>(null);
   const [feeVotehead, setFeeVotehead] = useState('');
-  const [feeDayKes, setFeeDayKes] = useState('');
   const [feeBoardingKes, setFeeBoardingKes] = useState('');
   const [feeNotes, setFeeNotes] = useState('');
 
@@ -416,7 +415,6 @@ export function AdminAcademicsFeesPanel({
     const payload: FeeStructureRow = {
       id: editingFeeId ?? `fee-${Date.now()}`,
       votehead: feeVotehead.trim(),
-      dayScholarKes: feeDayKes.trim() || '—',
       boardingKes: feeBoardingKes.trim() || '—',
       notes: feeNotes.trim(),
     };
@@ -430,7 +428,6 @@ export function AdminAcademicsFeesPanel({
     );
     setEditingFeeId(null);
     setFeeVotehead('');
-    setFeeDayKes('');
     setFeeBoardingKes('');
     setFeeNotes('');
   };
@@ -577,27 +574,18 @@ export function AdminAcademicsFeesPanel({
                   className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-sm"
                 />
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-[#0E233F]">Day Scholar (KES)</label>
-                  <input
-                    type="text"
-                    value={feeDayKes}
-                    onChange={(e) => setFeeDayKes(e.target.value)}
-                    placeholder="KES 6,500"
-                    className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 font-mono text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#0E233F]">Boarding (KES)</label>
-                  <input
-                    type="text"
-                    value={feeBoardingKes}
-                    onChange={(e) => setFeeBoardingKes(e.target.value)}
-                    placeholder="KES 16,500"
-                    className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 font-mono text-sm"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#0E233F]">
+                  Boarding Fee (KES) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={feeBoardingKes}
+                  onChange={(e) => setFeeBoardingKes(e.target.value)}
+                  placeholder="e.g. 14,500"
+                  className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 font-mono text-sm"
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#0E233F]">Notes</label>
@@ -623,7 +611,6 @@ export function AdminAcademicsFeesPanel({
                     onClick={() => {
                       setEditingFeeId(null);
                       setFeeVotehead('');
-                      setFeeDayKes('');
                       setFeeBoardingKes('');
                       setFeeNotes('');
                     }}
@@ -638,8 +625,11 @@ export function AdminAcademicsFeesPanel({
             <div className="min-w-0 rounded-lg border border-[#E4DFD5] bg-white lg:col-span-7">
               <div className="border-b border-[#E4DFD5] px-4 py-4 sm:px-6">
                 <h2 className="font-serif text-lg font-bold text-[#0E233F]">
-                  Published Fee Schedule ({feeSchedule.length} voteheads)
+                  Published Boarding Fee Schedule ({feeSchedule.length} voteheads)
                 </h2>
+                <p className="mt-0.5 text-xs text-[#4A5568]">
+                  Full Mixed Boarding School · Termly Voteheads (KES)
+                </p>
               </div>
               <div className="divide-y divide-[#E4DFD5]">
                 {feeSchedule.map((row) => (
@@ -649,8 +639,8 @@ export function AdminAcademicsFeesPanel({
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-[#0E233F]">{row.votehead}</p>
-                      <p className="mt-0.5 font-mono text-xs text-[#4A5568]">
-                        Day: {row.dayScholarKes} · Boarding: {row.boardingKes}
+                      <p className="mt-0.5 font-mono text-xs text-[#7D1D25] tabular-nums">
+                        Boarding Fee: KES {row.boardingKes}
                       </p>
                       <p className="break-words text-xs text-[#64748B]">{row.notes}</p>
                     </div>
@@ -660,7 +650,6 @@ export function AdminAcademicsFeesPanel({
                         onClick={() => {
                           setEditingFeeId(row.id);
                           setFeeVotehead(row.votehead);
-                          setFeeDayKes(row.dayScholarKes);
                           setFeeBoardingKes(row.boardingKes);
                           setFeeNotes(row.notes);
                         }}

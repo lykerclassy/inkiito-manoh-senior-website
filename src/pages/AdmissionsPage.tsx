@@ -61,9 +61,7 @@ export function AdmissionsPage({
   const [studentName, setStudentName] = useState('');
   const [phone, setPhone] = useState('');
   const [pathway, setPathway] = useState('STEM (Science, Technology, Engineering & Math)');
-  const [boardingOption, setBoardingOption] = useState<'Full Boarding' | 'Day Scholar'>(
-    'Full Boarding'
-  );
+  const [boardingOption] = useState<'Full Boarding'>('Full Boarding');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [savedRecord, setSavedRecord] = useState<AdmissionsInquiry | null>(null);
@@ -196,10 +194,7 @@ export function AdmissionsPage({
                       Votehead Description
                     </th>
                     <th scope="col" className="px-6 py-3.5 text-right font-semibold whitespace-nowrap">
-                      Day Scholar (KES)
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 text-right font-semibold whitespace-nowrap">
-                      Boarding (KES)
+                      Boarding Fee (KES)
                     </th>
                     <th scope="col" className="px-6 py-3.5 font-semibold">
                       Coverage Notes
@@ -215,9 +210,6 @@ export function AdmissionsPage({
                         className={isTotal ? 'bg-[#F2EFE9] font-semibold' : 'hover:bg-[#FAF8F5]'}
                       >
                         <td className="px-6 py-4 text-[#0E233F]">{row.votehead}</td>
-                        <td className="px-6 py-4 text-right font-mono text-[#0E233F] tabular-nums">
-                          {row.dayScholarKes}
-                        </td>
                         <td className="px-6 py-4 text-right font-mono text-[#7D1D25] tabular-nums">
                           {row.boardingKes}
                         </td>
@@ -409,19 +401,15 @@ export function AdmissionsPage({
                           htmlFor="adm-boarding"
                           className="block text-sm font-medium text-[#0E233F]"
                         >
-                          Residence Option
+                          Boarding Placement
                         </label>
-                        <select
+                        <input
                           id="adm-boarding"
+                          type="text"
+                          readOnly
                           value={boardingOption}
-                          onChange={(e) =>
-                            setBoardingOption(e.target.value as 'Full Boarding' | 'Day Scholar')
-                          }
-                          className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-sm text-[#0E233F]"
-                        >
-                          <option value="Full Boarding">Full Boarding</option>
-                          <option value="Day Scholar">Day Scholar</option>
-                        </select>
+                          className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-[#FAF8F5] px-3 py-2 text-sm font-medium text-[#0E233F]"
+                        />
                       </div>
                     </div>
 

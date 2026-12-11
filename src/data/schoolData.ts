@@ -56,7 +56,7 @@ export const SCHOOL_PROFILE: SchoolProfile = {
   welcomeAuthor: 'Dr. Samuel ole Nkaissery',
   welcomeRole: 'Chief Principal · Inkiito Manoh Senior School',
   welcomeParagraphs: [
-    'Welcome to Inkiito Manoh Senior School in Kajiado West. Since the landmark completion of our foundational campus on September 4, 2018, our school has grown into a structured mixed boarding and day community anchored by disciplined scholarship and genuine pastoral care.',
+    'Welcome to Inkiito Manoh Senior School in Kajiado West. Since the landmark completion of our foundational campus on September 4, 2018, our school has grown into a structured mixed boarding community anchored by disciplined scholarship and genuine pastoral care.',
     'Under Kenya’s Competency-Based Education (CBE) framework, we prepare Grade 10–12 learners across STEM, Social Sciences, and Arts & Sports Science. Every learner is mentored not only toward university and TVET transition, but toward integrity, service, and enduring confidence.',
   ],
   established: '2018',
@@ -85,7 +85,7 @@ export const SCHOOL_PROFILE: SchoolProfile = {
   metrics: [
     { label: 'University & TVET Transition', value: '91.4%', detail: 'Class of 2025 Cohort' },
     { label: 'CBE Pathways Offered', value: '3 Tracks', detail: 'STEM · Social Sciences · Arts' },
-    { label: 'Residential Houses', value: '4 Houses', detail: 'Mixed Boarding & Day' },
+    { label: 'Residential Houses', value: '4 Houses', detail: 'Full Mixed Boarding' },
     { label: 'Foundational Milestone', value: '2018', detail: 'Kajiado West, Kenya' },
   ],
   socialLinks: {
@@ -106,7 +106,7 @@ export const SCHOOL_HISTORY: SchoolHistory = {
   keyLeader: 'Hon. Sunkuyia',
   paragraphs: [
     'On September 4, 2018, students, parents, and local leaders led by Hon. Sunkuyia gathered on campus to mark the completion of our foundational classroom and boarding facilities—inaugurating a new chapter for secondary education in the subcounty.',
-    'What began with core academic blocks has grown into a structured mixed boarding and day senior school featuring wet science laboratories, an ICT studio, four residential houses, and competitive athletics and cultural programmes.',
+    'What began with core academic blocks has grown into a structured mixed boarding senior school featuring wet science laboratories, an ICT studio, four residential houses, and competitive athletics and cultural programmes.',
   ],
   imageAlt: 'Inkiito Manoh Senior School academic and administration block',
   imageCaption: 'Main academic courtyard and stone classroom complex',
@@ -936,44 +936,32 @@ export const FEE_SCHEDULE: FeeStructureRow[] = [
   {
     id: 'fee-tuition',
     votehead: 'Tuition & Laboratory Consumables',
-    dayScholarKes: '14,500',
     boardingKes: '14,500',
     notes: 'Covers all practical reagents, computing lab access, and exam materials.',
   },
   {
     id: 'fee-boarding',
     votehead: 'Boarding & Balanced Nutrition',
-    dayScholarKes: '—',
     boardingKes: '26,000',
     notes: 'Three nutritious daily meals, dormitory utilities, and 24/7 matron care.',
   },
   {
-    id: 'fee-lunch',
-    votehead: 'Lunch Programme (Day Scholars)',
-    dayScholarKes: '6,500',
-    boardingKes: '—',
-    notes: 'Hot midday meal and mid-morning break porridge on all school days.',
-  },
-  {
     id: 'fee-activity',
     votehead: 'Activity, Sports & Co-Curriculars',
-    dayScholarKes: '2,800',
     boardingKes: '2,800',
     notes: 'Covers KSSSA tournaments, KSEF science fairs, and Cultural Day.',
   },
   {
     id: 'fee-medical',
     votehead: 'Medical & Pastoral Care',
-    dayScholarKes: '1,200',
     boardingKes: '2,200',
     notes: 'On-campus infirmary nurse coverage and emergency referral support.',
   },
   {
     id: 'fee-total',
     votehead: 'Total Per Term (3 Terms / Year)',
-    dayScholarKes: '25,000',
     boardingKes: '45,500',
-    notes: 'Payable via official school paybill or bank deposit; bursary support available.',
+    notes: 'Full boarding termly fee payable via official school paybill or bank deposit; bursary support available.',
   },
 ];
 
@@ -1000,7 +988,7 @@ export const DAILY_TIMETABLE: TimetableSlot[] = [
     id: 'slot-lunch',
     time: '13:00 – 14:00',
     activity: 'Midday Lunch & Rest',
-    details: 'Dining hall service for both day scholars and boarding learners.',
+    details: 'Nutritious hot midday meal served across the main dining hall.',
   },
   {
     id: 'slot-seminars',
@@ -1017,7 +1005,7 @@ export const DAILY_TIMETABLE: TimetableSlot[] = [
   {
     id: 'slot-evening-prep',
     time: '19:15 – 21:30',
-    activity: 'Evening Prep & Lights Out (Boarders)',
+    activity: 'Evening Prep & Lights Out',
     details: 'Structured quiet study in classrooms before dormitory roll call at 21:45.',
   },
 ];
@@ -1159,7 +1147,7 @@ export const CAMPUS_SHOWCASE_ITEMS: CampusShowcaseItem[] = [
     caption:
       'Open-air gathering lawn hosting choral verse, traditional Maa beadwork showcases, and inter-house performing arts.',
     description:
-      'Boarding and day scholars come together each term for choral verse rehearsals, Kenya Drama Festival staging, and Maasai heritage celebrations reflecting our motto From Here I Arise — Inyuat.',
+      'Students across all four residential houses come together each term for choral verse rehearsals, Kenya Drama Festival staging, and Maasai heritage celebrations reflecting our motto From Here I Arise — Inyuat.',
     image: culturalHeroImg,
     imageAlt: 'Students in navy uniforms and traditional beadwork performing choral songs on the school quadrangle',
   },
@@ -1224,7 +1212,7 @@ export const INITIAL_ANNOUNCEMENTS: SchoolAnnouncement[] = [
     audience: 'Prospective Grade 10 Families & Guardians',
     publishedDate: '12 Nov 2026',
     effectiveDate: 'Closes 18 Dec 2026 · 5:00 PM',
-    body: 'Applications are now open for Grade 10 Day Scholar and Full Boarding placements across STEM, Social Sciences, and Arts & Sports Science pathways. Top KJSEA performers in Kajiado County qualify for partial tuition merit awards.',
+    body: 'Applications are now open for Grade 10 Full Boarding placements across STEM, Social Sciences, and Arts & Sports Science pathways. Top KJSEA performers in Kajiado County qualify for partial tuition merit awards.',
     posterImage: campusHeroImg,
     posterAlt:
       'Inkiito Manoh Senior School campus buildings and student pathways — 2027 Grade 10 Admissions Open',
@@ -1386,7 +1374,7 @@ export const ADMISSIONS_FAQS: AdmissionsFaqItem[] = [
     category: 'Enrollment Process',
     question: 'When are applications open for 2027 intake and mid-year transfers?',
     answer:
-      'Main Grade 10 admissions open every November following Junior School national assessments, with our Open Day taking place on 5 December 2026 and Term 1 reporting in January. Grade 11 and continuing form transfers are reviewed at the start of each school term subject to available boarding or day scholar spaces.',
+      'Main Grade 10 admissions open every November following Junior School national assessments, with our Open Day taking place on 5 December 2026 and Term 1 reporting in January. Grade 11 and continuing form transfers are reviewed at the start of each school term subject to available boarding house spaces.',
   },
   {
     id: 'faq-campus-visit',
@@ -1414,7 +1402,7 @@ export const ADMISSIONS_FAQS: AdmissionsFaqItem[] = [
     category: 'School Policies',
     question: 'What fee payment plans, bursaries, and NG-CDF cheques does the school accept?',
     answer:
-      'Termly fees (KES 25,000 for Day Scholars and KES 45,500 for Full Boarding) are payable at the beginning of each term via official school bank deposit or M-Pesa Paybill—never cash at the gate. We accept County Bursary and NG-CDF cheques, and families facing hardship may apply for a structured instalment plan through the Bursar’s Office.',
+      'Termly boarding fees (KES 45,500 per term) are payable at the beginning of each term via official school bank deposit or M-Pesa Paybill—never cash at the gate. We accept County Bursary and NG-CDF cheques, and families facing hardship may apply for a structured instalment plan through the Bursar’s Office.',
   },
   {
     id: 'faq-boarding-visiting',
@@ -1494,7 +1482,7 @@ export const DEFAULT_ACADEMICS_SETTINGS: AcademicsPageSettings = {
     kicker: 'Academic Year & Daily Routine',
     title: 'Term Dates & Daily School Timetable',
     description:
-      'Official Ministry-aligned Senior School opening dates, half-term breaks, closing schedules, and the structured daily boarding and day-scholar timetable.',
+      'Official Ministry-aligned Senior School opening dates, half-term breaks, closing schedules, and the structured daily boarding school timetable.',
     breadcrumbLabel: 'Academics · Term Dates & Routine',
   },
   advisoryTitle: 'Looking for Subject Advisories or Academic Clinics?',

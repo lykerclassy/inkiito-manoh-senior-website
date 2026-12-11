@@ -222,7 +222,18 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
     dailyTimetable: Array.isArray(parsed.dailyTimetable)
       ? parsed.dailyTimetable
       : defaults.dailyTimetable,
-    feeSchedule: Array.isArray(parsed.feeSchedule) ? parsed.feeSchedule : defaults.feeSchedule,
+    feeSchedule: Array.isArray(parsed.feeSchedule)
+      ? parsed.feeSchedule
+          .filter(
+            (row) => row.id !== 'fee-lunch' && !/day\s*scholar/i.test(row.votehead ?? '')
+          )
+          .map(({ id, votehead, boardingKes, notes }) => ({
+            id,
+            votehead,
+            boardingKes,
+            notes,
+          }))
+      : defaults.feeSchedule,
     termDates: Array.isArray(parsed.termDates) ? parsed.termDates : defaults.termDates,
     admissionsFaqs: Array.isArray(parsed.admissionsFaqs)
       ? parsed.admissionsFaqs
@@ -349,6 +360,68 @@ function triggerFileDownload(filename: string, mimeType: string, contents: strin
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const SECTION_KEYS: Record<SiteSectionId, (keyof SchoolCmsState)[]> = {
+  identity: [
+    'schoolProfile',
+    'history',
+    'coreValues',
+    'leadershipTeam',
+    'testimonials',
+    'externalPortals',
+  ],
+  academics: [
+    'academicPathways',
+    'academicDepartments',
+    'subjectTeachers',
+    'academicsSettings',
+    'dailyTimetable',
+    'feeSchedule',
+    'termDates',
+    'admissionsFaqs',
+    'boardingHouses',
+    'studentSocieties',
+    'departmentContacts',
+  ],
+  bulletins: ['newsPosts', 'announcements', 'events', 'achievements'],
+  media: ['heroSlides', 'campusShowcaseItems', 'galleryItems'],
+  settings: ['seoByRoute', 'cloudinary', 'siteAvailability'],
+};
+
+function mergeCloudPatchPreservingDirty(
+  prev: SchoolCmsState,
+  patch: Partial<SchoolCmsState>,
+  dirtySections: Set<SiteSectionId>
+): SchoolCmsState | null {
+  const cleanPatch: Partial<SchoolCmsState> = { ...patch };
+  for (const sectionId of dirtySections) {
+    for (const key of SECTION_KEYS[sectionId]) {
+      delete cleanPatch[key];
+    }
+  }
+  if (dirtySections.size > 0) {
+    delete cleanPatch.lastUpdated;
+  }
+
+  const candidate = hydrateCmsState({
+    ...prev,
+    ...cleanPatch,
+    admissionsInquiries: prev.admissionsInquiries,
+    contactMessages: prev.contactMessages,
+    eventRsvps: prev.eventRsvps,
+    newsletterSubscribers: prev.newsletterSubscribers,
+  });
+
+  // Skip updating React state when all synced content keys are identical
+  const changed = (Object.keys(SECTION_KEYS) as SiteSectionId[]).some((sectionId) => {
+    if (dirtySections.has(sectionId)) return false;
+    return SECTION_KEYS[sectionId].some(
+      (key) => JSON.stringify(prev[key]) !== JSON.stringify(candidate[key])
+    );
+  });
+
+  return changed ? candidate : null;
+}
+
 export function useSchoolCmsStore() {
   const [cms, setCms] = useState<SchoolCmsState>(() => loadInitialCmsState());
   const cmsRef = useRef<SchoolCmsState>(cms);
@@ -357,6 +430,7 @@ export function useSchoolCmsStore() {
   const cloudActorRef = useRef<CloudAdminActor | null>(null);
   const seededForUidRef = useRef<string | null>(null);
   const lastSyncSectionRef = useRef<SiteSectionId | 'all'>('all');
+  const dirtySectionsRef = useRef<Set<SiteSectionId>>(new Set());
   const lastLocalMutationAtRef = useRef<number>(0);
   const lastCloudFetchAtRef = useRef<number>(0);
   const isFetchingLiveContentRef = useRef<boolean>(false);
@@ -390,18 +464,18 @@ export function useSchoolCmsStore() {
       if (error) return;
       if (syncedCount > 0 && (force || Date.now() - lastLocalMutationAtRef.current >= 10_000)) {
         setCms((prev) => {
-          const merged = hydrateCmsState({
-            ...prev,
-            ...patch,
-            admissionsInquiries: prev.admissionsInquiries,
-            contactMessages: prev.contactMessages,
-            eventRsvps: prev.eventRsvps,
-            newsletterSubscribers: prev.newsletterSubscribers,
-          });
+          const merged = mergeCloudPatchPreservingDirty(
+            prev,
+            patch,
+            dirtySectionsRef.current
+          );
+          if (!merged) return prev;
           cmsRef.current = merged;
           return merged;
         });
-        setCloudSyncStatus('synced');
+        setCloudSyncStatus((prevStatus) =>
+          dirtySectionsRef.current.size > 0 && prevStatus === 'error' ? prevStatus : 'synced'
+        );
         setLastCloudSyncAt(new Date().toISOString());
       }
     } finally {
@@ -430,19 +504,18 @@ export function useSchoolCmsStore() {
 
         if (syncedCount > 0) {
           setCms((prev) => {
-            const merged = hydrateCmsState({
-              ...prev,
-              ...patch,
-              // Preserve local inbox caches cleanly until admin inbox refresh merges cloud records
-              admissionsInquiries: prev.admissionsInquiries,
-              contactMessages: prev.contactMessages,
-              eventRsvps: prev.eventRsvps,
-              newsletterSubscribers: prev.newsletterSubscribers,
-            });
+            const merged = mergeCloudPatchPreservingDirty(
+              prev,
+              patch,
+              dirtySectionsRef.current
+            );
+            if (!merged) return prev;
             cmsRef.current = merged;
             return merged;
           });
-          setCloudSyncStatus('synced');
+          setCloudSyncStatus((prevStatus) =>
+            dirtySectionsRef.current.size > 0 && prevStatus === 'error' ? prevStatus : 'synced'
+          );
           setLastCloudSyncAt(new Date().toISOString());
         }
       } finally {
@@ -493,9 +566,17 @@ export function useSchoolCmsStore() {
   const stamp = () => new Date().toISOString();
 
   const pushSectionInBackground = useCallback(
-    async (section: SiteSectionId | 'all', snapshot: SchoolCmsState) => {
+    async (
+      section: SiteSectionId | 'all',
+      snapshot: SchoolCmsState
+    ): Promise<{ ok: boolean; error?: string }> => {
       const actor = cloudActorRef.current;
-      if (!actor) return;
+      if (!actor) {
+        return {
+          ok: false,
+          error: 'Sign in as an authorized administrator to publish changes to Firestore.',
+        };
+      }
 
       lastSyncSectionRef.current = section;
       isSyncingCloudRef.current = true;
@@ -505,12 +586,15 @@ export function useSchoolCmsStore() {
       try {
         if (section === 'all') {
           await publishAllSiteSections(snapshot, actor);
+          dirtySectionsRef.current.clear();
         } else {
           await saveSiteContentSection(section, snapshot, actor);
+          dirtySectionsRef.current.delete(section);
         }
         lastCloudFetchAtRef.current = Date.now();
         setCloudSyncStatus('synced');
         setLastCloudSyncAt(new Date().toISOString());
+        return { ok: true };
       } catch (err) {
         const raw = err instanceof Error ? err.message : 'Unable to save live changes to cloud.';
         let readable = raw;
@@ -522,6 +606,7 @@ export function useSchoolCmsStore() {
         }
         setCloudSyncStatus('error');
         setCloudSyncError(readable);
+        return { ok: false, error: readable };
       } finally {
         isSyncingCloudRef.current = false;
       }
@@ -530,12 +615,22 @@ export function useSchoolCmsStore() {
   );
 
   const mutateSection = useCallback(
-    (section: SiteSectionId | 'all', updater: (prev: SchoolCmsState) => SchoolCmsState) => {
+    (
+      section: SiteSectionId | 'all',
+      updater: (prev: SchoolCmsState) => SchoolCmsState
+    ): Promise<{ ok: boolean; error?: string }> => {
       lastLocalMutationAtRef.current = Date.now();
+      if (section === 'all') {
+        (Object.keys(SECTION_KEYS) as SiteSectionId[]).forEach((id) =>
+          dirtySectionsRef.current.add(id)
+        );
+      } else {
+        dirtySectionsRef.current.add(section);
+      }
       const next = updater(cmsRef.current);
       cmsRef.current = next;
       setCms(next);
-      void pushSectionInBackground(section, next);
+      return pushSectionInBackground(section, next);
     },
     [pushSectionInBackground]
   );
@@ -581,20 +676,18 @@ export function useSchoolCmsStore() {
           lastCloudFetchAtRef.current = Date.now();
           if (syncedCount > 0) {
             setCms((prev) => {
-              const merged = hydrateCmsState({
-                ...prev,
-                ...patch,
-                admissionsInquiries: prev.admissionsInquiries,
-                contactMessages: prev.contactMessages,
-                eventRsvps: prev.eventRsvps,
-                newsletterSubscribers: prev.newsletterSubscribers,
-              });
+              const merged = mergeCloudPatchPreservingDirty(
+                prev,
+                patch,
+                dirtySectionsRef.current
+              );
+              if (!merged) return prev;
               cmsRef.current = merged;
               return merged;
             });
           }
           await refreshInboxFromCloud();
-          setCloudSyncStatus('synced');
+          setCloudSyncStatus(dirtySectionsRef.current.size > 0 ? 'error' : 'synced');
           setLastCloudSyncAt(new Date().toISOString());
         } catch (err) {
           setCloudSyncStatus('error');
@@ -620,6 +713,7 @@ export function useSchoolCmsStore() {
     setCloudSyncError(null);
     try {
       await publishAllSiteSections(cmsRef.current, actor);
+      dirtySectionsRef.current.clear();
       lastCloudFetchAtRef.current = Date.now();
       setCloudSyncStatus('synced');
       setLastCloudSyncAt(new Date().toISOString());
@@ -638,53 +732,47 @@ export function useSchoolCmsStore() {
   }, [pushSectionInBackground]);
 
   // ==================== IDENTITY SECTION ====================
-  const updateSchoolProfile = (nextProfile: SchoolProfile) => {
+  const updateSchoolProfile = (nextProfile: SchoolProfile) =>
     mutateSection('identity', (prev) => ({
       ...prev,
       schoolProfile: nextProfile,
       lastUpdated: stamp(),
     }));
-  };
 
-  const updateHistory = (nextHistory: SchoolHistory) => {
+  const updateHistory = (nextHistory: SchoolHistory) =>
     mutateSection('identity', (prev) => ({
       ...prev,
       history: nextHistory,
       lastUpdated: stamp(),
     }));
-  };
 
-  const updateCoreValues = (nextValues: CoreValueItem[]) => {
+  const updateCoreValues = (nextValues: CoreValueItem[]) =>
     mutateSection('identity', (prev) => ({
       ...prev,
       coreValues: nextValues,
       lastUpdated: stamp(),
     }));
-  };
 
-  const updateLeadershipTeam = (nextTeam: LeadershipMember[]) => {
+  const updateLeadershipTeam = (nextTeam: LeadershipMember[]) =>
     mutateSection('identity', (prev) => ({
       ...prev,
       leadershipTeam: nextTeam,
       lastUpdated: stamp(),
     }));
-  };
 
-  const updateTestimonials = (nextTestimonials: TestimonialItem[]) => {
+  const updateTestimonials = (nextTestimonials: TestimonialItem[]) =>
     mutateSection('identity', (prev) => ({
       ...prev,
       testimonials: nextTestimonials,
       lastUpdated: stamp(),
     }));
-  };
 
-  const updateExternalPortals = (nextPortals: ExternalPortalLink[]) => {
+  const updateExternalPortals = (nextPortals: ExternalPortalLink[]) =>
     mutateSection('identity', (prev) => ({
       ...prev,
       externalPortals: nextPortals,
       lastUpdated: stamp(),
     }));
-  };
 
   // ==================== ACADEMICS SECTION ====================
   const updateAcademicPathways = (nextPathways: AcademicPathway[]) => {
