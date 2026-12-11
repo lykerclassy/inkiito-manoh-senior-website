@@ -1,4 +1,4 @@
-// Cloudflare Pages Function: dynamically serves /sitemap.xml with live origin and Firestore lastmod dates
+// Cloudflare Pages Function: dynamically serves /sitemap.xml with live origin, Firestore lastmod dates, and published news article URLs
 interface CloudflareContext {
   request: Request;
 }
@@ -14,12 +14,19 @@ const PUBLIC_PATHS: Array<{ path: string; changefreq: string; priority: string; 
   { path: '/academics/calendar', changefreq: 'monthly', priority: '0.8', section: 'academics' },
   { path: '/events', changefreq: 'weekly', priority: '0.8', section: 'bulletins' },
   { path: '/admissions', changefreq: 'weekly', priority: '0.9', section: 'academics' },
-  { path: '/news', changefreq: 'weekly', priority: '0.9', section: 'bulletins' },
+  { path: '/news', changefreq: 'daily', priority: '0.9', section: 'bulletins' },
   { path: '/campus-life', changefreq: 'monthly', priority: '0.8', section: 'media' },
   { path: '/gallery', changefreq: 'monthly', priority: '0.8', section: 'media' },
   { path: '/announcements', changefreq: 'weekly', priority: '0.8', section: 'bulletins' },
   { path: '/contact', changefreq: 'monthly', priority: '0.8', section: 'identity' },
 ];
+
+interface FirestoreValue {
+  stringValue?: string;
+  timestampValue?: string;
+  mapValue?: { fields?: Record<string, FirestoreValue> };
+  arrayValue?: { values?: FirestoreValue[] };
+}
 
 function escapeXml(value: string): string {
   return value
@@ -30,46 +37,84 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-async function fetchSectionUpdatedDates(): Promise<Record<string, string>> {
-  const result: Record<string, string> = {};
+function slugifyTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/['’"]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72);
+}
+
+async function fetchSiteContentMetadata(): Promise<{
+  sectionDates: Record<string, string>;
+  articleEntries: Array<{ path: string; lastmod?: string }>;
+}> {
+  const sectionDates: Record<string, string> = {};
+  const articleEntries: Array<{ path: string; lastmod?: string }> = [];
+
   try {
     const endpoint = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/site_content?pageSize=10`;
     const response = await fetch(endpoint, {
       headers: { Accept: 'application/json' },
     });
-    if (!response.ok) return result;
+    if (!response.ok) return { sectionDates, articleEntries };
+
     const json = (await response.json()) as {
       documents?: Array<{
         name?: string;
         updateTime?: string;
-        fields?: { updatedAt?: { timestampValue?: string } };
+        fields?: Record<string, FirestoreValue>;
       }>;
     };
+
     for (const doc of json.documents ?? []) {
       const id = doc.name?.split('/').pop();
       const rawTime = doc.fields?.updatedAt?.timestampValue || doc.updateTime;
       if (id && rawTime) {
         const isoDay = rawTime.slice(0, 10);
         if (/^\d{4}-\d{2}-\d{2}$/.test(isoDay)) {
-          result[id] = isoDay;
+          sectionDates[id] = isoDay;
+        }
+      }
+
+      if (id === 'bulletins') {
+        const posts = doc.fields?.data?.mapValue?.fields?.newsPosts?.arrayValue?.values ?? [];
+        const seen = new Set<string>();
+        for (const item of posts) {
+          const fields = item.mapValue?.fields;
+          if (!fields) continue;
+          const customSlug = fields.slug?.stringValue ? slugifyTitle(fields.slug.stringValue) : '';
+          const titleSlug = fields.title?.stringValue ? slugifyTitle(fields.title.stringValue) : '';
+          const postId = fields.id?.stringValue?.trim() || '';
+          const slug = customSlug || titleSlug || postId;
+          if (!slug || seen.has(slug)) continue;
+          seen.add(slug);
+
+          const rawDate = fields.isoDate?.stringValue?.slice(0, 10);
+          articleEntries.push({
+            path: `/news/${slug}`,
+            lastmod: rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : undefined,
+          });
         }
       }
     }
   } catch {
-    // Gracefully fall back to current date if Firestore REST is unreachable
+    // Gracefully fall back to static paths if Firestore REST is unreachable
   }
-  return result;
+
+  return { sectionDates, articleEntries };
 }
 
 export async function onRequestGet(context: CloudflareContext): Promise<Response> {
   const url = new URL(context.request.url);
   const origin = url.origin;
   const fallbackDate = new Date().toISOString().slice(0, 10);
-  const sectionDates = await fetchSectionUpdatedDates();
+  const { sectionDates, articleEntries } = await fetchSiteContentMetadata();
   const latestOverall =
     Object.values(sectionDates).sort().pop() || fallbackDate;
 
-  const entries = PUBLIC_PATHS.map((entry) => {
+  const baseEntries = PUBLIC_PATHS.map((entry) => {
     const lastmod =
       (entry.section && sectionDates[entry.section]) || latestOverall || fallbackDate;
     const loc = `${origin}${entry.path}`;
@@ -81,9 +126,22 @@ export async function onRequestGet(context: CloudflareContext): Promise<Response
       `    <priority>${entry.priority}</priority>`,
       '  </url>',
     ].join('\n');
-  }).join('\n');
+  });
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
+  const newsXmlEntries = articleEntries.map((article) => {
+    const lastmod = article.lastmod || sectionDates.bulletins || latestOverall || fallbackDate;
+    const loc = `${origin}${article.path}`;
+    return [
+      '  <url>',
+      `    <loc>${escapeXml(loc)}</loc>`,
+      `    <lastmod>${lastmod}</lastmod>`,
+      '    <changefreq>monthly</changefreq>',
+      '    <priority>0.8</priority>',
+      '  </url>',
+    ].join('\n');
+  });
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...baseEntries, ...newsXmlEntries].join('\n')}\n</urlset>\n`;
 
   return new Response(xml, {
     status: 200,

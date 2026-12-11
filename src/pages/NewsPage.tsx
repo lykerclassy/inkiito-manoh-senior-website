@@ -1,42 +1,93 @@
 import { useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
-import { resolveNewsImage } from '../data/schoolData';
-import type { PageRoute, SchoolNewsPost } from '../types/school';
+import { NEWS_CATEGORIES, resolveNewsImage } from '../data/schoolData';
+import type { NewsCategory, PageRoute, SchoolNewsPost } from '../types/school';
+import {
+  findNewsPostBySlug,
+  getNewsPostSlug,
+  sortNewsPostsForDisplay,
+} from '../utils/schoolUtils';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { NewsArticleModal } from '../components/NewsArticleModal';
 import { PageHeader } from '../components/PageHeader';
 
 interface NewsPageProps {
   posts: SchoolNewsPost[];
+  schoolName: string;
+  activeSlug?: string | null;
+  onSelectSlug?: (slug: string | null) => void;
   onNavigate: (route: PageRoute) => void;
 }
 
-type NewsFilter = 'All' | 'Student Life' | 'Staff Achievements';
+type NewsFilter = 'All' | NewsCategory;
 
-export function NewsPage({ posts, onNavigate }: NewsPageProps) {
+export function NewsPage({
+  posts,
+  schoolName,
+  activeSlug,
+  onSelectSlug,
+  onNavigate,
+}: NewsPageProps) {
   const [filter, setFilter] = useState<NewsFilter>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activePost, setActivePost] = useState<SchoolNewsPost | null>(null);
+  const [localActivePost, setLocalActivePost] = useState<SchoolNewsPost | null>(null);
 
+  const orderedPosts = sortNewsPostsForDisplay(posts);
+  const extraCategories = Array.from(
+    new Set(orderedPosts.map((p) => p.category))
+  ).filter((cat) => !NEWS_CATEGORIES.includes(cat));
+  const filterTabs: NewsFilter[] = [
+    'All',
+    ...[...NEWS_CATEGORIES, ...extraCategories].filter((cat) =>
+      orderedPosts.some((p) => p.category === cat)
+    ),
+  ];
+
+  const effectiveFilter = filterTabs.includes(filter) ? filter : 'All';
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredPosts = posts.filter((post) => {
-    const matchesCategory = filter === 'All' || post.category === filter;
+
+  const filteredPosts = orderedPosts.filter((post) => {
+    const matchesCategory = effectiveFilter === 'All' || post.category === effectiveFilter;
     const matchesSearch =
       !normalizedQuery ||
       post.title.toLowerCase().includes(normalizedQuery) ||
       post.excerpt.toLowerCase().includes(normalizedQuery) ||
+      post.category.toLowerCase().includes(normalizedQuery) ||
       post.author.toLowerCase().includes(normalizedQuery) ||
-      (post.seoKeywords?.toLowerCase().includes(normalizedQuery) ?? false);
+      (post.sourceName?.toLowerCase().includes(normalizedQuery) ?? false) ||
+      (post.seoKeywords?.toLowerCase().includes(normalizedQuery) ?? false) ||
+      post.body.some((paragraph) => paragraph.toLowerCase().includes(normalizedQuery));
     return matchesCategory && matchesSearch;
   });
+
+  const activePost =
+    onSelectSlug && activeSlug
+      ? findNewsPostBySlug(orderedPosts, activeSlug)
+      : localActivePost;
+
+  const openPost = (post: SchoolNewsPost) => {
+    if (onSelectSlug) {
+      onSelectSlug(getNewsPostSlug(post));
+    } else {
+      setLocalActivePost(post);
+    }
+  };
+
+  const closePost = () => {
+    if (onSelectSlug) {
+      onSelectSlug(null);
+    } else {
+      setLocalActivePost(null);
+    }
+  };
 
   return (
     <div>
       <PageHeader
-        kicker="News, Events & Notices"
-        title="Stories from Student Life, Innovation & Faculty Leadership"
-        description="Read full dispatches on campus sustainability projects, student governance, academic mentorship, and staff honours across Inkiito Manoh Senior School."
-        currentPageLabel="News & Dispatches"
+        kicker="Education News, KJSEA & Campus Stories"
+        title="Kenya Education Updates, Placement Guidance & School Dispatches"
+        description={`Follow timely national CBE, KJSEA results, and Senior School selection updates alongside student innovation and staff honours at ${schoolName}.`}
+        currentPageLabel="News & Education Hub"
         onNavigate={onNavigate}
       />
 
@@ -48,14 +99,14 @@ export function NewsPage({ posts, onNavigate }: NewsPageProps) {
               aria-label="Filter news archive by topic"
               className="inline-flex flex-wrap gap-1.5 self-start rounded-lg bg-[#F2EFE9] p-1"
             >
-              {(['All', 'Student Life', 'Staff Achievements'] as const).map((tab) => {
-                const active = filter === tab;
+              {filterTabs.map((tab) => {
+                const active = effectiveFilter === tab;
                 return (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setFilter(tab)}
-                    className={`min-h-[40px] whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] whitespace-nowrap rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
                       active
                         ? 'bg-[#0E233F] text-white'
                         : 'text-[#4E5968] hover:text-[#0E233F]'
@@ -77,8 +128,8 @@ export function NewsPage({ posts, onNavigate }: NewsPageProps) {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  aria-label="Search school news articles"
-                  placeholder="Search articles or authors..."
+                  aria-label="Search school and education news articles"
+                  placeholder="Search KJSEA, CBE, or articles..."
                   className="block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white pr-3.5 pl-10 text-sm text-[#0E233F] placeholder:text-slate-400"
                 />
               </div>
@@ -162,12 +213,12 @@ export function NewsPage({ posts, onNavigate }: NewsPageProps) {
                       <div className="text-xs text-[#4E5968]">
                         <span className="font-semibold text-[#0E233F]">{post.author}</span>
                         <span aria-hidden="true"> · </span>
-                        <span>{post.authorRole}</span>
+                        <span>{post.sourceName || post.authorRole}</span>
                       </div>
 
                       <button
                         type="button"
-                        onClick={() => setActivePost(post)}
+                        onClick={() => openPost(post)}
                         className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-[#7D1D25] hover:text-[#5F1319]"
                       >
                         <span>Read Full Story</span>
@@ -185,7 +236,7 @@ export function NewsPage({ posts, onNavigate }: NewsPageProps) {
       <NewsArticleModal
         post={activePost}
         titleId="news-page-reader-title"
-        onClose={() => setActivePost(null)}
+        onClose={closePost}
       />
     </div>
   );

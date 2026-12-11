@@ -112,9 +112,9 @@ interface AdminCmsPageProps {
   onUpdateTestimonials: (items: TestimonialItem[]) => void;
   onUpdateExternalPortals: (items: ExternalPortalLink[]) => void;
   onUpdateCloudinaryConfig: (config: CloudinaryConfig) => void;
-  onAddNewsPost: (post: SchoolNewsPost) => void;
-  onUpdateNewsPost: (post: SchoolNewsPost) => void;
-  onDeleteNewsPost: (id: string) => void;
+  onAddNewsPost: (post: SchoolNewsPost) => Promise<{ ok: boolean; error?: string }> | void;
+  onUpdateNewsPost: (post: SchoolNewsPost) => Promise<{ ok: boolean; error?: string }> | void;
+  onDeleteNewsPost: (id: string) => Promise<{ ok: boolean; error?: string }> | void;
   onAddAnnouncement: (item: SchoolAnnouncement) => void;
   onUpdateAnnouncement: (item: SchoolAnnouncement) => void;
   onTogglePinAnnouncement: (id: string) => void;

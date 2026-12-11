@@ -876,29 +876,26 @@ export function useSchoolCmsStore() {
   };
 
   // ==================== BULLETINS SECTION (NEWS, NOTICES, EVENTS, ACHIEVEMENTS) ====================
-  const addNewsPost = (post: SchoolNewsPost) => {
+  const addNewsPost = (post: SchoolNewsPost) =>
     mutateSection('bulletins', (prev) => ({
       ...prev,
       newsPosts: [post, ...prev.newsPosts],
       lastUpdated: stamp(),
     }));
-  };
 
-  const updateNewsPost = (updated: SchoolNewsPost) => {
+  const updateNewsPost = (updated: SchoolNewsPost) =>
     mutateSection('bulletins', (prev) => ({
       ...prev,
       newsPosts: prev.newsPosts.map((item) => (item.id === updated.id ? updated : item)),
       lastUpdated: stamp(),
     }));
-  };
 
-  const deleteNewsPost = (id: string) => {
+  const deleteNewsPost = (id: string) =>
     mutateSection('bulletins', (prev) => ({
       ...prev,
       newsPosts: prev.newsPosts.filter((item) => item.id !== id),
       lastUpdated: stamp(),
     }));
-  };
 
   const addAnnouncement = (newItem: SchoolAnnouncement) => {
     mutateSection('bulletins', (prev) => {

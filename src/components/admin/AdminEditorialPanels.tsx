@@ -16,7 +16,7 @@ import {
   Upload,
   Wrench,
 } from 'lucide-react';
-import { MEDIA_PRESETS, resolveNewsImage } from '../../data/schoolData';
+import { MEDIA_PRESETS, NEWS_CATEGORIES, resolveNewsImage } from '../../data/schoolData';
 import type {
   AchievementItem,
   AnnouncementKind,
@@ -31,7 +31,11 @@ import type {
   SchoolNewsPost,
   SiteAvailabilityConfig,
 } from '../../types/school';
-import { getAnnouncementRealtimeStatus } from '../../utils/schoolUtils';
+import {
+  generateNewsSlug,
+  getAnnouncementRealtimeStatus,
+  getNewsPostSlug,
+} from '../../utils/schoolUtils';
 import {
   isCloudinaryConfigured,
   uploadCmsImageAsset,
@@ -39,12 +43,14 @@ import {
 import { ImageWithFallback } from '../ImageWithFallback';
 
 const ALL_MEDIA_KEYS = Object.keys(MEDIA_PRESETS) as MediaPresetKey[];
-const NEWS_IMAGE_KEYS: ('stem' | 'cultural' | 'athletics' | 'campus')[] = [
-  'stem',
-  'cultural',
-  'athletics',
-  'campus',
-];
+
+function normalizeOptionalNewsUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/')) return trimmed;
+  return `https://${trimmed}`;
+}
 
 const ROUTE_LABELS: { route: PageRoute; label: string }[] = [
   { route: 'home', label: 'Home Page (/)' },
@@ -99,9 +105,9 @@ async function handleImageUpload(
 interface AdminNewsPanelProps {
   posts: SchoolNewsPost[];
   cloudinaryConfig?: CloudinaryConfig;
-  onAdd: (post: SchoolNewsPost) => void;
-  onUpdate: (post: SchoolNewsPost) => void;
-  onDelete: (id: string) => void;
+  onAdd: (post: SchoolNewsPost) => Promise<{ ok: boolean; error?: string }> | void;
+  onUpdate: (post: SchoolNewsPost) => Promise<{ ok: boolean; error?: string }> | void;
+  onDelete: (id: string) => Promise<{ ok: boolean; error?: string }> | void;
   onNotifySuccess: (msg: string, auditInfo?: { action: string; section: string }) => void;
   onNotifyError: (msg: string) => void;
 }
@@ -117,9 +123,12 @@ export function AdminNewsPanel({
 }: AdminNewsPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<SchoolNewsPost['category']>('Student Life');
+  const [slug, setSlug] = useState('');
+  const [category, setCategory] = useState<SchoolNewsPost['category']>('KJSEA & Placement');
   const [author, setAuthor] = useState('Inkiito Manoh Editorial Desk');
-  const [authorRole, setAuthorRole] = useState('School Communications');
+  const [authorRole, setAuthorRole] = useState('School & Education Communications');
+  const [sourceName, setSourceName] = useState('');
+  const [sourceUrl, setSourceUrl] = useState('');
   const [isoDate, setIsoDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [readTime, setReadTime] = useState('4 min read');
   const [excerpt, setExcerpt] = useState('');
@@ -131,13 +140,23 @@ export function AdminNewsPanel({
   const [imageAlt, setImageAlt] = useState('');
   const [seoKeywords, setSeoKeywords] = useState('');
   const [featured, setFeatured] = useState(false);
+  const [savingPost, setSavingPost] = useState(false);
+
+  const previewSlug = generateNewsSlug(slug || title) || 'your-article-slug';
+
+  const categoryOptions = NEWS_CATEGORIES.includes(category)
+    ? NEWS_CATEGORIES
+    : [...NEWS_CATEGORIES, category];
 
   const resetForm = () => {
     setEditingId(null);
     setTitle('');
-    setCategory('Student Life');
+    setSlug('');
+    setCategory('KJSEA & Placement');
     setAuthor('Inkiito Manoh Editorial Desk');
-    setAuthorRole('School Communications');
+    setAuthorRole('School & Education Communications');
+    setSourceName('');
+    setSourceUrl('');
     setIsoDate(new Date().toISOString().split('T')[0]);
     setReadTime('4 min read');
     setExcerpt('');
@@ -150,7 +169,7 @@ export function AdminNewsPanel({
     setFeatured(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !excerpt.trim() || !bodyText.trim()) {
       onNotifyError('Please enter a headline, summary excerpt, and full article body.');
@@ -161,58 +180,107 @@ export function AdminNewsPanel({
       .map((p) => p.trim())
       .filter(Boolean);
 
+    const normalizedSlug = generateNewsSlug(slug || title);
+    const normalizedSourceUrl = normalizeOptionalNewsUrl(sourceUrl);
+    const normalizedCustomImage = customImage.trim().startsWith('data:')
+      ? customImage.trim()
+      : normalizeOptionalNewsUrl(customImage);
+
     const payload: SchoolNewsPost = {
       id: editingId ?? `news-cms-${Date.now()}`,
+      slug: normalizedSlug || undefined,
       title: title.trim(),
-      category,
+      category: category || 'National Education & CBE',
       publishedDate: formatKenyanDate(isoDate),
       isoDate: isoDate || new Date().toISOString().split('T')[0],
       readTime: readTime.trim() || '3 min read',
       author: author.trim() || 'Editorial Desk',
       authorRole: authorRole.trim() || 'Communications',
+      sourceName: sourceName.trim() || undefined,
+      sourceUrl: normalizedSourceUrl || undefined,
       excerpt: excerpt.trim(),
       body: paragraphs,
       imageKey,
-      customImage: customImage.trim() || undefined,
-      imageAlt: imageAlt.trim() || MEDIA_PRESETS[imageKey].defaultAlt,
+      customImage: normalizedCustomImage || undefined,
+      imageAlt: imageAlt.trim() || MEDIA_PRESETS[imageKey]?.defaultAlt || title.trim(),
       seoKeywords: seoKeywords.trim() || undefined,
       featured,
     };
 
-    if (editingId) {
-      onUpdate(payload);
-      onNotifySuccess(`Updated news article “${payload.title}”.`, {
-        action: 'Updated News',
-        section: 'School News',
-      });
-    } else {
-      onAdd(payload);
-      onNotifySuccess(`Published news article “${payload.title}”.`, {
-        action: 'Published News',
-        section: 'School News',
-      });
+    setSavingPost(true);
+    try {
+      const result = editingId ? await onUpdate(payload) : await onAdd(payload);
+      if (result && !result.ok) {
+        onNotifyError(
+          result.error ||
+            'Article saved locally, but live cloud publishing failed. Please sign in again or check image size.'
+        );
+        return;
+      }
+
+      if (editingId) {
+        onNotifySuccess(`Updated & published “${payload.title}”.`, {
+          action: 'Updated News',
+          section: 'School & Education News',
+        });
+      } else {
+        onNotifySuccess(`Published “${payload.title}” at /news/${getNewsPostSlug(payload)}.`, {
+          action: 'Published News',
+          section: 'School & Education News',
+        });
+      }
+      resetForm();
+    } finally {
+      setSavingPost(false);
     }
-    resetForm();
   };
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <form
-        onSubmit={handleSubmit}
+        noValidate
+        onSubmit={(e) => void handleSubmit(e)}
         className="min-w-0 space-y-4 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
       >
-        <h2 className="font-serif text-xl font-bold text-[#0E233F]">
-          {editingId ? 'Edit News Article' : 'Publish News Dispatch'}
-        </h2>
         <div>
-          <label className="block text-xs font-semibold text-[#0E233F]">Headline *</label>
+          <h2 className="font-serif text-xl font-bold text-[#0E233F]">
+            {editingId ? 'Edit News & Education Dispatch' : 'Publish School or Education News'}
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-[#4A5568]">
+            Publish both campus stories and timely Kenya education news (KJSEA results, Senior
+            School selection, KNEC &amp; CBE updates) to grow Google Search visibility.
+          </p>
+        </div>
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <label className="block text-xs font-semibold text-[#0E233F]">Headline *</label>
+            <span className="text-[11px] tabular-nums text-[#4A5568]">
+              {title.trim().length}/70 SEO chars
+            </span>
+          </div>
           <input
             type="text"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. 2026 KJSEA Results Released: Grade 10 School Selection Guide"
             className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-sm"
           />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-[#0E233F]">
+            SEO Article URL Slug (Optional)
+          </label>
+          <input
+            type="text"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+            placeholder="Auto-generated from headline if left blank"
+            className="mt-1 min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 font-mono text-xs"
+          />
+          <p className="mt-1 truncate font-mono text-[11px] text-[#4A5568]">
+            Live URL: /news/{previewSlug}
+          </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -222,8 +290,11 @@ export function AdminNewsPanel({
               onChange={(e) => setCategory(e.target.value as SchoolNewsPost['category'])}
               className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
             >
-              <option value="Student Life">Student Life</option>
-              <option value="Staff Achievements">Staff Achievements</option>
+              {categoryOptions.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
             </select>
           </div>
           <div>
@@ -236,11 +307,33 @@ export function AdminNewsPanel({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#0E233F]">Author</label>
+            <label className="block text-xs font-semibold text-[#0E233F]">Author / Desk</label>
             <input
               type="text"
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">Author Role</label>
+            <input
+              type="text"
+              value={authorRole}
+              onChange={(e) => setAuthorRole(e.target.value)}
+              placeholder="e.g. CBE Transition Advisory"
+              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#0E233F]">
+              Official Source / Body (Optional)
+            </label>
+            <input
+              type="text"
+              value={sourceName}
+              onChange={(e) => setSourceName(e.target.value)}
+              placeholder="e.g. Ministry of Education / KNEC"
               className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
             />
           </div>
@@ -255,22 +348,43 @@ export function AdminNewsPanel({
           </div>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-[#0E233F]">Summary Excerpt *</label>
+          <label className="block text-xs font-semibold text-[#0E233F]">
+            Official Circular / Source Link (Optional)
+          </label>
+          <input
+            type="text"
+            value={sourceUrl}
+            onChange={(e) => setSourceUrl(e.target.value)}
+            placeholder="https://selection.education.go.ke or https://knec.ac.ke"
+            className="mt-1 min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 font-mono text-xs"
+          />
+        </div>
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <label className="block text-xs font-semibold text-[#0E233F]">Summary Excerpt *</label>
+            <span className="text-[11px] tabular-nums text-[#4A5568]">
+              {excerpt.trim().length}/160 Google snippet chars
+            </span>
+          </div>
           <textarea
             rows={2}
             required
             value={excerpt}
             onChange={(e) => setExcerpt(e.target.value)}
+            placeholder="Concise summary shown on News cards and Google Search meta description..."
             className="mt-1 w-full rounded-md border border-[#D4CEC2] bg-white p-2.5 text-sm"
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-[#0E233F]">Article Body *</label>
+          <label className="block text-xs font-semibold text-[#0E233F]">
+            Article Body * (separate paragraphs with a blank line)
+          </label>
           <textarea
-            rows={5}
+            rows={6}
             required
             value={bodyText}
             onChange={(e) => setBodyText(e.target.value)}
+            placeholder="Write clear, helpful paragraphs for parents, learners, and prospective families..."
             className="mt-1 w-full rounded-md border border-[#D4CEC2] bg-white p-2.5 text-sm"
           />
         </div>
@@ -282,7 +396,7 @@ export function AdminNewsPanel({
               onChange={(e) => setImageKey(e.target.value as SchoolNewsPost['imageKey'])}
               className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
             >
-              {NEWS_IMAGE_KEYS.map((k) => (
+              {ALL_MEDIA_KEYS.map((k) => (
                 <option key={k} value={k}>
                   {MEDIA_PRESETS[k].label}
                 </option>
@@ -347,7 +461,7 @@ export function AdminNewsPanel({
               Or Paste Image URL (Optional)
             </label>
             <input
-              type="url"
+              type="text"
               value={customImage}
               onChange={(e) => setCustomImage(e.target.value)}
               placeholder="https://..."
@@ -380,12 +494,14 @@ export function AdminNewsPanel({
           </div>
         )}
         <div>
-          <label className="block text-xs font-semibold text-[#0E233F]">SEO Keywords</label>
+          <label className="block text-xs font-semibold text-[#0E233F]">
+            SEO Keywords (comma-separated search terms)
+          </label>
           <input
             type="text"
             value={seoKeywords}
             onChange={(e) => setSeoKeywords(e.target.value)}
-            placeholder="CBE STEM, Kajiado West, Science Fair"
+            placeholder="KJSEA results 2026, Senior School selection Kenya, Grade 10 CBE placement"
             className="mt-1 min-h-[38px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
           />
         </div>
@@ -396,15 +512,18 @@ export function AdminNewsPanel({
             onChange={(e) => setFeatured(e.target.checked)}
             className="h-4 w-4 accent-[#7D1D25]"
           />
-          <span>Feature at top of School News page</span>
+          <span>Feature at top of School &amp; Education News</span>
         </label>
         <div className="flex gap-2">
           <button
             type="submit"
-            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md bg-[#7D1D25] px-4 py-2 text-xs font-semibold text-white hover:bg-[#61141B]"
+            disabled={savingPost}
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md bg-[#7D1D25] px-4 py-2 text-xs font-semibold text-white hover:bg-[#61141B] disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{editingId ? 'Save Changes' : 'Publish Article'}</span>
+            <span>
+              {savingPost ? 'Publishing…' : editingId ? 'Save Changes' : 'Publish Article'}
+            </span>
           </button>
           {editingId && (
             <button
@@ -441,6 +560,10 @@ export function AdminNewsPanel({
                   </p>
                   <h3 className="font-serif text-base font-bold text-[#0E233F]">{post.title}</h3>
                   <p className="mt-1 line-clamp-2 text-xs text-[#4A5568]">{post.excerpt}</p>
+                  <p className="mt-1 truncate font-mono text-[11px] text-[#4A5568]">
+                    /news/{getNewsPostSlug(post)}
+                    {post.sourceName ? ` · Source: ${post.sourceName}` : ''}
+                  </p>
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
@@ -449,9 +572,12 @@ export function AdminNewsPanel({
                   onClick={() => {
                     setEditingId(post.id);
                     setTitle(post.title);
+                    setSlug(post.slug ?? getNewsPostSlug(post));
                     setCategory(post.category);
                     setAuthor(post.author);
                     setAuthorRole(post.authorRole);
+                    setSourceName(post.sourceName ?? '');
+                    setSourceUrl(post.sourceUrl ?? '');
                     setIsoDate(post.isoDate);
                     setReadTime(post.readTime);
                     setExcerpt(post.excerpt);
@@ -471,8 +597,13 @@ export function AdminNewsPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    onDelete(post.id);
-                    onNotifySuccess(`Deleted news article “${post.title}”.`);
+                    void Promise.resolve(onDelete(post.id)).then((res) => {
+                      if (res && !res.ok) {
+                        onNotifyError(res.error || 'Unable to delete article from cloud.');
+                        return;
+                      }
+                      onNotifySuccess(`Deleted news article “${post.title}”.`);
+                    });
                   }}
                   aria-label={`Delete ${post.title}`}
                   className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-3 text-xs font-semibold text-[#7D1D25]"

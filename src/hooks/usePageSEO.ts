@@ -1,10 +1,26 @@
 import { useEffect } from 'react';
-import { PAGE_SEO } from '../data/schoolData';
+import { PAGE_SEO, SCHOOL_LOGO_PATH } from '../data/schoolData';
 import type { PageRoute, PageSEOConfig } from '../types/school';
 
-export function usePageSEO(route: PageRoute, overrideConfig?: PageSEOConfig) {
+export interface ExtraPageSEO {
+  keywords?: string;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  canonicalPath?: string;
+  jsonLd?: Record<string, unknown> | null;
+}
+
+const DEFAULT_KEYWORDS =
+  'Inkiito Manoh Senior School, Inkiito Manoh Secondary School, Kenya Senior School, CBE Senior School Pathways, Kajiado School, KJSEA, Grade 10 Admissions Kenya';
+
+export function usePageSEO(
+  route: PageRoute,
+  overrideConfig?: PageSEOConfig,
+  extraSeo?: ExtraPageSEO
+) {
   useEffect(() => {
     const config = overrideConfig ?? PAGE_SEO[route] ?? PAGE_SEO.home;
+    const effectivePath = extraSeo?.canonicalPath || config.path;
     document.title = config.title;
 
     const updateMeta = (selector: string, content: string) => {
@@ -15,10 +31,22 @@ export function usePageSEO(route: PageRoute, overrideConfig?: PageSEOConfig) {
     };
 
     updateMeta('meta[name="description"]', config.description);
+    updateMeta('meta[name="keywords"]', extraSeo?.keywords || DEFAULT_KEYWORDS);
+    updateMeta('meta[property="og:type"]', extraSeo?.ogType || 'website');
     updateMeta('meta[property="og:title"]', config.title);
     updateMeta('meta[property="og:description"]', config.description);
     updateMeta('meta[name="twitter:title"]', config.title);
     updateMeta('meta[name="twitter:description"]', config.description);
+
+    const safeImage =
+      extraSeo?.ogImage && !extraSeo.ogImage.startsWith('data:')
+        ? extraSeo.ogImage
+        : SCHOOL_LOGO_PATH;
+    const absoluteImage = safeImage.startsWith('http')
+      ? safeImage
+      : `${window.location.origin}${safeImage.startsWith('/') ? '' : '/'}${safeImage}`;
+    updateMeta('meta[property="og:image"]', absoluteImage);
+    updateMeta('meta[name="twitter:image"]', absoluteImage);
 
     let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (!robotsMeta) {
@@ -28,7 +56,7 @@ export function usePageSEO(route: PageRoute, overrideConfig?: PageSEOConfig) {
     }
     robotsMeta.setAttribute('content', route === 'admin' ? 'noindex, nofollow' : 'index, follow');
 
-    const canonicalUrl = `${window.location.origin}${config.path}`;
+    const canonicalUrl = `${window.location.origin}${effectivePath}`;
     let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonicalLink) {
       canonicalLink = document.createElement('link');
@@ -38,5 +66,21 @@ export function usePageSEO(route: PageRoute, overrideConfig?: PageSEOConfig) {
     canonicalLink.setAttribute('href', canonicalUrl);
 
     updateMeta('meta[property="og:url"]', canonicalUrl);
-  }, [route, overrideConfig]);
+
+    const existingJsonLd = document.getElementById('dynamic-page-jsonld');
+    if (extraSeo?.jsonLd && route !== 'admin') {
+      const scriptEl =
+        existingJsonLd instanceof HTMLScriptElement
+          ? existingJsonLd
+          : document.createElement('script');
+      scriptEl.id = 'dynamic-page-jsonld';
+      scriptEl.type = 'application/ld+json';
+      scriptEl.textContent = JSON.stringify(extraSeo.jsonLd);
+      if (!existingJsonLd) {
+        document.head.appendChild(scriptEl);
+      }
+    } else if (existingJsonLd) {
+      existingJsonLd.remove();
+    }
+  }, [route, overrideConfig, extraSeo]);
 }

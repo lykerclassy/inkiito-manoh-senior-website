@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, Suspense, lazy } from 'react';
 import { ArrowLeft, LayoutDashboard, X } from 'lucide-react';
 import { AnnouncementModal } from './components/AnnouncementModal';
 import { EventRsvpModal } from './components/EventRsvpModal';
@@ -6,7 +6,8 @@ import { Footer } from './components/Footer';
 import { MaintenanceNoticeView } from './components/MaintenanceNoticeView';
 import { Navbar } from './components/Navbar';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
-import { usePageSEO } from './hooks/usePageSEO';
+import { PAGE_SEO, SCHOOL_LOGO_PATH, resolveNewsImage } from './data/schoolData';
+import { usePageSEO, type ExtraPageSEO } from './hooks/usePageSEO';
 import { useSchoolCmsStore } from './hooks/useSchoolCmsStore';
 import { AboutPage } from './pages/AboutPage';
 import { AcademicsPage } from './pages/AcademicsPage';
@@ -22,8 +23,14 @@ import type {
   AcademicsSubpage,
   AnnouncementKind,
   PageRoute,
+  PageSEOConfig,
   SchoolEvent,
 } from './types/school';
+import {
+  findNewsPostBySlug,
+  getNewsPostSlug,
+  sortNewsPostsForDisplay,
+} from './utils/schoolUtils';
 
 const AdminCmsPage = lazy(() =>
   import('./pages/AdminCmsPage').then((module) => ({ default: module.AdminCmsPage }))
@@ -45,7 +52,11 @@ const VALID_ROUTES: PageRoute[] = [
 
 const VALID_ACADEMICS_SUBPAGES: AcademicsSubpage[] = ['pathways', 'departments', 'calendar'];
 
-function getLocationState(): { route: PageRoute; academicsSubpage: AcademicsSubpage } {
+function getLocationState(): {
+  route: PageRoute;
+  academicsSubpage: AcademicsSubpage;
+  newsSlug: string | null;
+} {
   const hashClean = window.location.hash.replace(/^#\/?/, '').toLowerCase();
   const pathClean = window.location.pathname.replace(/^\/+/, '').toLowerCase();
   const source = hashClean || pathClean;
@@ -58,11 +69,14 @@ function getLocationState(): { route: PageRoute; academicsSubpage: AcademicsSubp
       subSegment &&
       VALID_ACADEMICS_SUBPAGES.includes(subSegment as AcademicsSubpage)
     ) {
-      return { route, academicsSubpage: subSegment as AcademicsSubpage };
+      return { route, academicsSubpage: subSegment as AcademicsSubpage, newsSlug: null };
     }
-    return { route, academicsSubpage: 'pathways' };
+    if (route === 'news' && subSegment) {
+      return { route, academicsSubpage: 'pathways', newsSlug: subSegment };
+    }
+    return { route, academicsSubpage: 'pathways', newsSlug: null };
   }
-  return { route: 'home', academicsSubpage: 'pathways' };
+  return { route: 'home', academicsSubpage: 'pathways', newsSlug: null };
 }
 
 export default function App() {
@@ -71,6 +85,7 @@ export default function App() {
   const [academicsSubpage, setAcademicsSubpage] = useState<AcademicsSubpage>(
     initialLoc.academicsSubpage
   );
+  const [newsSlug, setNewsSlug] = useState<string | null>(initialLoc.newsSlug);
   const [announcementFilter, setAnnouncementFilter] = useState<'All' | AnnouncementKind>('All');
   const [rsvpEvent, setRsvpEvent] = useState<SchoolEvent | null>(null);
   const [activeAnnouncementId, setActiveAnnouncementId] = useState<string | null>(null);
@@ -160,7 +175,97 @@ export default function App() {
     resetAllToDefaults,
   } = useSchoolCmsStore();
 
-  usePageSEO(currentRoute, cms.seoByRoute[currentRoute]);
+  const { effectiveSeoConfig, extraSeo } = useMemo<{
+    effectiveSeoConfig: PageSEOConfig;
+    extraSeo: ExtraPageSEO | undefined;
+  }>(() => {
+    const baseConfig = cms.seoByRoute[currentRoute] ?? PAGE_SEO[currentRoute] ?? PAGE_SEO.home;
+    if (currentRoute !== 'news') {
+      return { effectiveSeoConfig: baseConfig, extraSeo: undefined };
+    }
+
+    const orderedPosts = sortNewsPostsForDisplay(cms.newsPosts);
+    const activePost = findNewsPostBySlug(orderedPosts, newsSlug);
+
+    if (activePost) {
+      const slug = getNewsPostSlug(activePost);
+      const articlePath = `/news/${slug}`;
+      const rawImage = resolveNewsImage(activePost);
+      const safeImage = rawImage.startsWith('data:') ? SCHOOL_LOGO_PATH : rawImage;
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const absoluteArticleUrl = `${origin}${articlePath}`;
+      const absoluteImage = safeImage.startsWith('http')
+        ? safeImage
+        : `${origin}${safeImage.startsWith('/') ? '' : '/'}${safeImage}`;
+
+      return {
+        effectiveSeoConfig: {
+          title: `${activePost.title} | ${cms.schoolProfile.name}`,
+          description: activePost.excerpt,
+          path: articlePath,
+        },
+        extraSeo: {
+          keywords: activePost.seoKeywords,
+          ogType: 'article',
+          ogImage: safeImage,
+          canonicalPath: articlePath,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'NewsArticle',
+            headline: activePost.title,
+            description: activePost.excerpt,
+            datePublished: activePost.isoDate,
+            articleSection: activePost.category,
+            keywords: activePost.seoKeywords,
+            image: [absoluteImage],
+            author: {
+              '@type': 'Person',
+              name: activePost.author,
+              jobTitle: activePost.authorRole,
+            },
+            publisher: {
+              '@type': 'HighSchool',
+              name: cms.schoolProfile.name,
+            },
+            mainEntityOfPage: {
+              '@type': 'WebPage',
+              '@id': absoluteArticleUrl,
+            },
+            ...(activePost.sourceUrl ? { citation: activePost.sourceUrl } : {}),
+          },
+        },
+      };
+    }
+
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return {
+      effectiveSeoConfig: baseConfig,
+      extraSeo: {
+        keywords:
+          'KJSEA results Kenya, Senior School selection Kenya, CBE Grade 10 placement, Inkiito Manoh Senior School news, Kajiado education updates',
+        ogType: 'website',
+        canonicalPath: '/news',
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: baseConfig.title,
+          description: baseConfig.description,
+          url: `${origin}/news`,
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: orderedPosts.slice(0, 10).map((post, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              url: `${origin}/news/${getNewsPostSlug(post)}`,
+              name: post.title,
+            })),
+          },
+        },
+      },
+    };
+  }, [currentRoute, newsSlug, cms.seoByRoute, cms.newsPosts, cms.schoolProfile.name]);
+
+  usePageSEO(currentRoute, effectiveSeoConfig, extraSeo);
 
   useEffect(() => {
     // Normalize any legacy #/route bookmarks into clean URL paths on initial load
@@ -170,6 +275,8 @@ export default function App() {
           ? '/'
           : initialLoc.route === 'academics' && initialLoc.academicsSubpage !== 'pathways'
           ? `/academics/${initialLoc.academicsSubpage}`
+          : initialLoc.route === 'news' && initialLoc.newsSlug
+          ? `/news/${initialLoc.newsSlug}`
           : `/${initialLoc.route}`;
       window.history.replaceState(null, '', targetPath);
     }
@@ -182,6 +289,7 @@ export default function App() {
       if (next.route === 'academics') {
         setAcademicsSubpage(next.academicsSubpage);
       }
+      setNewsSlug(next.route === 'news' ? next.newsSlug : null);
     };
     window.addEventListener('hashchange', handleHashOrPop);
     window.addEventListener('popstate', handleHashOrPop);
@@ -200,11 +308,20 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSelectNewsSlug = (slug: string | null) => {
+    setNewsSlug(slug);
+    const nextPath = slug ? `/news/${slug}` : '/news';
+    if (`${window.location.pathname}${window.location.hash}` !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
+  };
+
   const navigate = (
     route: PageRoute,
     options?: {
       announcementFilter?: 'All' | AnnouncementKind;
       academicsSubpage?: AcademicsSubpage;
+      newsSlug?: string | null;
     }
   ) => {
     if (options?.announcementFilter) {
@@ -218,6 +335,9 @@ export default function App() {
       resolvedSub = options?.academicsSubpage ?? 'pathways';
       setAcademicsSubpage(resolvedSub);
     }
+
+    const resolvedNewsSlug = route === 'news' ? options?.newsSlug ?? null : null;
+    setNewsSlug(resolvedNewsSlug);
 
     if (currentRoute === 'admin' && route !== 'admin') {
       try {
@@ -234,6 +354,8 @@ export default function App() {
         ? '/'
         : route === 'academics' && resolvedSub !== 'pathways'
         ? `/academics/${resolvedSub}`
+        : route === 'news' && resolvedNewsSlug
+        ? `/news/${resolvedNewsSlug}`
         : `/${route}`;
     if (`${window.location.pathname}${window.location.hash}` !== nextPath) {
       window.history.pushState(null, '', nextPath);
@@ -363,7 +485,13 @@ export default function App() {
           />
         )}
         {currentRoute === 'news' && (
-          <NewsPage posts={cms.newsPosts} onNavigate={navigate} />
+          <NewsPage
+            posts={cms.newsPosts}
+            schoolName={cms.schoolProfile.name}
+            activeSlug={newsSlug}
+            onSelectSlug={handleSelectNewsSlug}
+            onNavigate={navigate}
+          />
         )}
         {currentRoute === 'campus-life' && (
           <CampusLifePage

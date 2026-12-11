@@ -1,6 +1,7 @@
 import type {
   SchoolAnnouncement,
   SchoolEvent,
+  SchoolNewsPost,
   SchoolProfile,
 } from '../types/school';
 
@@ -716,3 +717,46 @@ export async function compressUploadedImage(
     reader.readAsDataURL(file);
   });
 }
+
+export function generateNewsSlug(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/['’"]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72);
+}
+
+export function getNewsPostSlug(
+  post: Pick<SchoolNewsPost, 'id' | 'title' | 'slug'>
+): string {
+  const custom = post.slug ? generateNewsSlug(post.slug) : '';
+  if (custom) return custom;
+  const fromTitle = generateNewsSlug(post.title);
+  return fromTitle || post.id;
+}
+
+export function findNewsPostBySlug(
+  posts: SchoolNewsPost[],
+  slugOrId?: string | null
+): SchoolNewsPost | null {
+  if (!slugOrId) return null;
+  const normalized = slugOrId.trim().toLowerCase();
+  return (
+    posts.find(
+      (post) =>
+        getNewsPostSlug(post).toLowerCase() === normalized ||
+        post.id.toLowerCase() === normalized
+    ) ?? null
+  );
+}
+
+export function sortNewsPostsForDisplay(posts: SchoolNewsPost[]): SchoolNewsPost[] {
+  return [...posts].sort((a, b) => {
+    if (Boolean(a.featured) !== Boolean(b.featured)) {
+      return a.featured ? -1 : 1;
+    }
+    return (b.isoDate || '').localeCompare(a.isoDate || '');
+  });
+}
+

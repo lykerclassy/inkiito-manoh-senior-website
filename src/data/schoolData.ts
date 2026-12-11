@@ -25,6 +25,7 @@ import type {
   LeadershipMember,
   MediaPreset,
   MediaPresetKey,
+  NewsCategory,
   PageRoute,
   PageSEOConfig,
   SchoolAnnouncement,
@@ -181,9 +182,9 @@ export const PAGE_SEO: Record<PageRoute, PageSEOConfig> = {
     path: '/admissions',
   },
   news: {
-    title: 'School News, Events & Notices | Inkiito Manoh Senior School',
+    title: 'Education News, KJSEA & Campus Stories | Inkiito Manoh',
     description:
-      'Read recent stories, upcoming campus events, and official notices from Inkiito Manoh Senior School in Kajiado West.',
+      'Latest Kenya education news, KJSEA results and Grade 10 Senior School selection guides, CBE updates, and Inkiito Manoh Senior School stories.',
     path: '/news',
   },
   'campus-life': {
@@ -285,7 +286,69 @@ export function resolveNewsImage(post: SchoolNewsPost): string {
   return MEDIA_PRESETS[post.imageKey]?.image ?? campusHeroImg;
 }
 
+export const NEWS_CATEGORIES: NewsCategory[] = [
+  'Student Life',
+  'Staff Achievements',
+  'KJSEA & Placement',
+  'National Education & CBE',
+  'Policy & Ministry Updates',
+];
+
 export const INITIAL_NEWS_POSTS: SchoolNewsPost[] = [
+  {
+    id: 'news-kjsea-2026-school-selection-guide',
+    slug: 'kjsea-2026-results-grade-10-senior-school-selection-guide',
+    title: 'KJSEA Results Released: Parent & Learner Guide to Grade 10 Senior School Selection',
+    category: 'KJSEA & Placement',
+    publishedDate: '9 Dec 2026',
+    isoDate: '2026-12-09',
+    readTime: '4 min read',
+    author: 'Inkiito Manoh Admissions & Career Guidance Desk',
+    authorRole: 'CBE Transition Advisory',
+    sourceName: 'Ministry of Education & KNEC Guidelines',
+    sourceUrl: 'https://www.education.go.ke',
+    excerpt:
+      'With the Kenya Junior School Education Assessment (KJSEA) results released and Grade 10 Senior School selection opening, here is how families can align learner pathways, cluster choices, and boarding preferences.',
+    body: [
+      'Following the release of the Kenya Junior School Education Assessment (KJSEA) results, Grade 9 learners, parents, and junior school heads are entering the Senior School selection and placement window for the 2027 academic year.',
+      'Under Kenya’s Competency-Based Education (CBE) transition, Senior School placement considers a learner’s assessed strengths, career interests, and preferred learning pathway across three core pillars: STEM (Science, Technology, Engineering & Mathematics), Social Sciences, and Arts & Sports Science.',
+      'Before locking in school choices, families are encouraged to review the learner’s Grade 7–9 continuous assessment profile alongside KJSEA performance bands, verify whether a target institution is accredited for their chosen pathway, and confirm boarding accommodation and regional proximity.',
+      'As a C3 Subcounty Mixed Boarding Senior School in Kajiado West, Inkiito Manoh Senior School offers all three CBE pathways within an accredited residential campus—guiding incoming Grade 10 learners from placement through orientation and subject selection.',
+    ],
+    imageKey: 'campus',
+    imageAlt:
+      'Inkiito Manoh Senior School academic complex welcoming incoming Grade 10 Senior School learners after KJSEA',
+    seoKeywords:
+      'KJSEA results 2026, Senior School selection Kenya, Grade 10 CBE placement, Inkiito Manoh Senior School, Kajiado West boarding school',
+    featured: true,
+  },
+  {
+    id: 'news-cbe-senior-school-pathways-update',
+    slug: 'cbe-senior-school-pathways-stem-social-sciences-arts-guide',
+    title: 'Understanding CBE Senior School Pathways Before Submitting Grade 10 Choices',
+    category: 'National Education & CBE',
+    publishedDate: '4 Dec 2026',
+    isoDate: '2026-12-04',
+    readTime: '4 min read',
+    author: 'Mrs. Grace Wambui Kariuki',
+    authorRole: 'Deputy Principal, Academics',
+    sourceName: 'Kenya Institute of Curriculum Development (KICD)',
+    sourceUrl: 'https://kicd.ac.ke',
+    excerpt:
+      'A clear breakdown of Kenya’s three Senior School pathways—STEM, Social Sciences, and Arts & Sports Science—to help KJSEA candidates make informed subject combinations.',
+    body: [
+      'Choosing a Senior School track is one of the most consequential academic milestones for Kenyan families under the Competency-Based Education (CBE) framework.',
+      'In the STEM pathway, learners pursue Pure Sciences, Applied Sciences, or Technical & Engineering subjects preparing for medicine, engineering, agronomy, software development, and laboratory technology.',
+      'The Social Sciences pathway develops analytical, linguistic, legal, and civic foundations through Humanities, Languages & Literature, and Business Studies, while Arts & Sports Science nurtures Visual Arts, Performing Arts, and Sports Science alongside core academic literacy.',
+      'Our Admissions & Career Guidance Desk remains open throughout the Senior School selection period to advise parents and Junior School teachers on pathway suitability and Grade 10 subject combinations.',
+    ],
+    imageKey: 'library',
+    imageAlt:
+      'Kenyan senior school learners reviewing CBE pathway resources in the academic library',
+    seoKeywords:
+      'CBE Senior School pathways, STEM Social Sciences Arts Kenya, KJSEA school selection, Grade 10 Kenya curriculum',
+    featured: false,
+  },
   {
     id: 'news-drip-irrigation-pilot',
     title: 'Grade 11 Robotics & Agriculture Clubs Launch Solar Drip-Irrigation Pilot on Campus',

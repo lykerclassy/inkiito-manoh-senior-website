@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { resolveNewsImage } from '../data/schoolData';
-import type { SchoolNewsPost } from '../types/school';
+import { NEWS_CATEGORIES, resolveNewsImage } from '../data/schoolData';
+import type { NewsCategory, SchoolNewsPost } from '../types/school';
+import { sortNewsPostsForDisplay } from '../utils/schoolUtils';
 import { ImageWithFallback } from './ImageWithFallback';
 import { NewsArticleModal } from './NewsArticleModal';
 import { ScrollReveal } from './ScrollReveal';
 
-type NewsCategoryFilter = 'All' | 'Student Life' | 'Staff Achievements';
+type NewsCategoryFilter = 'All' | NewsCategory;
 
 interface SchoolNewsSectionProps {
   posts: SchoolNewsPost[];
@@ -20,8 +21,22 @@ export function SchoolNewsSection({
   const [filter, setFilter] = useState<NewsCategoryFilter>('All');
   const [activePost, setActivePost] = useState<SchoolNewsPost | null>(null);
 
+  const orderedPosts = sortNewsPostsForDisplay(posts);
+  const extraCategories = Array.from(
+    new Set(orderedPosts.map((p) => p.category))
+  ).filter((cat) => !NEWS_CATEGORIES.includes(cat));
+  const filterTabs: NewsCategoryFilter[] = [
+    'All',
+    ...[...NEWS_CATEGORIES, ...extraCategories].filter((cat) =>
+      orderedPosts.some((p) => p.category === cat)
+    ),
+  ];
+
+  const effectiveFilter = filterTabs.includes(filter) ? filter : 'All';
   const filteredPosts =
-    filter === 'All' ? posts : posts.filter((post) => post.category === filter);
+    effectiveFilter === 'All'
+      ? orderedPosts
+      : orderedPosts.filter((post) => post.category === effectiveFilter);
 
   const leadPost = filteredPosts[0];
   const secondaryPosts = filteredPosts.slice(1, 5);
@@ -36,30 +51,30 @@ export function SchoolNewsSection({
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-              School News &amp; Dispatch
+              News &amp; Education Dispatch
             </p>
             <h2
               id="school-news-heading"
               className="mt-3 font-serif text-[clamp(1.75rem,2.8vw,2.5rem)] leading-[1.18] font-bold text-[#0E233F]"
             >
-              Stories from Student Life &amp; Faculty Leadership
+              Campus Stories &amp; Kenya Education Updates
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <div
               role="group"
-              aria-label="Filter school news posts by topic"
-              className="inline-flex self-start rounded-lg bg-[#F2EFE9] p-1"
+              aria-label="Filter school and education news posts by topic"
+              className="inline-flex flex-wrap gap-1 self-start rounded-lg bg-[#F2EFE9] p-1"
             >
-              {(['All', 'Student Life', 'Staff Achievements'] as const).map((tab) => {
-                const isSelected = filter === tab;
+              {filterTabs.map((tab) => {
+                const isSelected = effectiveFilter === tab;
                 return (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setFilter(tab)}
-                    className={`min-h-[40px] whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] whitespace-nowrap rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
                       isSelected
                         ? 'bg-[#0E233F] text-white'
                         : 'text-[#4E5968] hover:text-[#0E233F]'
@@ -90,7 +105,7 @@ export function SchoolNewsSection({
               No news updates in this category yet
             </p>
             <p className="mt-2 text-sm text-[#4E5968]">
-              Select “All News” or check back soon for student and faculty dispatches.
+              Select “All News” or check back soon for campus and national education dispatches.
             </p>
           </div>
         )}
@@ -133,7 +148,7 @@ export function SchoolNewsSection({
                   <div className="text-xs text-[#4E5968]">
                     <span className="font-semibold text-[#0E233F]">{leadPost.author}</span>
                     <span aria-hidden="true"> · </span>
-                    <span>{leadPost.authorRole}</span>
+                    <span>{leadPost.sourceName || leadPost.authorRole}</span>
                   </div>
 
                   <button
@@ -151,7 +166,7 @@ export function SchoolNewsSection({
             <div className="flex flex-col divide-y divide-[#E4DFD5] rounded-lg border border-[#E4DFD5] bg-white lg:col-span-5">
               {secondaryPosts.length === 0 ? (
                 <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-[#4E5968]">
-                  Additional school stories will appear here when published.
+                  Additional school and education dispatches will appear here when published.
                 </div>
               ) : (
                 secondaryPosts.map((post) => (
@@ -178,7 +193,9 @@ export function SchoolNewsSection({
                     </div>
 
                     <div className="mt-4 flex items-center justify-between gap-3 pt-1">
-                      <span className="truncate text-xs text-[#4E5968]">{post.author}</span>
+                      <span className="truncate text-xs text-[#4E5968]">
+                        {post.sourceName || post.author}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setActivePost(post)}

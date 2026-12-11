@@ -269,18 +269,29 @@ export interface TestimonialItem {
   context: string;
 }
 
+export type NewsCategory =
+  | 'Student Life'
+  | 'Staff Achievements'
+  | 'KJSEA & Placement'
+  | 'National Education & CBE'
+  | 'Policy & Ministry Updates'
+  | (string & {});
+
 export interface SchoolNewsPost {
   id: string;
+  slug?: string;
   title: string;
-  category: 'Student Life' | 'Staff Achievements';
+  category: NewsCategory;
   publishedDate: string;
   isoDate: string;
   readTime: string;
   author: string;
   authorRole: string;
+  sourceName?: string;
+  sourceUrl?: string;
   excerpt: string;
   body: string[];
-  imageKey: 'stem' | 'cultural' | 'athletics' | 'campus';
+  imageKey: MediaPresetKey;
   customImage?: string;
   imageAlt: string;
   seoKeywords?: string;
