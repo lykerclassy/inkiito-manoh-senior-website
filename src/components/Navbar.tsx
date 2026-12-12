@@ -103,7 +103,7 @@ const MOBILE_ALL_ROUTES: {
     academicsSubpage: 'departments',
   },
   { route: 'academics', label: 'Term Dates & Daily Timetable', academicsSubpage: 'calendar' },
-  { route: 'admissions', label: '2027 Admissions & Fees' },
+  { route: 'admissions', label: 'Placement, Admissions & Fees' },
   { route: 'announcements', label: 'Official Notices & Circulars', announcementFilter: 'All' },
   {
     route: 'announcements',

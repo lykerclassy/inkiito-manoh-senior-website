@@ -240,7 +240,7 @@ const PUBLIC_SITE_ROUTES: { route: PageRoute; label: string; pathLabel: string }
   { route: 'home', label: 'Landing Page (Home)', pathLabel: '/' },
   { route: 'about', label: 'About, History & Leadership', pathLabel: '/about' },
   { route: 'academics', label: 'Academics & Term Dates', pathLabel: '/academics' },
-  { route: 'admissions', label: '2027 Admissions & Fees', pathLabel: '/admissions' },
+  { route: 'admissions', label: 'Admissions & Fees', pathLabel: '/admissions' },
   { route: 'news', label: 'School News', pathLabel: '/news' },
   { route: 'events', label: 'Events & Honours', pathLabel: '/events' },
   { route: 'announcements', label: 'Official Notices', pathLabel: '/announcements' },

@@ -40,9 +40,21 @@ export function CampusLifePage({
                 Mixed Boarding &amp; Residential Dormitories
               </p>
               <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-                {boardingHouses.length === 3
-                  ? 'Three Dormitories: Isavo, Mara & Amboseli'
-                  : 'Residential Dormitories Fostering Brotherhood, Sisterhood & Care'}
+                {(() => {
+                  const houseNames = boardingHouses
+                    .map((h) => h.name.replace(/\s+Dormitory$/i, '').trim())
+                    .filter(Boolean);
+                  if (houseNames.length >= 2 && houseNames.length <= 4) {
+                    const formatted = `${houseNames.slice(0, -1).join(', ')} & ${
+                      houseNames[houseNames.length - 1]
+                    }`;
+                    return `Residential Dormitories: ${formatted}`;
+                  }
+                  if (houseNames.length === 1) {
+                    return `Residential Dormitory: ${houseNames[0]}`;
+                  }
+                  return 'Residential Dormitories Fostering Brotherhood, Sisterhood & Care';
+                })()}
               </h2>
             </div>
 

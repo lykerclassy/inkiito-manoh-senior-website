@@ -346,7 +346,7 @@ export function Footer({
               </li>
               <li>
                 <a href="/admissions" onClick={(e) => handleLink(e, 'admissions')} className="text-slate-300 transition-colors hover:text-white">
-                  2027 Admissions &amp; Fees
+                  Placement, Admissions &amp; Fees
                 </a>
               </li>
               <li>

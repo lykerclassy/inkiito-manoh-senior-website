@@ -47,7 +47,7 @@ const PLACEMENT_STEPS = [
     step: '04',
     title: 'Term 1 Reporting & Transfers',
     detail:
-      'Term 1 reporting is expected in January 2027. Transfer requests for Grade 11 and continuing classes are reviewed termly through the school office based on available boarding spaces.',
+      'Learners report on the official Term 1 opening date communicated by the Ministry of Education and the school term calendar. Transfer requests for Grade 11 and continuing classes are reviewed termly through the school office based on available boarding spaces.',
   },
 ];
 
@@ -59,12 +59,12 @@ export function AdmissionsPage({
   onSubmitInquiry,
   onNavigate,
 }: AdmissionsPageProps) {
-  const term1OpenLabel = termDates[0]?.openingDate || 'Tue, 5 January 2027';
+  const firstTerm = termDates[0];
   const placementSteps = PLACEMENT_STEPS.map((item) =>
-    item.step === '04'
+    item.step === '04' && firstTerm?.openingDate
       ? {
           ...item,
-          detail: `Term 1 opens on ${term1OpenLabel} under the Ministry 2027 calendar (subject to official Ministry/school updates). Transfer requests for Grade 11 and continuing classes are reviewed termly through the school office based on available boarding spaces.`,
+          detail: `${firstTerm.term || 'Term 1'} opens on ${firstTerm.openingDate} (subject to official Ministry and school notices). Transfer requests for Grade 11 and continuing classes are reviewed termly through the school office based on available boarding spaces.`,
         }
       : item
   );

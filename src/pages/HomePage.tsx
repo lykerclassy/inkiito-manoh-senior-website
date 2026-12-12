@@ -244,7 +244,9 @@ export function HomePage({
             <div className="mt-10">
               <div className="flex flex-col justify-between gap-2 border-b border-[#E4DFD5] pb-3 sm:flex-row sm:items-center">
                 <h3 className="font-serif text-lg font-bold text-[#0E233F]">
-                  Seven Core Values Guiding Daily Conduct
+                  {coreValues.length > 0
+                    ? `${coreValues.length} Core Values Guiding Daily Conduct`
+                    : 'Core Values Guiding Daily Conduct'}
                 </h3>
                 <button
                   type="button"
@@ -281,7 +283,9 @@ export function HomePage({
                 Senior School Curriculum
               </p>
               <h2 className="mt-3 font-serif text-[clamp(1.75rem,2.8vw,2.5rem)] leading-[1.18] font-bold text-[#0E233F]">
-                Three Specialized CBE Pathways Tailored to Every Learner’s Calling
+                {academicPathways.length === 3
+                  ? 'Three Specialized CBE Pathways Tailored to Every Learner’s Calling'
+                  : 'Specialized CBE Pathways Tailored to Every Learner’s Calling'}
               </h2>
             </div>
             <button
@@ -469,7 +473,7 @@ export function HomePage({
         ctaLabel="Explore Campus Life"
       />
 
-      {/* 6. Community Voices & 2027 Intake CTA */}
+      {/* 6. Community Voices & Admissions CTA */}
       <section className="border-t border-[#E4DFD5] bg-white py-16 sm:py-20">
         <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
@@ -567,8 +571,8 @@ export function HomePage({
               Begin Your Learner’s Senior School Journey at {schoolProfile.name}
             </h2>
             <p className="mt-3 text-base leading-relaxed text-slate-200">
-              Review our KES fee schedule, 2027 term calendar, and joining checklist, or book a
-              weekday tour of our Kajiado West campus.
+              Review our KES fee schedule, official term calendar, and joining checklist, or book a
+              weekday tour of our campus.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-300">
               <span className="inline-flex items-center gap-1.5">

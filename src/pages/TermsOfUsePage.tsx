@@ -61,7 +61,15 @@ export function TermsOfUsePage({ schoolProfile, onNavigate }: TermsOfUsePageProp
               </p>
               <p className="mt-3">
                 Parents and guardians must never pay cash at the gate or send fees to personal mobile
-                numbers. Official boarding fees (KES 40,535 annually) are payable strictly via{' '}
+                numbers. Official boarding fees published on our{' '}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admissions')}
+                  className="font-semibold text-[#7D1D25] underline underline-offset-4"
+                >
+                  Placement &amp; Fees page
+                </button>{' '}
+                are payable strictly via{' '}
                 <strong>
                   Equity Bank – Kajiado Branch (INKIITO MANOH SECONDARY SCHOOL - BOARDING, Account
                   No. 0860276075894)

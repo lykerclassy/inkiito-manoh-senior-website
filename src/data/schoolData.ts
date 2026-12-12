@@ -1636,7 +1636,7 @@ export const DEFAULT_SITE_AVAILABILITY = {
   scope: 'entire-site' as const,
   headline: 'Official School Website Under Scheduled Update',
   message:
-    'We are currently updating our academic schedules, official gallery photographs, and 2027 admissions information. Please check back shortly or contact the school administration office directly.',
+    'We are currently updating our academic schedules, official gallery photographs, and admissions information. Please check back shortly or contact the school administration office directly.',
   expectedReturn: 'Back online shortly',
 };
 

@@ -154,7 +154,7 @@ export function AboutPage({
 
           <div className="mt-10 border-t border-[#E4DFD5] pt-8">
             <h3 className="font-serif text-lg font-bold text-[#0E233F]">
-              Seven Core Values
+              {coreValues.length > 0 ? `${coreValues.length} Core Values` : 'Core Values'}
             </h3>
             <ol className="mt-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 lg:grid-cols-7">
               {coreValues.map((value) => (

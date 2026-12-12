@@ -721,8 +721,8 @@ export function AcademicsPage({
                   Official School Term Dates &amp; Half-Term Breaks
                 </h2>
                 <p className="mt-3 text-base text-[#4E5968]">
-                  Aligned with the Kenya Ministry of Education 2027 academic calendar (Inkiito Manoh
-                  Senior School Term 1 opens 5 January 2027; subject to official updates from Administration).
+                  Published in alignment with official Kenya Ministry of Education term calendars,
+                  subject to updates issued by the School Administration.
                 </p>
               </div>
 
