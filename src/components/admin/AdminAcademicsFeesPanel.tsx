@@ -1742,14 +1742,14 @@ export function AdminAcademicsFeesPanel({
                     type="text"
                     value={slotTime}
                     onChange={(e) => setSlotTime(e.target.value)}
-                    placeholder="Time e.g. 5:30 AM – 6:30 AM"
+                    placeholder="Time e.g. 08:20 – 09:40"
                     className="min-h-[38px] rounded border border-[#D4CEC2] px-3 text-xs"
                   />
                   <input
                     type="text"
                     value={slotActivity}
                     onChange={(e) => setSlotActivity(e.target.value)}
-                    placeholder="Activity title"
+                    placeholder="Activity e.g. Lessons 1 & 2 (Academic Instruction)"
                     className="min-h-[38px] rounded border border-[#D4CEC2] px-3 text-xs"
                   />
                 </div>
@@ -1758,7 +1758,7 @@ export function AdminAcademicsFeesPanel({
                     type="text"
                     value={slotDetails}
                     onChange={(e) => setSlotDetails(e.target.value)}
-                    placeholder="Details"
+                    placeholder="Details e.g. Two 40-minute curriculum lessons"
                     className="min-h-[38px] min-w-0 flex-1 rounded border border-[#D4CEC2] px-3 text-xs"
                   />
                   <div className="flex shrink-0 gap-2">

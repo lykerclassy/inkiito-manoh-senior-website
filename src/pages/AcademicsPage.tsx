@@ -20,6 +20,10 @@ import type {
   TermDateItem,
   TimetableSlot,
 } from '../types/school';
+import {
+  SENIOR_SCHOOL_TIMETABLE_SUMMARY,
+  SENIOR_SCHOOL_WEEKLY_CURRICULUM,
+} from '../data/schoolData';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { PageHeader } from '../components/PageHeader';
 
@@ -381,7 +385,7 @@ export function AcademicsPage({
                       </div>
                       <div>
                         <h4 className="text-xs font-semibold tracking-wider text-[#0E233F] uppercase">
-                          Core &amp; Elective Subjects
+                          Pathway Electives &amp; Specializations
                         </h4>
                         <ul className="mt-3 space-y-2.5 border-t border-[#E4DFD5] pt-3 text-sm text-[#1E242B]">
                           {activePathway.coreSubjects.map((subject) => (
@@ -404,6 +408,132 @@ export function AcademicsPage({
                 )}
               </>
             )}
+
+            {/* Senior School 40-Lesson Weekly Allocation */}
+            <div className="mt-14 border-t border-[#E4DFD5] pt-12 sm:mt-16 sm:pt-14">
+              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+                <div className="max-w-3xl">
+                  <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                    Kenya Senior School Curriculum Structure (Grades 10–12)
+                  </p>
+                  <h3 className="mt-2 font-serif text-[clamp(1.5rem,2.4vw,2.1rem)] leading-tight font-bold text-[#0E233F]">
+                    Weekly Lesson Allocation ({SENIOR_SCHOOL_TIMETABLE_SUMMARY.lessonsPerWeek}{' '}
+                    Lessons Total)
+                  </h3>
+                  <p className="mt-2.5 max-w-[68ch] text-sm leading-relaxed text-[#4E5968] sm:text-base">
+                    Every learner follows Kenya’s Senior School timetabling guideline of{' '}
+                    <span className="font-semibold text-[#0E233F]">
+                      {SENIOR_SCHOOL_TIMETABLE_SUMMARY.lessonsPerWeek} lessons per week
+                    </span>{' '}
+                    ({SENIOR_SCHOOL_TIMETABLE_SUMMARY.lessonsPerDay} lessons per day at{' '}
+                    {SENIOR_SCHOOL_TIMETABLE_SUMMARY.lessonDurationMinutes} minutes each), with
+                    reporting at 8:00 AM and academic instruction from{' '}
+                    {SENIOR_SCHOOL_TIMETABLE_SUMMARY.instructionWindow} (or up to 3:30 PM per MoE
+                    directives).
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => switchSubpage('calendar')}
+                  className="inline-flex min-h-[42px] shrink-0 items-center gap-2 self-start rounded-md border border-[#D6CFC2] bg-[#FAF8F5] px-4 py-2 text-xs font-semibold whitespace-nowrap text-[#0E233F] transition-colors hover:bg-[#F2EFE9] lg:self-auto"
+                >
+                  <Calendar className="h-4 w-4 text-[#7D1D25]" aria-hidden="true" />
+                  <span>View Daily Routine &amp; Health Breaks</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <dl className="mt-6 grid grid-cols-2 divide-y divide-[#E4DFD5] rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                <div className="p-4">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#4E5968] uppercase">
+                    Weekly Load
+                  </dt>
+                  <dd className="mt-1 font-mono text-base font-bold text-[#0E233F] tabular-nums">
+                    40 Lessons / Week
+                  </dd>
+                </div>
+                <div className="p-4">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#4E5968] uppercase">
+                    Daily Cadence
+                  </dt>
+                  <dd className="mt-1 font-mono text-base font-bold text-[#0E233F] tabular-nums">
+                    8 Lessons × 40 Min
+                  </dd>
+                </div>
+                <div className="p-4">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#4E5968] uppercase">
+                    Reporting &amp; Assembly
+                  </dt>
+                  <dd className="mt-1 font-mono text-base font-bold text-[#0E233F] tabular-nums">
+                    8:00 AM – 8:20 AM
+                  </dd>
+                </div>
+                <div className="p-4">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#4E5968] uppercase">
+                    Academic Hours
+                  </dt>
+                  <dd className="mt-1 font-mono text-base font-bold text-[#7D1D25] tabular-nums">
+                    8:20 AM – 3:20 PM*
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-6 grid gap-6 lg:grid-cols-3">
+                {SENIOR_SCHOOL_WEEKLY_CURRICULUM.map((group) => (
+                  <article
+                    key={group.id}
+                    className="flex min-w-0 flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6"
+                  >
+                    <div>
+                      <div className="flex items-baseline justify-between gap-3 border-b border-[#E4DFD5] pb-3.5">
+                        <div>
+                          <span className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
+                            {group.index}
+                          </span>
+                          <h4 className="mt-1 font-serif text-xl font-bold text-[#0E233F]">
+                            {group.title}
+                          </h4>
+                        </div>
+                        <span className="font-mono text-sm font-bold whitespace-nowrap text-[#7D1D25] tabular-nums">
+                          {group.totalLessons} Lessons
+                        </span>
+                      </div>
+
+                      <p className="mt-3 text-xs leading-relaxed text-[#4E5968]">
+                        {group.summary}
+                      </p>
+
+                      <dl className="mt-4 divide-y divide-[#E4DFD5] border-t border-[#E4DFD5]">
+                        {group.items.map((row) => (
+                          <div key={row.subject} className="py-3">
+                            <div className="flex items-baseline justify-between gap-3">
+                              <dt className="min-w-0 text-sm font-semibold text-[#0E233F]">
+                                {row.subject}
+                              </dt>
+                              <dd className="shrink-0 font-mono text-xs font-bold whitespace-nowrap text-[#7D1D25] tabular-nums">
+                                {row.lessonsPerWeek}{' '}
+                                {row.lessonsPerWeek === 1 ? 'lesson' : 'lessons'}
+                              </dd>
+                            </div>
+                            <p className="mt-0.5 text-xs leading-relaxed text-[#4E5968]">
+                              {row.notes}
+                            </p>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              <p className="mt-4 text-xs leading-relaxed text-[#4E5968]">
+                *Academic instruction runs 8:20 AM – 3:20 PM (or up to 3:30 PM per Ministry
+                directives), with health breaks after every two lessons (10-minute first break,
+                30-minute second break, and a 1-hour lunch break), followed by non-formal and
+                co-curricular programmes after 3:20 PM.
+              </p>
+            </div>
           </div>
         </section>
       )}
@@ -776,18 +906,68 @@ export function AcademicsPage({
 
           <section className="border-t border-[#E4DFD5] bg-[#F2EFE9] py-14 sm:py-20">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="max-w-2xl">
-                <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-                  Structured Daily Rhythm
-                </p>
-                <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-                  Daily Academic &amp; Co-Curricular Schedule
-                </h2>
-                <p className="mt-3 text-base text-[#4E5968]">
-                  Every school day balances focused instruction, laboratory investigation,
-                  athletics, and supervised evening preparation.
-                </p>
+              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+                <div className="max-w-3xl">
+                  <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                    Senior School Daily Routine &amp; Breaks
+                  </p>
+                  <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
+                    Daily Academic &amp; Co-Curricular Schedule
+                  </h2>
+                  <p className="mt-3 text-base leading-relaxed text-[#4E5968]">
+                    Following Kenya’s Senior School (Grades 10–12) timetabling guidelines, learners
+                    report at 8:00 AM for roll call, assembly, and class/house meetings, complete 8
+                    academic lessons of 40 minutes each (40 lessons per week) between 8:20 AM and
+                    3:20 PM with health breaks after every two lessons, and participate in non-formal
+                    and co-curricular programmes after 3:20 PM.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => switchSubpage('pathways')}
+                  className="inline-flex min-h-[42px] shrink-0 items-center gap-2 self-start rounded-md border border-[#D6CFC2] bg-white px-4 py-2 text-xs font-semibold whitespace-nowrap text-[#0E233F] transition-colors hover:bg-[#FAF8F5] lg:self-auto"
+                >
+                  <BookOpen className="h-4 w-4 text-[#7D1D25]" aria-hidden="true" />
+                  <span>View 40-Lesson Weekly Breakdown</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
+
+              <dl className="mt-6 grid grid-cols-1 divide-y divide-[#E4DFD5] rounded-lg border border-[#E4DFD5] bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+                <div className="p-4">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#4E5968] uppercase">
+                    8:00 AM – 8:20 AM
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-[#0E233F]">
+                    Reporting, roll call, assembly &amp; class/house meetings
+                  </dd>
+                </div>
+                <div className="p-4">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#4E5968] uppercase">
+                    8:20 AM – 3:20 PM
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-[#0E233F]">
+                    8 academic lessons × 40 min (up to 3:30 PM per MoE directives)
+                  </dd>
+                </div>
+                <div className="p-4">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#4E5968] uppercase">
+                    Breaks After Every 2 Lessons
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-[#0E233F]">
+                    10-min 1st break · 30-min 2nd break · 1-hr lunch
+                  </dd>
+                </div>
+                <div className="p-4">
+                  <dt className="text-[11px] font-semibold tracking-wider text-[#4E5968] uppercase">
+                    After 3:20 PM &amp; Evening
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-[#0E233F]">
+                    Non-formal &amp; co-curricular programmes + boarding prep
+                  </dd>
+                </div>
+              </dl>
 
               <div className="mt-8 overflow-hidden rounded-lg border border-[#E4DFD5] bg-white">
                 <div className="overflow-x-auto">

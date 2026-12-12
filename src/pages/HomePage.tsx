@@ -280,13 +280,18 @@ export function HomePage({
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-                Senior School Curriculum
+                Senior School Curriculum · 40 Lessons / Week
               </p>
               <h2 className="mt-3 font-serif text-[clamp(1.75rem,2.8vw,2.5rem)] leading-[1.18] font-bold text-[#0E233F]">
                 {academicPathways.length === 3
                   ? 'Three Specialized CBE Pathways Tailored to Every Learner’s Calling'
                   : 'Specialized CBE Pathways Tailored to Every Learner’s Calling'}
               </h2>
+              <p className="mt-3 max-w-[64ch] text-sm leading-relaxed text-[#4E5968] sm:text-base">
+                Learners complete 40 lessons per week (8 lessons daily of 40 minutes each)—combining
+                national Core subjects, three chosen pathway electives, and holistic Support
+                programmes.
+              </p>
             </div>
             <button
               type="button"

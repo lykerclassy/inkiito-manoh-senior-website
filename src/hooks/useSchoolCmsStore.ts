@@ -208,10 +208,55 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
       ? parsed.leadershipTeam
       : defaults.leadershipTeam,
     academicPathways: Array.isArray(parsed.academicPathways)
-      ? parsed.academicPathways
+      ? parsed.academicPathways.some((p) => p.highlightMetric?.includes('2026 KSSSA'))
+        ? defaults.academicPathways
+        : parsed.academicPathways
       : defaults.academicPathways,
     academicDepartments: Array.isArray(parsed.academicDepartments)
-      ? parsed.academicDepartments
+      ? parsed.academicDepartments.map((dept) => {
+          if (
+            dept.id === 'dept-languages' &&
+            dept.subjects.includes('Kiswahili') &&
+            !dept.subjects.some((s) => /KSL|Sign Language/i.test(s))
+          ) {
+            return {
+              ...dept,
+              subjects: dept.subjects.map((s) =>
+                s === 'Kiswahili' ? 'Kiswahili / Kenyan Sign Language (KSL)' : s
+              ),
+            };
+          }
+          if (
+            dept.id === 'dept-humanities' &&
+            !dept.subjects.some((s) => /CSL|Community Service/i.test(s))
+          ) {
+            return {
+              ...dept,
+              subjects: [
+                'Community Service Learning (CSL)',
+                ...dept.subjects,
+                ...(dept.subjects.some((s) => /PPI|Pastoral/i.test(s))
+                  ? []
+                  : ['Pastoral / Religious Instruction (PPI)']),
+              ],
+            };
+          }
+          if (
+            dept.id === 'dept-mathematics-ict' &&
+            !dept.subjects.some((s) => /ICT/i.test(s))
+          ) {
+            return {
+              ...dept,
+              subjects: [
+                ...dept.subjects.map((s) =>
+                  s === 'Core Mathematics' ? 'Core / Essential Mathematics' : s
+                ),
+                'ICT (Support Subject)',
+              ],
+            };
+          }
+          return dept;
+        })
       : defaults.academicDepartments,
     subjectTeachers: Array.isArray(parsed.subjectTeachers)
       ? parsed.subjectTeachers.map((t) =>
@@ -254,7 +299,12 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
         }
       : defaults.academicsSettings,
     dailyTimetable: Array.isArray(parsed.dailyTimetable)
-      ? parsed.dailyTimetable
+      ? parsed.dailyTimetable.some(
+          (slot) =>
+            slot.id === 'slot-lessons' || /50-minute/i.test(slot.details ?? '')
+        )
+        ? defaults.dailyTimetable
+        : parsed.dailyTimetable
       : defaults.dailyTimetable,
     feeSchedule: Array.isArray(parsed.feeSchedule)
       ? parsed.feeSchedule.some((row) => row.id === 'fee-tuition' || row.boardingKes === '45,500')

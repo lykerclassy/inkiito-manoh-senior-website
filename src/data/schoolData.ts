@@ -547,18 +547,19 @@ export const ACADEMIC_PATHWAYS: AcademicPathway[] = [
     name: 'Science, Technology, Engineering & Mathematics',
     shortTitle: 'STEM Pathway',
     description:
-      'Designed for analytical problem-solvers preparing for engineering, medicine, data science, agriculture technology, and environmental leadership across East Africa.',
+      'Designed for analytical problem-solvers preparing for engineering, medicine, data science, agriculture technology, and environmental leadership across East Africa. Learners select three pathway electives alongside national Core and Support subjects.',
     tracks: [
       'Pure Sciences (Biology, Chemistry, Physics)',
       'Applied Sciences & Sustainable Agriculture',
-      'Technical Studies, Aviation & Computer Science',
+      'Technical Studies & Computer Science',
     ],
     coreSubjects: [
-      'Core & Advanced Mathematics',
-      'Physics & Renewable Energy Labs',
-      'Chemistry & Analytical Practicals',
-      'Biology & Ecological Fieldwork',
-      'Computer Science & Robotics',
+      'Physics (Elective · 5 lessons/week)',
+      'Chemistry (Elective · 5 lessons/week)',
+      'Biology (Elective · 5 lessons/week)',
+      'Applied Agriculture (Elective · 5 lessons/week)',
+      'Computer Science & Robotics (Elective · 5 lessons/week)',
+      'Advanced Mathematics Track',
     ],
     careerDirections: [
       'Civil & Renewable Energy Engineering',
@@ -574,18 +575,18 @@ export const ACADEMIC_PATHWAYS: AcademicPathway[] = [
     name: 'Social Sciences & Humanities',
     shortTitle: 'Social Sciences',
     description:
-      'Equips articulate thinkers with civic grounding, economic literacy, and multilingual fluency for law, public policy, commerce, journalism, and diplomacy.',
+      'Equips articulate thinkers with civic grounding, economic literacy, and multilingual fluency for law, public policy, commerce, journalism, and diplomacy. Learners select three pathway electives alongside national Core and Support subjects.',
     tracks: [
       'Humanities & Civic Leadership',
-      'Languages & Literature (English, Kiswahili, French)',
+      'Languages & Literature (English, Kiswahili/KSL, French)',
       'Business Studies, Accounting & Entrepreneurship',
     ],
     coreSubjects: [
-      'History & Kenyan Constitutional Studies',
-      'Geography & GIS Mapping',
-      'Business Studies & Financial Literacy',
-      'Christian & Moral Ethics',
-      'Literature in English & Fasihi ya Kiswahili',
+      'History & Citizenship (Elective · 5 lessons/week)',
+      'Geography & GIS Mapping (Elective · 5 lessons/week)',
+      'Business Studies & Financial Literacy (Elective · 5 lessons/week)',
+      'Christian Religious Education (Elective · 5 lessons/week)',
+      'Literature in English / Fasihi ya Kiswahili (Elective · 5 lessons/week)',
     ],
     careerDirections: [
       'Law, Governance & Public Policy',
@@ -601,18 +602,18 @@ export const ACADEMIC_PATHWAYS: AcademicPathway[] = [
     name: 'Arts & Sports Science',
     shortTitle: 'Arts & Sports',
     description:
-      'Cultivates disciplined creative practitioners and high-performance athletes by uniting studio craftsmanship, Kenyan cultural heritage, and sports physiology.',
+      'Cultivates disciplined creative practitioners and high-performance athletes by uniting studio craftsmanship, Kenyan cultural heritage, and sports physiology. Learners select three pathway electives alongside national Core and Support subjects.',
     tracks: [
       'Performing Arts (Music, Theatre & Choral Verse)',
       'Visual & Applied Design (Fine Art & Beadwork Craft)',
       'Sports Science, Athletics & Coaching',
     ],
     coreSubjects: [
-      'Sports Physiology & Kinesiology',
-      'Music Theory & Kenyan Folk Instruments',
-      'Fine Art, Sculpture & Design Studio',
-      'Theatre Arts & Film Appreciation',
-      'Physical Education & Team Tactics',
+      'Sports Physiology & Kinesiology (Elective · 5 lessons/week)',
+      'Music & Kenyan Folk Instruments (Elective · 5 lessons/week)',
+      'Fine Art, Sculpture & Design Studio (Elective · 5 lessons/week)',
+      'Theatre Arts & Film Appreciation (Elective · 5 lessons/week)',
+      'Physical Education & Coaching Practicum',
     ],
     careerDirections: [
       'Sports Management & Physiotherapy',
@@ -620,7 +621,118 @@ export const ACADEMIC_PATHWAYS: AcademicPathway[] = [
       'Performing Arts & Cultural Production',
       'Physical Education & Coaching',
     ],
-    highlightMetric: '2026 KSSSA Rift Valley Regional Football Champions',
+    highlightMetric: 'KSSSA Rift Valley Regional Football Champions',
+  },
+];
+
+export interface WeeklyCurriculumSubjectRow {
+  subject: string;
+  lessonsPerWeek: number;
+  notes: string;
+}
+
+export interface WeeklyCurriculumCategory {
+  id: 'core' | 'electives' | 'support';
+  index: string;
+  title: string;
+  totalLessons: number;
+  summary: string;
+  items: WeeklyCurriculumSubjectRow[];
+}
+
+export const SENIOR_SCHOOL_TIMETABLE_SUMMARY = {
+  lessonsPerWeek: 40,
+  lessonsPerDay: 8,
+  lessonDurationMinutes: 40,
+  reportingWindow: '8:00 AM – 8:20 AM',
+  instructionWindow: '8:20 AM – 3:20 PM',
+  instructionNote: '8 lessons of 40 minutes each (may extend to 3:30 PM per MoE directives)',
+  breaksSummary: 'Health breaks after every 2 lessons: 10-min first break, 30-min second break, and 1-hr lunch',
+  coCurricularWindow: 'After 3:20 PM: Non-formal & co-curricular programmes',
+};
+
+export const SENIOR_SCHOOL_WEEKLY_CURRICULUM: WeeklyCurriculumCategory[] = [
+  {
+    id: 'core',
+    index: '01',
+    title: 'Core Subjects',
+    totalLessons: 18,
+    summary: 'Compulsory national foundation taken by every Grade 10–12 learner across all pathways.',
+    items: [
+      {
+        subject: 'English',
+        lessonsPerWeek: 5,
+        notes: 'Academic communication, grammar, and comprehension',
+      },
+      {
+        subject: 'Kiswahili / Kenyan Sign Language (KSL)',
+        lessonsPerWeek: 5,
+        notes: 'National language mastery and inclusive KSL fluency',
+      },
+      {
+        subject: 'Core / Essential Mathematics',
+        lessonsPerWeek: 5,
+        notes: 'Quantitative reasoning aligned to the learner’s pathway',
+      },
+      {
+        subject: 'Community Service Learning (CSL)',
+        lessonsPerWeek: 3,
+        notes: 'Applied civic projects, citizenship, and community impact',
+      },
+    ],
+  },
+  {
+    id: 'electives',
+    index: '02',
+    title: 'Elective Subjects',
+    totalLessons: 15,
+    summary: 'Three chosen pathway specialization subjects allocated five lessons each per week.',
+    items: [
+      {
+        subject: 'Chosen Pathway Elective 1',
+        lessonsPerWeek: 5,
+        notes: 'Primary specialization within STEM, Social Sciences, or Arts & Sports',
+      },
+      {
+        subject: 'Chosen Pathway Elective 2',
+        lessonsPerWeek: 5,
+        notes: 'Complementary track subject for university & career preparation',
+      },
+      {
+        subject: 'Chosen Pathway Elective 3',
+        lessonsPerWeek: 5,
+        notes: 'Third selected option completing the learner’s Senior School cluster',
+      },
+    ],
+  },
+  {
+    id: 'support',
+    index: '03',
+    title: 'Support Subjects',
+    totalLessons: 7,
+    summary: 'Holistic physical wellness, digital fluency, values formation, and independent study.',
+    items: [
+      {
+        subject: 'Physical Education (PE)',
+        lessonsPerWeek: 3,
+        notes: 'Fitness, conditioning, and structured movement practice',
+      },
+      {
+        subject: 'Information & Communications Technology (ICT)',
+        lessonsPerWeek: 2,
+        notes: 'Digital productivity, coding literacy, and responsible computing',
+      },
+      {
+        subject: 'Pastoral / Religious Instruction (PPI)',
+        lessonsPerWeek: 1,
+        notes: 'Values formation, spiritual guidance, and ethical reflection',
+      },
+      {
+        subject: 'Learner Personal / Group Study',
+        lessonsPerWeek: 1,
+        notes: 'Guided research, portfolio curation, and peer revision',
+      },
+    ],
   },
 ];
 
@@ -642,12 +754,17 @@ export const ACADEMIC_DEPARTMENTS: AcademicDepartment[] = [
     name: 'Department of Mathematics & Computing',
     shortName: 'Mathematics & ICT',
     pathwayId: 'stem',
-    pathwayLabel: 'STEM & Cross-Pathway',
+    pathwayLabel: 'Core, STEM & Support ICT',
     hodName: 'Ms. Purity Wanjiru Mwangi',
     officeLocation: 'Technology Pavilion · Lab 01',
     summary:
-      'Builds foundational and advanced analytical fluency alongside Python programming, robotics prototyping, and digital literacy across all Senior School streams.',
-    subjects: ['Core Mathematics', 'Advanced Mathematics', 'Computer Science', 'Robotics & Coding'],
+      'Delivers compulsory Core/Essential Mathematics and Support ICT across all Grade 10–12 classes alongside Advanced Mathematics, Computer Science, and robotics.',
+    subjects: [
+      'Core / Essential Mathematics',
+      'ICT (Support Subject)',
+      'Computer Science',
+      'Robotics & Coding',
+    ],
   },
   {
     id: 'dept-languages',
@@ -658,32 +775,51 @@ export const ACADEMIC_DEPARTMENTS: AcademicDepartment[] = [
     hodName: 'Mr. Hassan Abdullahi Noor',
     officeLocation: 'North Academic Wing · Staffroom B',
     summary:
-      'Strengthens academic writing, debate rhetoric, Fasihi ya Kiswahili, literary analysis, and multilingual proficiency across English, Kiswahili, and French.',
-    subjects: ['English', 'Literature in English', 'Kiswahili', 'Fasihi ya Kiswahili', 'French'],
+      'Strengthens academic writing, debate rhetoric, Fasihi ya Kiswahili, and inclusive communication across compulsory English, Kiswahili / Kenyan Sign Language (KSL), and French.',
+    subjects: [
+      'English',
+      'Kiswahili / Kenyan Sign Language (KSL)',
+      'Literature in English',
+      'Fasihi ya Kiswahili',
+      'French',
+    ],
   },
   {
     id: 'dept-humanities',
-    name: 'Department of Humanities & Business Studies',
-    shortName: 'Humanities & Commerce',
+    name: 'Department of Humanities, CSL & Business',
+    shortName: 'Humanities & CSL',
     pathwayId: 'social-sciences',
-    pathwayLabel: 'Social Sciences Pathway',
+    pathwayLabel: 'Core CSL & Social Sciences',
     hodName: 'Mrs. Esther Chebet Sang',
     officeLocation: 'Classroom Block B · Office 03',
     summary:
-      'Guides civic understanding, GIS environmental mapping, financial accounting, and ethical leadership for learners pursuing law, commerce, and public policy.',
-    subjects: ['History & Government', 'Geography & GIS', 'Business Studies', 'Christian Religious Education'],
+      'Leads compulsory Community Service Learning (CSL) and Pastoral / Religious Instruction (PPI) alongside History, Geography, Business Studies, and Christian Religious Education.',
+    subjects: [
+      'Community Service Learning (CSL)',
+      'History & Citizenship',
+      'Geography & GIS',
+      'Business Studies',
+      'Christian Religious Education',
+      'Pastoral / Religious Instruction (PPI)',
+    ],
   },
   {
     id: 'dept-arts-sports',
     name: 'Department of Creative Arts & Sports Science',
     shortName: 'Arts & Sports',
     pathwayId: 'arts-sports',
-    pathwayLabel: 'Arts & Sports Science Pathway',
+    pathwayLabel: 'Support PE & Arts/Sports',
     hodName: 'Ms. Beatrice Naserian Lekishon',
     officeLocation: 'Stadium & Cultural Pavilion',
     summary:
-      'Unites physical conditioning, sports physiology, Kenyan choral music, fine art, and theatre production for competitive KSSSA and Kenya Drama Festival talent.',
-    subjects: ['Sports Physiology', 'Physical Education', 'Music', 'Fine Art & Design', 'Theatre Arts'],
+      'Coordinates compulsory Physical Education (PE) and Learner Study support alongside Sports Science, Music, Fine Art, and Theatre Arts for KSSSA and Drama Festival excellence.',
+    subjects: [
+      'Physical Education (PE)',
+      'Sports Physiology',
+      'Music',
+      'Fine Art & Design',
+      'Theatre Arts',
+    ],
   },
 ];
 
@@ -1102,45 +1238,69 @@ export const FEE_SCHEDULE: FeeStructureRow[] = [
 export const DAILY_TIMETABLE: TimetableSlot[] = [
   {
     id: 'slot-morning-prep',
-    time: '06:00 – 07:30',
-    activity: 'Morning Preps & Breakfast',
-    details: 'Quiet supervised study for boarders followed by breakfast and campus inspection.',
+    time: '06:00 – 07:45',
+    activity: 'Morning Boarding Preps & Breakfast',
+    details: 'Quiet supervised morning study for boarders followed by breakfast and campus inspection.',
   },
   {
-    id: 'slot-assembly',
-    time: '07:45 – 08:10',
-    activity: 'Morning Assembly & Mentor Check-In',
-    details: 'National anthem, daily notices, and house mentor guidance on Monday & Friday.',
+    id: 'slot-reporting',
+    time: '08:00 – 08:20',
+    activity: 'Learner Reporting, Roll Call & Assembly',
+    details: 'Mandatory 8:00 AM reporting, daily roll call, school assembly, and class or dormitory house meetings.',
   },
   {
-    id: 'slot-lessons',
-    time: '08:15 – 12:55',
-    activity: 'Core Pathway Lessons & Lab Practicals',
-    details: 'Five 50-minute instructional blocks with a 25-minute morning break at 10:35.',
+    id: 'slot-lessons-1-2',
+    time: '08:20 – 09:40',
+    activity: 'Lessons 1 & 2 (Academic Instruction)',
+    details: 'First two 40-minute lessons across Core, Pathway Elective, and Support subjects.',
+  },
+  {
+    id: 'slot-break-1',
+    time: '09:40 – 09:50',
+    activity: 'First Health Break (10 Minutes)',
+    details: 'Short health break after the first two 40-minute lessons.',
+  },
+  {
+    id: 'slot-lessons-3-4',
+    time: '09:50 – 11:10',
+    activity: 'Lessons 3 & 4 (Academic Instruction)',
+    details: 'Two 40-minute curriculum blocks including wet-lab practicals and ICT sessions.',
+  },
+  {
+    id: 'slot-break-2',
+    time: '11:10 – 11:40',
+    activity: 'Second Health Break (30 Minutes)',
+    details: 'Mid-morning 30-minute health break following Lessons 3 and 4.',
+  },
+  {
+    id: 'slot-lessons-5-6',
+    time: '11:40 – 13:00',
+    activity: 'Lessons 5 & 6 (Academic Instruction)',
+    details: 'Two 40-minute academic lessons preceding the midday lunch break.',
   },
   {
     id: 'slot-lunch',
     time: '13:00 – 14:00',
-    activity: 'Midday Lunch & Rest',
-    details: 'Nutritious hot midday meal served across the main dining hall.',
+    activity: 'Midday Lunch Break (1 Hour)',
+    details: 'One-hour lunch and health break served across the main school dining hall.',
   },
   {
-    id: 'slot-seminars',
-    time: '14:05 – 15:45',
-    activity: 'Afternoon Seminars & Elective Studio',
-    details: 'Project-based CBE portfolio work, computing labs, and humanities seminars.',
+    id: 'slot-lessons-7-8',
+    time: '14:00 – 15:20',
+    activity: 'Lessons 7 & 8 (Academic Instruction)',
+    details: 'Final two 40-minute lessons completing the 8-lesson daily timetable (up to 3:30 PM per MoE directives).',
   },
   {
     id: 'slot-clubs',
-    time: '16:00 – 17:30',
-    activity: 'Sports, Clubs & Cultural Practice',
-    details: 'Football, athletics, KSEF science club, debate, choral verse, and agriculture.',
+    time: '15:20 – 17:30',
+    activity: 'Non-Formal & Co-Curricular Programmes',
+    details: 'Sports, athletics, KSEF science club, debate, choral verse, CSL outreach, and societies after 3:20 PM.',
   },
   {
     id: 'slot-evening-prep',
     time: '19:15 – 21:30',
-    activity: 'Evening Prep & Lights Out',
-    details: 'Structured quiet study in classrooms before dormitory roll call at 21:45.',
+    activity: 'Evening Boarding Prep & Lights Out',
+    details: 'Structured quiet study and personal/group revision before dormitory roll call at 21:45.',
   },
 ];
 
