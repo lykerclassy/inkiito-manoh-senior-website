@@ -421,7 +421,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF8F5] text-[#17202E]">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FAF8F5] text-[#17202E]">
       <a
         href="#main-content"
         className="no-print sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#7D1D25] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"

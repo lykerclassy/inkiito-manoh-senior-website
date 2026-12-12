@@ -1,4 +1,5 @@
 import type {
+  EventRsvpRole,
   SchoolAnnouncement,
   SchoolEvent,
   SchoolNewsPost,
@@ -254,6 +255,117 @@ export function getEventRealtimeStatus(
 
 export function isEventUpcoming(evt: SchoolEvent, nowMs = Date.now()): boolean {
   return getEventRealtimeStatus(evt, nowMs).isUpcoming;
+}
+
+export const EVENT_RSVP_ROLES: EventRsvpRole[] = [
+  'Parent / Guardian',
+  'Prospective Family',
+  'Alumni',
+  'Community Guest',
+];
+
+export interface EventRsvpEligibility {
+  allowedRoles: EventRsvpRole[];
+  isRestricted: boolean;
+  audienceSummary: string;
+  eligibilityNote: string;
+  detailLabel: string;
+  detailPlaceholder: string;
+  detailRequired: boolean;
+  buttonLabel: string;
+}
+
+export function getEventRsvpEligibility(evt: SchoolEvent): EventRsvpEligibility {
+  const configured = Array.isArray(evt.allowedRsvpRoles)
+    ? evt.allowedRsvpRoles.filter((role): role is EventRsvpRole => EVENT_RSVP_ROLES.includes(role))
+    : [];
+
+  let allowedRoles: EventRsvpRole[] = configured;
+
+  if (allowedRoles.length === 0) {
+    const context = `${evt.audience} ${evt.title}`.toLowerCase();
+    const mentionsCommunity =
+      context.includes('community') ||
+      context.includes('entire school') ||
+      context.includes('all ') ||
+      context.includes('visiting school');
+    const mentionsParent = context.includes('parent') || context.includes('guardian');
+    const mentionsAlumni = context.includes('alumni') || context.includes('old boys') || context.includes('old girls');
+    const mentionsProspective = context.includes('prospective') || context.includes('incoming');
+    const mentionsStudentClinic =
+      context.includes('grade 9') ||
+      context.includes('grade 10') ||
+      context.includes('grade 11') ||
+      context.includes('stem learner') ||
+      context.includes('clinic');
+
+    if (
+      (context.includes('enrolled parent') || context.includes('parents only') || mentionsParent) &&
+      !mentionsCommunity &&
+      !mentionsAlumni &&
+      !mentionsProspective &&
+      !mentionsStudentClinic
+    ) {
+      allowedRoles = ['Parent / Guardian'];
+    } else if (mentionsStudentClinic && !mentionsCommunity && !mentionsAlumni) {
+      allowedRoles = ['Parent / Guardian', 'Prospective Family'];
+    } else if (mentionsAlumni && !mentionsParent && !mentionsCommunity && !mentionsProspective) {
+      allowedRoles = ['Alumni'];
+    } else if (mentionsProspective && !mentionsAlumni && !mentionsCommunity) {
+      allowedRoles = ['Prospective Family', 'Parent / Guardian'];
+    } else {
+      allowedRoles = [...EVENT_RSVP_ROLES];
+    }
+  }
+
+  const isRestricted = allowedRoles.length < EVENT_RSVP_ROLES.length;
+  const audienceSummary = evt.audience.trim() || allowedRoles.join(', ');
+
+  let detailLabel = 'Learner Name / School / Affiliation (Optional)';
+  let detailPlaceholder = 'e.g. Parent of Grade 10 learner, Alumni, or Visiting School';
+  let detailRequired = false;
+  let buttonLabel = 'RSVP to Attend';
+
+  if (allowedRoles.length === 1 && allowedRoles[0] === 'Parent / Guardian') {
+    detailLabel = 'Enrolled Learner Full Name & Grade / Admission No. *';
+    detailPlaceholder = 'e.g. Brian Leteipa — Grade 10 STEM (Adm. 456011)';
+    detailRequired = true;
+    buttonLabel = 'RSVP (Parents Only)';
+  } else if (allowedRoles.length === 1 && allowedRoles[0] === 'Alumni') {
+    detailLabel = 'Alumni Graduation Year & Boarding House *';
+    detailPlaceholder = 'e.g. Class of 2022 · Mara House';
+    detailRequired = true;
+    buttonLabel = 'RSVP (Alumni Only)';
+  } else if (allowedRoles.length === 1 && allowedRoles[0] === 'Prospective Family') {
+    detailLabel = 'Prospective Learner Name & Current Junior School *';
+    detailPlaceholder = 'e.g. Faith Naserian — Grade 9, Oloosirkon Primary';
+    detailRequired = true;
+    buttonLabel = 'RSVP (Prospective Only)';
+  } else if (isRestricted) {
+    detailLabel = 'Invited Learner / Participant Name, Grade & School *';
+    detailPlaceholder = 'e.g. Grade 9/10 Learner Name · Current School or Pathway';
+    detailRequired = true;
+    buttonLabel = 'RSVP (Invited Group)';
+  }
+
+  const eligibilityNote = evt.rsvpEligibilityNote?.trim()
+    ? evt.rsvpEligibilityNote.trim()
+    : !evt.rsvpAvailable
+    ? `By school notice for ${audienceSummary}. Public online RSVP is not open.`
+    : isRestricted
+    ? `Strictly limited to: ${allowedRoles.join(', ')} (${audienceSummary}). Uninvited visitor categories should not register.`
+    : `Open to ${audienceSummary}.`;
+
+  return {
+    allowedRoles,
+    isRestricted,
+    audienceSummary,
+    eligibilityNote,
+    detailLabel,
+    detailPlaceholder,
+    detailRequired,
+    buttonLabel,
+  };
 }
 
 export function sortEventsChronologically(

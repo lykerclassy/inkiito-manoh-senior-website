@@ -225,6 +225,12 @@ export interface AchievementItem {
   imageAlt?: string;
 }
 
+export type EventRsvpRole =
+  | 'Parent / Guardian'
+  | 'Prospective Family'
+  | 'Alumni'
+  | 'Community Guest';
+
 export interface SchoolEvent {
   id: string;
   title: string;
@@ -236,6 +242,8 @@ export interface SchoolEvent {
   audience: string;
   description: string;
   rsvpAvailable: boolean;
+  allowedRsvpRoles?: EventRsvpRole[];
+  rsvpEligibilityNote?: string;
 }
 
 export interface LeadershipMember {
@@ -463,7 +471,10 @@ export interface EventRsvpRecord {
   email: string;
   phone: string;
   guestCount: number;
-  role: 'Parent / Guardian' | 'Prospective Family' | 'Alumni' | 'Community Guest';
+  role: EventRsvpRole;
+  targetAudience?: string;
+  eligibilityDetail?: string;
+  eligibilityConfirmed?: boolean;
   submittedAt: string;
   consentAccepted?: boolean;
   consentAcceptedAt?: string;

@@ -125,7 +125,7 @@ export function Footer({
           className="mb-12 rounded-lg border border-white/15 bg-[#16355E] p-6 sm:p-8"
         >
           <div className="grid items-center gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-5">
+            <div className="min-w-0 lg:col-span-5">
               <p className="text-xs font-semibold tracking-wider text-slate-300 uppercase">
                 School Newsletter &amp; Term Circulars
               </p>
@@ -141,13 +141,13 @@ export function Footer({
               </p>
             </div>
 
-            <div className="lg:col-span-7">
+            <div className="min-w-0 lg:col-span-7">
               <form
                 onSubmit={handleSubscribe}
                 noValidate
                 className="grid gap-3 sm:grid-cols-12 sm:items-end"
               >
-                <div className="sm:col-span-4">
+                <div className="min-w-0 sm:col-span-4">
                   <label
                     htmlFor="footer-newsletter-role"
                     className="block text-xs font-medium text-slate-300"
@@ -168,7 +168,7 @@ export function Footer({
                   </select>
                 </div>
 
-                <div className="sm:col-span-5">
+                <div className="min-w-0 sm:col-span-5">
                   <label
                     htmlFor="footer-newsletter-email"
                     className="block text-xs font-medium text-slate-300"
@@ -189,7 +189,7 @@ export function Footer({
                   />
                 </div>
 
-                <div className="sm:col-span-3">
+                <div className="min-w-0 sm:col-span-3">
                   <button
                     type="submit"
                     disabled={submitting}
@@ -199,7 +199,7 @@ export function Footer({
                   </button>
                 </div>
 
-                <div className="sm:col-span-12">
+                <div className="min-w-0 sm:col-span-12">
                   <ConsentCheckbox
                     id="footer-newsletter-consent"
                     variant="dark"
@@ -237,7 +237,7 @@ export function Footer({
 
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12">
           {/* School Identity */}
-          <div className="lg:col-span-4">
+          <div className="min-w-0 lg:col-span-4">
             <div className="flex items-center gap-4">
               <ImageWithFallback
                 src={SCHOOL_LOGO_PATH}
@@ -312,7 +312,7 @@ export function Footer({
           </div>
 
           {/* Academics & Admissions */}
-          <div className="lg:col-span-3">
+          <div className="min-w-0 lg:col-span-3">
             <h3 className="font-sans text-xs font-semibold tracking-wider text-white uppercase">
               School Portal
             </h3>
@@ -358,7 +358,7 @@ export function Footer({
           </div>
 
           {/* Campus & Bulletins */}
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
             <h3 className="font-sans text-xs font-semibold tracking-wider text-white uppercase">
               Campus &amp; Staff
             </h3>

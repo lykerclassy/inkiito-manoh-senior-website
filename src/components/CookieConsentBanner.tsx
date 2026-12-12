@@ -84,11 +84,11 @@ export function CookieConsentBanner({
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 onClick={onOpenPreferences}
-                className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md border border-white/25 px-3 py-1.5 text-xs font-medium text-slate-100 transition-colors hover:bg-white/10"
+                className="col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-white/25 px-3 py-1.5 text-xs font-medium text-slate-100 transition-colors hover:bg-white/10 sm:col-span-1"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Preferences</span>
@@ -96,14 +96,14 @@ export function CookieConsentBanner({
               <button
                 type="button"
                 onClick={onAcceptEssentialOnly}
-                className="inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-md border border-white/30 bg-[#16355E] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E4478]"
+                className="inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-md border border-white/30 bg-[#16355E] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E4478] sm:px-3.5"
               >
                 Essential Only
               </button>
               <button
                 type="button"
                 onClick={onAcceptAll}
-                className="inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-md bg-[#7D1D25] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#5F1319]"
+                className="inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-md bg-[#7D1D25] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#5F1319] sm:px-4"
               >
                 Accept All
               </button>
@@ -193,7 +193,7 @@ export function CookieConsentBanner({
                 </div>
 
                 <label className="flex cursor-pointer items-start justify-between gap-4 rounded-md border border-[#E4DFD5] bg-white p-4 hover:bg-[#FAF8F5]/60">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-[#0E233F]">
                       Functional Site Preferences
                     </p>
@@ -210,7 +210,7 @@ export function CookieConsentBanner({
                 </label>
 
                 <label className="flex cursor-pointer items-start justify-between gap-4 rounded-md border border-[#E4DFD5] bg-white p-4 hover:bg-[#FAF8F5]/60">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-[#0E233F]">
                       External Maps &amp; Media Links
                     </p>

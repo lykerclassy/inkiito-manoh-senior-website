@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Calendar, CheckCircle2, MapPin, X } from 'lucide-react';
+import { Calendar, CheckCircle2, MapPin, ShieldAlert, Users, X } from 'lucide-react';
 import { PRIVACY_POLICY_VERSION } from '../data/schoolData';
-import type { EventRsvpRecord, PageRoute, SchoolEvent } from '../types/school';
+import type { EventRsvpRecord, EventRsvpRole, PageRoute, SchoolEvent } from '../types/school';
+import { getEventRsvpEligibility } from '../utils/schoolUtils';
 import { ConsentCheckbox } from './ConsentCheckbox';
 
 interface EventRsvpModalProps {
@@ -21,12 +22,16 @@ export function EventRsvpModal({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [guests, setGuests] = useState('2');
-  const [role, setRole] = useState<EventRsvpRecord['role']>('Prospective Family');
+  const [role, setRole] = useState<EventRsvpRole>('Parent / Guardian');
+  const [eligibilityDetail, setEligibilityDetail] = useState('');
+  const [eligibilityConfirmed, setEligibilityConfirmed] = useState(false);
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [inlineNotice, setInlineNotice] = useState<'privacy' | 'cookies' | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<EventRsvpRecord | null>(null);
+
+  const eligibility = event ? getEventRsvpEligibility(event) : null;
 
   const handleResetAndClose = () => {
     setSubmitted(null);
@@ -34,7 +39,9 @@ export function EventRsvpModal({
     setEmail('');
     setPhone('');
     setGuests('2');
-    setRole('Prospective Family');
+    setRole(eligibility?.allowedRoles[0] ?? 'Parent / Guardian');
+    setEligibilityDetail('');
+    setEligibilityConfirmed(false);
     setConsentAccepted(false);
     setInlineNotice(null);
     setError('');
@@ -42,11 +49,16 @@ export function EventRsvpModal({
   };
 
   useEffect(() => {
+    if (!event) return;
+    const nextEligibility = getEventRsvpEligibility(event);
     setSubmitted(null);
+    setRole(nextEligibility.allowedRoles[0] ?? 'Parent / Guardian');
+    setEligibilityDetail('');
+    setEligibilityConfirmed(!nextEligibility.isRestricted);
     setConsentAccepted(false);
     setInlineNotice(null);
     setError('');
-  }, [event?.id]);
+  }, [event]);
 
   useEffect(() => {
     if (!event) return;
@@ -56,16 +68,7 @@ export function EventRsvpModal({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSubmitted(null);
-        setFullName('');
-        setEmail('');
-        setPhone('');
-        setGuests('2');
-        setRole('Prospective Family');
-        setConsentAccepted(false);
-        setInlineNotice(null);
-        setError('');
-        onClose();
+        handleResetAndClose();
       }
     };
 
@@ -74,20 +77,41 @@ export function EventRsvpModal({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [event, onClose]);
+  });
 
-  if (!event) return null;
+  if (!event || !eligibility) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!event.rsvpAvailable) {
+      setError(`Online RSVP is closed for this event. Attendance is strictly by invitation (${event.audience}).`);
+      return;
+    }
+    if (!eligibility.allowedRoles.includes(role)) {
+      setError(
+        `Only ${eligibility.allowedRoles.join(', ')} may register for this event (${event.audience}).`
+      );
+      return;
+    }
     if (!fullName.trim() || (!phone.trim() && !email.trim())) {
       setError('Please enter your full name and a phone number or email address.');
+      return;
+    }
+    if (eligibility.detailRequired && eligibilityDetail.trim().length < 3) {
+      setError(`Please provide: ${eligibility.detailLabel.replace(/\s*\*$/, '')}.`);
+      return;
+    }
+    if (eligibility.isRestricted && !eligibilityConfirmed) {
+      setError(
+        `Please confirm that you belong to the invited target group (${eligibility.audienceSummary}).`
+      );
       return;
     }
     if (!consentAccepted) {
       setError('Please accept the Privacy Policy and data processing consent before confirming RSVP.');
       return;
     }
+
     setError('');
     setSubmitting(true);
     try {
@@ -100,12 +124,19 @@ export function EventRsvpModal({
         phone: phone.trim(),
         guestCount: Number(guests) || 1,
         role,
+        targetAudience: eligibility.audienceSummary,
+        eligibilityDetail: eligibilityDetail.trim() || `${role} — ${eligibility.audienceSummary}`,
+        eligibilityConfirmed: true,
         consentAccepted: true,
         consentPolicyVersion: PRIVACY_POLICY_VERSION,
       });
       setSubmitted(saved);
-    } catch {
-      setError('Unable to save your RSVP right now. Please try again in a moment.');
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to save your RSVP right now. Please try again in a moment.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -128,7 +159,11 @@ export function EventRsvpModal({
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E4DFD5] bg-[#FAF8F5] px-5 py-4 sm:px-7 sm:py-5">
           <div className="min-w-0">
             <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-              {submitted ? 'Registration Confirmed' : 'Event Registration'}
+              {submitted
+                ? 'Registration Confirmed'
+                : eligibility.isRestricted
+                ? 'Targeted Event Registration'
+                : 'Event Registration'}
             </p>
             <h3
               id="rsvp-modal-title"
@@ -168,8 +203,8 @@ export function EventRsvpModal({
               <p className="mt-4 text-base leading-relaxed text-[#4E5968]">
                 Thank you,{' '}
                 <span className="font-semibold text-[#0E233F]">{submitted.fullName}</span>. Your
-                registration for{' '}
-                <span className="font-semibold text-[#0E233F]">{submitted.eventTitle}</span> (
+                registration as <span className="font-semibold text-[#0E233F]">{submitted.role}</span>{' '}
+                for <span className="font-semibold text-[#0E233F]">{submitted.eventTitle}</span> (
                 <span className="tabular-nums">{submitted.guestCount}</span>{' '}
                 {submitted.guestCount === 1 ? 'guest' : 'guests'}) has been saved to the events
                 roster.
@@ -179,6 +214,11 @@ export function EventRsvpModal({
                 <p className="mt-1">
                   {event.time} · {event.venue}
                 </p>
+                {submitted.eligibilityDetail && (
+                  <p className="mt-1 text-xs text-[#64748B]">
+                    Recorded Affiliation: {submitted.eligibilityDetail}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -190,6 +230,23 @@ export function EventRsvpModal({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              {/* Target Group Eligibility Notice */}
+              <div className="rounded-md border border-[#D6CFC2] bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#2F3744]">
+                <div className="flex items-start gap-2.5">
+                  {eligibility.isRestricted ? (
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#7D1D25]" aria-hidden="true" />
+                  ) : (
+                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#0E233F]" aria-hidden="true" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#0E233F]">
+                      Invited Target Group: {eligibility.audienceSummary}
+                    </p>
+                    <p className="mt-0.5 text-[#4E5968]">{eligibility.eligibilityNote}</p>
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <label
                   htmlFor="rsvp-name"
@@ -249,19 +306,25 @@ export function EventRsvpModal({
                     htmlFor="rsvp-role"
                     className="block text-sm font-medium text-[#0E233F]"
                   >
-                    Visitor Category
+                    Eligible Visitor Category *
                   </label>
                   <select
                     id="rsvp-role"
                     value={role}
-                    onChange={(e) => setRole(e.target.value as EventRsvpRecord['role'])}
+                    onChange={(e) => setRole(e.target.value as EventRsvpRole)}
                     className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-base text-[#0E233F] focus:border-[#0E233F] focus:outline-none sm:text-sm"
                   >
-                    <option value="Prospective Family">Prospective Family</option>
-                    <option value="Parent / Guardian">Parent / Guardian</option>
-                    <option value="Alumni">Alumni</option>
-                    <option value="Community Guest">Community Guest</option>
+                    {eligibility.allowedRoles.map((allowedRole) => (
+                      <option key={allowedRole} value={allowedRole}>
+                        {allowedRole}
+                      </option>
+                    ))}
                   </select>
+                  {eligibility.isRestricted && (
+                    <p className="mt-1 text-[11px] font-medium text-[#7D1D25]">
+                      Only categories invited to this event are selectable.
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -284,6 +347,47 @@ export function EventRsvpModal({
                   </select>
                 </div>
               </div>
+
+              <div>
+                <label
+                  htmlFor="rsvp-eligibility-detail"
+                  className="block text-sm font-medium text-[#0E233F]"
+                >
+                  {eligibility.detailLabel}
+                </label>
+                <input
+                  id="rsvp-eligibility-detail"
+                  type="text"
+                  required={eligibility.detailRequired}
+                  value={eligibilityDetail}
+                  onChange={(e) => {
+                    setEligibilityDetail(e.target.value);
+                    if (error) setError('');
+                  }}
+                  placeholder={eligibility.detailPlaceholder}
+                  className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white px-3.5 py-2 text-base text-[#0E233F] placeholder:text-slate-400 focus:border-[#0E233F] focus:outline-none sm:text-sm"
+                />
+              </div>
+
+              {eligibility.isRestricted && (
+                <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#D6CFC2] bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#2F3744]">
+                  <input
+                    id="rsvp-eligibility-confirm"
+                    type="checkbox"
+                    checked={eligibilityConfirmed}
+                    onChange={(e) => {
+                      setEligibilityConfirmed(e.target.checked);
+                      if (e.target.checked && error) setError('');
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[#7D1D25]"
+                  />
+                  <span>
+                    I confirm that I am part of the invited target group (
+                    <strong>{eligibility.audienceSummary}</strong>) and understand that visitors
+                    outside this group cannot RSVP or be admitted to this session.
+                  </span>
+                </label>
+              )}
 
               <ConsentCheckbox
                 id="rsvp-consent"

@@ -895,6 +895,9 @@ export const UPCOMING_EVENTS: SchoolEvent[] = [
     description:
       'A full-day celebration of Maa and Kenyan heritage featuring inter-house folk music, traditional attire showcases, choral verse, and student art exhibitions.',
     rsvpAvailable: true,
+    allowedRsvpRoles: ['Parent / Guardian', 'Prospective Family', 'Alumni', 'Community Guest'],
+    rsvpEligibilityNote:
+      'Open to enrolled parents, alumni, prospective families, and local community guests.',
   },
   {
     id: 'evt-stem-symposium',
@@ -904,10 +907,13 @@ export const UPCOMING_EVENTS: SchoolEvent[] = [
     isoDate: '2027-01-15',
     time: '9:30 AM – 2:00 PM',
     venue: 'Inkiito Science & Computing Complex',
-    audience: 'Grade 9 & Grade 10 STEM Learners',
+    audience: 'Grade 9 & Grade 10 STEM Learners (with Parents/Teachers)',
     description:
       'Hands-on robotics, solar engineering, and environmental biology workshops hosted by our KSEF national finalist mentors and partner university lecturers.',
     rsvpAvailable: true,
+    allowedRsvpRoles: ['Parent / Guardian', 'Prospective Family'],
+    rsvpEligibilityNote:
+      'Restricted exclusively to Grade 9 & Grade 10 STEM learners accompanied by a parent, guardian, or science teacher.',
   },
   {
     id: 'evt-academic-day',
@@ -917,10 +923,13 @@ export const UPCOMING_EVENTS: SchoolEvent[] = [
     isoDate: '2027-02-13',
     time: '8:00 AM – 3:30 PM',
     venue: 'Senior Classroom Wings A & B',
-    audience: 'Enrolled Parents & Guardians',
+    audience: 'Enrolled Parents & Guardians Only',
     description:
       'Individual learner progress reviews across continuous assessment portfolios, pathway subject selection check-ins, and university career advising.',
     rsvpAvailable: false,
+    allowedRsvpRoles: ['Parent / Guardian'],
+    rsvpEligibilityNote:
+      'Strictly for enrolled Inkiito Manoh Senior School parents and legal guardians only.',
   },
   {
     id: 'evt-athletics-gala',
@@ -930,10 +939,13 @@ export const UPCOMING_EVENTS: SchoolEvent[] = [
     isoDate: '2027-02-26',
     time: '10:00 AM – 5:00 PM',
     venue: 'Inkiito Manoh Stadium Pitch',
-    audience: 'Entire School & Visiting Schools',
+    audience: 'Entire School, Parents, Alumni & Visiting Schools',
     description:
       'Annual track, field, football, and netball finals competing for the Founders Shield across our three dormitories: Isavo, Mara, and Amboseli.',
     rsvpAvailable: true,
+    allowedRsvpRoles: ['Parent / Guardian', 'Prospective Family', 'Alumni', 'Community Guest'],
+    rsvpEligibilityNote:
+      'Open to school parents, alumni, visiting school delegations, and community supporters.',
   },
 ];
 

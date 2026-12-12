@@ -21,6 +21,7 @@ import type {
   AchievementItem,
   AnnouncementKind,
   CloudinaryConfig,
+  EventRsvpRole,
   HeroSlide,
   MediaPresetKey,
   PageRoute,
@@ -32,8 +33,10 @@ import type {
   SiteAvailabilityConfig,
 } from '../../types/school';
 import {
+  EVENT_RSVP_ROLES,
   generateNewsSlug,
   getAnnouncementRealtimeStatus,
+  getEventRsvpEligibility,
   getNewsPostSlug,
 } from '../../utils/schoolUtils';
 import {
@@ -1163,6 +1166,8 @@ export function AdminEventsHonoursPanel({
   const [evtAudience, setEvtAudience] = useState('Students, Parents & Community');
   const [evtDesc, setEvtDesc] = useState('');
   const [evtRsvp, setEvtRsvp] = useState(true);
+  const [evtAllowedRoles, setEvtAllowedRoles] = useState<EventRsvpRole[]>([...EVENT_RSVP_ROLES]);
+  const [evtEligibilityNote, setEvtEligibilityNote] = useState('');
 
   const resetEvtForm = () => {
     setEditingEvtId(null);
@@ -1175,12 +1180,24 @@ export function AdminEventsHonoursPanel({
     setEvtAudience('Students, Parents & Community');
     setEvtDesc('');
     setEvtRsvp(true);
+    setEvtAllowedRoles([...EVENT_RSVP_ROLES]);
+    setEvtEligibilityNote('');
+  };
+
+  const handleToggleEvtRole = (role: EventRsvpRole) => {
+    setEvtAllowedRoles((prev) =>
+      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
+    );
   };
 
   const handleEvtSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!evtTitle.trim() || !evtDate.trim() || !evtDesc.trim()) {
       onNotifyError('Please enter event title, display date, and description.');
+      return;
+    }
+    if (evtRsvp && evtAllowedRoles.length === 0) {
+      onNotifyError('Select at least one invited visitor category allowed to RSVP.');
       return;
     }
     const payload: SchoolEvent = {
@@ -1194,6 +1211,11 @@ export function AdminEventsHonoursPanel({
       audience: evtAudience.trim() || 'School Community',
       description: evtDesc.trim(),
       rsvpAvailable: evtRsvp,
+      allowedRsvpRoles:
+        evtAllowedRoles.length > 0 ? evtAllowedRoles : ['Parent / Guardian'],
+      ...(evtEligibilityNote.trim()
+        ? { rsvpEligibilityNote: evtEligibilityNote.trim() }
+        : {}),
     };
     if (editingEvtId) {
       onUpdateEvent(payload);
@@ -1363,6 +1385,44 @@ export function AdminEventsHonoursPanel({
             />
             <span>Enable public visitor RSVP button</span>
           </label>
+
+          <div className="space-y-2 rounded border border-[#D4CEC2] bg-white p-3">
+            <p className="text-[11px] font-semibold tracking-wider text-[#0E233F] uppercase">
+              Invited Visitor Categories Allowed to RSVP
+            </p>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+              {EVENT_RSVP_ROLES.map((roleOption) => {
+                const checked = evtAllowedRoles.includes(roleOption);
+                return (
+                  <label
+                    key={roleOption}
+                    className="flex cursor-pointer items-center gap-2 text-xs text-[#2F3744]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => handleToggleEvtRole(roleOption)}
+                      className="h-3.5 w-3.5 shrink-0 accent-[#7D1D25]"
+                    />
+                    <span>{roleOption}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <div>
+              <label className="mt-1 block text-[11px] font-semibold text-[#4A5568]">
+                Eligibility / Gate Restriction Note (Optional)
+              </label>
+              <input
+                type="text"
+                value={evtEligibilityNote}
+                onChange={(e) => setEvtEligibilityNote(e.target.value)}
+                placeholder="e.g. Restricted to Grade 10 learners and their parents/guardians."
+                className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] bg-[#FAF8F5] px-2.5 text-xs"
+              />
+            </div>
+          </div>
+
           <div className="flex gap-2">
             <button
               type="submit"
@@ -1387,52 +1447,63 @@ export function AdminEventsHonoursPanel({
           <h3 className="font-serif text-lg font-bold text-[#0E233F]">
             Calendar Events ({events.length})
           </h3>
-          {events.map((evt) => (
-            <div
-              key={evt.id}
-              className="flex flex-col justify-between gap-2 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:flex-row sm:items-center"
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#7D1D25]">
-                  {evt.category} · {evt.date} · {evt.venue} · {evt.audience}
-                </p>
-                <p className="font-serif font-bold text-[#0E233F]">{evt.title}</p>
-                <p className="mt-1 text-xs text-[#4A5568]">{evt.description}</p>
+          {events.map((evt) => {
+            const evtEligibility = getEventRsvpEligibility(evt);
+            return (
+              <div
+                key={evt.id}
+                className="flex flex-col justify-between gap-2 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#7D1D25]">
+                    {evt.category} · {evt.date} · {evt.venue} · {evt.audience}
+                  </p>
+                  <p className="font-serif font-bold text-[#0E233F]">{evt.title}</p>
+                  <p className="mt-1 text-xs text-[#4A5568]">{evt.description}</p>
+                  <p className="mt-1 text-[11px] font-medium text-[#0E233F]">
+                    RSVP Access:{' '}
+                    {evt.rsvpAvailable
+                      ? evtEligibility.allowedRoles.join(', ')
+                      : `Invitation Only (${evt.audience})`}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingEvtId(evt.id);
+                      setEvtTitle(evt.title);
+                      setEvtCategory(evt.category);
+                      setEvtDate(evt.date);
+                      setEvtIsoDate(evt.isoDate);
+                      setEvtTime(evt.time);
+                      setEvtVenue(evt.venue);
+                      setEvtAudience(evt.audience);
+                      setEvtDesc(evt.description);
+                      setEvtRsvp(evt.rsvpAvailable);
+                      setEvtAllowedRoles(getEventRsvpEligibility(evt).allowedRoles);
+                      setEvtEligibilityNote(evt.rsvpEligibilityNote ?? '');
+                    }}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#0E233F]"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteEvent(evt.id);
+                      onNotifySuccess(`Removed event “${evt.title}”.`);
+                    }}
+                    aria-label={`Delete ${evt.title}`}
+                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-2.5 text-xs text-[#7D1D25]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-              <div className="flex shrink-0 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingEvtId(evt.id);
-                    setEvtTitle(evt.title);
-                    setEvtCategory(evt.category);
-                    setEvtDate(evt.date);
-                    setEvtIsoDate(evt.isoDate);
-                    setEvtTime(evt.time);
-                    setEvtVenue(evt.venue);
-                    setEvtAudience(evt.audience);
-                    setEvtDesc(evt.description);
-                    setEvtRsvp(evt.rsvpAvailable);
-                  }}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D4CEC2] px-2.5 text-xs font-semibold text-[#0E233F]"
-                >
-                  <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onDeleteEvent(evt.id);
-                    onNotifySuccess(`Removed event “${evt.title}”.`);
-                  }}
-                  aria-label={`Delete ${evt.title}`}
-                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-[#D4CEC2] px-2.5 text-xs text-[#7D1D25]"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

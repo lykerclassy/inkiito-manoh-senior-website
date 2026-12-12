@@ -27,7 +27,7 @@ export function PrivacyPolicyPage({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-12 lg:grid-cols-12">
             {/* Editorial Table of Contents & Controller Summary */}
-            <aside className="lg:col-span-4">
+            <aside className="min-w-0 lg:col-span-4">
               <div className="rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 lg:sticky lg:top-24">
                 <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
                   Policy Reference · v{PRIVACY_POLICY_VERSION}
@@ -90,7 +90,7 @@ export function PrivacyPolicyPage({
             </aside>
 
             {/* Long-form Policy Body */}
-            <article className="max-w-3xl space-y-10 text-[15.5px] leading-[1.78] text-[#2F3744] lg:col-span-8">
+            <article className="min-w-0 max-w-3xl space-y-10 text-[15.5px] leading-[1.78] text-[#2F3744] lg:col-span-8">
               <section className="border-b border-[#E4DFD5] pb-8">
                 <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
                   01. Scope &amp; Legal Commitment
@@ -284,7 +284,7 @@ export function PrivacyPolicyPage({
                   To exercise any of these rights, please email{' '}
                   <a
                     href={`mailto:${schoolProfile.generalEmail}?subject=Data%20Protection%20Request`}
-                    className="font-semibold text-[#7D1D25] underline underline-offset-4"
+                    className="break-all font-semibold text-[#7D1D25] underline underline-offset-4"
                   >
                     {schoolProfile.generalEmail}
                   </a>{' '}
@@ -293,18 +293,18 @@ export function PrivacyPolicyPage({
                 </p>
               </section>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                 <button
                   type="button"
                   onClick={() => onNavigate('cookies')}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#0E233F] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#16355E]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-[#0E233F] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#16355E] sm:w-auto"
                 >
                   View Cookie &amp; Storage Policy
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('contact')}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#D4CEC2] bg-[#FAF8F5] px-5 py-2.5 text-sm font-semibold text-[#0E233F] transition-colors hover:bg-[#F2EFE9]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md border border-[#D4CEC2] bg-[#FAF8F5] px-5 py-2.5 text-sm font-semibold text-[#0E233F] transition-colors hover:bg-[#F2EFE9] sm:w-auto"
                 >
                   Contact School Office
                 </button>

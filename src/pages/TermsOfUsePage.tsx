@@ -20,7 +20,7 @@ export function TermsOfUsePage({ schoolProfile, onNavigate }: TermsOfUsePageProp
 
       <section className="bg-white py-16 sm:py-20">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <article className="space-y-10 text-[15.5px] leading-[1.78] text-[#2F3744]">
+          <article className="min-w-0 space-y-10 text-[15.5px] leading-[1.78] text-[#2F3744]">
             <section className="border-b border-[#E4DFD5] pb-8">
               <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
                 01. Acceptance of Terms
@@ -118,24 +118,24 @@ export function TermsOfUsePage({ schoolProfile, onNavigate }: TermsOfUsePageProp
                 regarding these terms or official school notices may be directed to{' '}
                 <a
                   href={`mailto:${schoolProfile.generalEmail}`}
-                  className="font-semibold text-[#7D1D25] underline underline-offset-4"
+                  className="break-all font-semibold text-[#7D1D25] underline underline-offset-4"
                 >
                   {schoolProfile.generalEmail}
                 </a>{' '}
                 or <span className="font-semibold tabular-nums">{schoolProfile.phone}</span>.
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <button
                   type="button"
                   onClick={() => onNavigate('privacy')}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#0E233F] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#16355E]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-[#0E233F] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#16355E] sm:w-auto"
                 >
                   Privacy &amp; Data Protection Policy
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('cookies')}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-[#D4CEC2] bg-[#FAF8F5] px-5 py-2.5 text-sm font-semibold text-[#0E233F] transition-colors hover:bg-[#F2EFE9]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md border border-[#D4CEC2] bg-[#FAF8F5] px-5 py-2.5 text-sm font-semibold text-[#0E233F] transition-colors hover:bg-[#F2EFE9] sm:w-auto"
                 >
                   Cookie &amp; Storage Notice
                 </button>

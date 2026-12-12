@@ -20,7 +20,9 @@ import type {
   NewsletterSubscriber,
   NewsletterSubscriberRole,
   SchoolCmsState,
+  SchoolEvent,
 } from '../types/school';
+import { getEventRsvpEligibility } from '../utils/schoolUtils';
 
 export type SiteSectionId = 'identity' | 'academics' | 'bulletins' | 'media' | 'settings';
 
@@ -309,13 +311,49 @@ export async function createContactMessageDoc(
 }
 
 export async function createEventRsvpDoc(
-  payload: Omit<EventRsvpRecord, 'id' | 'submittedAt'>
+  payload: Omit<EventRsvpRecord, 'id' | 'submittedAt'>,
+  targetEvent?: SchoolEvent
 ): Promise<EventRsvpRecord> {
   if (payload.consentAccepted !== true) {
     throw new Error('Explicit privacy and data processing consent is required.');
   }
+  if (payload.eligibilityConfirmed === false) {
+    throw new Error('Please confirm you belong to the invited target group for this event.');
+  }
+
+  let audienceSummary = (payload.targetAudience || targetEvent?.audience || payload.role).trim();
+  if (targetEvent) {
+    if (!targetEvent.rsvpAvailable) {
+      throw new Error(
+        `Online RSVP is closed for "${targetEvent.title}". Attendance is by invitation only (${targetEvent.audience}).`
+      );
+    }
+    const eligibility = getEventRsvpEligibility(targetEvent);
+    audienceSummary = eligibility.audienceSummary;
+    if (!eligibility.allowedRoles.includes(payload.role)) {
+      throw new Error(
+        `Only ${eligibility.allowedRoles.join(', ')} are invited to RSVP for "${targetEvent.title}".`
+      );
+    }
+    if (
+      eligibility.detailRequired &&
+      (!payload.eligibilityDetail || payload.eligibilityDetail.trim().length < 2)
+    ) {
+      throw new Error(
+        `Please enter ${eligibility.detailLabel.replace(/\s*\*$/, '')}.`
+      );
+    }
+  }
+
   const nowIso = new Date().toISOString();
   const id = `rsvp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const normalizedTargetAudience = audienceSummary.slice(0, 200) || payload.role;
+  const normalizedEligibilityDetail =
+    (payload.eligibilityDetail?.trim() || `${payload.role} — ${normalizedTargetAudience}`).slice(
+      0,
+      160
+    );
+
   const record: EventRsvpRecord = {
     id,
     eventId: payload.eventId.trim().slice(0, 128),
@@ -326,6 +364,9 @@ export async function createEventRsvpDoc(
     phone: payload.phone.trim().slice(0, 40),
     guestCount: Math.max(1, Math.min(20, Math.round(payload.guestCount || 1))),
     role: payload.role,
+    targetAudience: normalizedTargetAudience,
+    eligibilityDetail: normalizedEligibilityDetail,
+    eligibilityConfirmed: true,
     submittedAt: nowIso,
     consentAccepted: true,
     consentAcceptedAt: (payload.consentAcceptedAt || nowIso).slice(0, 64),
@@ -449,6 +490,13 @@ export async function fetchAdminInboxRecords(): Promise<{
         phone: String(r.phone ?? ''),
         guestCount: Number(r.guestCount ?? 1),
         role: (r.role as EventRsvpRecord['role']) ?? 'Community Guest',
+        ...(typeof r.targetAudience === 'string' ? { targetAudience: r.targetAudience } : {}),
+        ...(typeof r.eligibilityDetail === 'string'
+          ? { eligibilityDetail: r.eligibilityDetail }
+          : {}),
+        ...(typeof r.eligibilityConfirmed === 'boolean'
+          ? { eligibilityConfirmed: r.eligibilityConfirmed }
+          : {}),
         submittedAt: formatTs(r.createdAt, String(r.submittedAt ?? '')),
         ...(typeof r.consentAccepted === 'boolean' ? { consentAccepted: r.consentAccepted } : {}),
         ...(typeof r.consentAcceptedAt === 'string'

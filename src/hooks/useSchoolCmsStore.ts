@@ -1389,7 +1389,8 @@ export function useSchoolCmsStore() {
   const addEventRsvp = async (
     payload: Omit<EventRsvpRecord, 'id' | 'submittedAt'>
   ): Promise<EventRsvpRecord> => {
-    const record = await createEventRsvpDoc(payload);
+    const matchingEvent = cmsRef.current.events.find((evt) => evt.id === payload.eventId);
+    const record = await createEventRsvpDoc(payload, matchingEvent);
     setCms((prev) => {
       const next = {
         ...prev,
@@ -1419,7 +1420,7 @@ export function useSchoolCmsStore() {
 
   const exportEventRsvpsCsv = () => {
     const header =
-      'Event Title,Event Date,Guest Name,Email,Phone,Guests,Role,Submitted At,Consent Accepted,Consent Timestamp,Policy Version';
+      'Event Title,Event Date,Guest Name,Email,Phone,Guests,Role,Target Group,Verification Detail,Eligibility Confirmed,Submitted At,Consent Accepted,Consent Timestamp,Policy Version';
     const rows = cms.eventRsvps.map((r) =>
       [
         escapeCsv(r.eventTitle),
@@ -1429,6 +1430,9 @@ export function useSchoolCmsStore() {
         escapeCsv(r.phone),
         escapeCsv(String(r.guestCount)),
         escapeCsv(r.role),
+        escapeCsv(r.targetAudience ?? ''),
+        escapeCsv(r.eligibilityDetail ?? ''),
+        escapeCsv(r.eligibilityConfirmed ? 'Yes' : 'Legacy'),
         escapeCsv(r.submittedAt),
         escapeCsv(r.consentAccepted ? 'Yes' : 'Pre-consent archive'),
         escapeCsv(r.consentAcceptedAt ?? ''),

@@ -330,6 +330,12 @@ export function AdminSubmissionsInboxPanel({
                       Phone: <span className="font-mono">{rsvp.phone || '—'}</span> · Email:{' '}
                       {rsvp.email || '—'} · Logged {formatShortDate(rsvp.submittedAt)}
                     </p>
+                    {(rsvp.eligibilityDetail || rsvp.targetAudience) && (
+                      <p className="mt-1 break-words text-xs font-medium text-[#0E233F]">
+                        {rsvp.targetAudience ? `Target: ${rsvp.targetAudience} · ` : ''}
+                        {rsvp.eligibilityDetail ? `Affiliation: ${rsvp.eligibilityDetail}` : ''}
+                      </p>
+                    )}
                     <p className="mt-1 text-[11px] font-medium text-[#64748B]">
                       {rsvp.consentAccepted
                         ? `Consent Confirmed · v${rsvp.consentPolicyVersion || '2026-12'}`

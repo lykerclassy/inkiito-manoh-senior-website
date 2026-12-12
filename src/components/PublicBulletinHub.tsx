@@ -24,6 +24,7 @@ import {
   downloadNoticePoster,
   getAnnouncementRealtimeStatus,
   getEventRealtimeStatus,
+  getEventRsvpEligibility,
   sortAnnouncementsByRealtime,
   sortEventsChronologically,
 } from '../utils/schoolUtils';
@@ -95,7 +96,7 @@ export function PublicBulletinHub({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left Column: Official Noticeboard & Procurement Tenders */}
-          <div className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-7 lg:col-span-7">
+          <div className="flex min-w-0 flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-5 sm:p-7 lg:col-span-7">
             <div>
               <div className="flex flex-col justify-between gap-4 border-b border-[#E4DFD5] pb-5 sm:flex-row sm:items-end">
                 <div>
@@ -283,7 +284,7 @@ export function PublicBulletinHub({
           </div>
 
           {/* Right Column: Upcoming School Events Calendar */}
-          <div className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-7 lg:col-span-5">
+          <div className="flex min-w-0 flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-5 sm:p-7 lg:col-span-5">
             <div>
               <div className="flex items-end justify-between gap-3 border-b border-[#E4DFD5] pb-5">
                 <div>
@@ -305,6 +306,7 @@ export function PublicBulletinHub({
                 <div className="mt-2 divide-y divide-[#E4DFD5]">
                   {orderedEvents.map((evt) => {
                     const evtStatus = getEventRealtimeStatus(evt, nowMs);
+                    const eligibility = getEventRsvpEligibility(evt);
                     return (
                       <article
                         key={evt.id}
@@ -338,6 +340,9 @@ export function PublicBulletinHub({
                                 {evt.venue}
                               </span>
                             </div>
+                            <p className="mt-1.5 text-xs font-medium text-[#0E233F]">
+                              Target Group: <span className="font-normal text-[#4E5968]">{evt.audience}</span>
+                            </p>
                           </div>
                         </div>
 
@@ -348,7 +353,7 @@ export function PublicBulletinHub({
                               onClick={() => onOpenRsvp(evt)}
                               className="inline-flex min-h-[38px] items-center justify-center rounded-md bg-[#7D1D25] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#5F1319]"
                             >
-                              RSVP to Attend
+                              {eligibility.buttonLabel}
                             </button>
                           ) : (
                             <button
@@ -356,7 +361,7 @@ export function PublicBulletinHub({
                               onClick={() => onNavigate('events')}
                               className="inline-flex min-h-[38px] items-center justify-center rounded-md border border-[#D6CFC2] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]"
                             >
-                              {evtStatus.isUpcoming ? 'View Details' : 'Event Concluded'}
+                              {evtStatus.isUpcoming ? 'Invitation Only · View Details' : 'Event Concluded'}
                             </button>
                           )}
 

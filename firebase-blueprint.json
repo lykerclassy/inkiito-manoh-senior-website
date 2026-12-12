@@ -299,6 +299,22 @@
           "type": "string",
           "enum": ["Parent / Guardian", "Prospective Family", "Alumni", "Community Guest"]
         },
+        "targetAudience": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Invited target audience for the selected event."
+        },
+        "eligibilityDetail": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Attendee affiliation or learner verification detail."
+        },
+        "eligibilityConfirmed": {
+          "type": "boolean",
+          "description": "Explicit attendee confirmation of event target-group eligibility."
+        },
         "submittedAt": {
           "type": "string",
           "format": "date-time",
@@ -335,6 +351,9 @@
         "phone",
         "guestCount",
         "role",
+        "targetAudience",
+        "eligibilityDetail",
+        "eligibilityConfirmed",
         "submittedAt",
         "consentAccepted",
         "consentAcceptedAt",

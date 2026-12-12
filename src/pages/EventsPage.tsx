@@ -5,6 +5,7 @@ import type { AchievementItem, PageRoute, SchoolEvent } from '../types/school';
 import {
   downloadEventIcs,
   getEventRealtimeStatus,
+  getEventRsvpEligibility,
   sortEventsChronologically,
 } from '../utils/schoolUtils';
 import { ImageWithFallback } from '../components/ImageWithFallback';
@@ -98,14 +99,15 @@ export function EventsPage({
             <div className="mt-10 divide-y divide-[#E4DFD5] rounded-lg border border-[#E4DFD5] bg-[#FAF8F5]">
               {filteredEvents.map((evt) => {
                 const evtStatus = getEventRealtimeStatus(evt, nowMs);
+                const eligibility = getEventRsvpEligibility(evt);
                 return (
                   <article
                     key={evt.id}
-                    className={`flex flex-col justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center ${
+                    className={`flex flex-col justify-between gap-6 p-5 sm:p-8 lg:flex-row lg:items-center ${
                       evtStatus.isUpcoming ? '' : 'opacity-80'
                     }`}
                   >
-                    <div className="max-w-3xl">
+                    <div className="min-w-0 max-w-3xl">
                       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#7D1D25]">
                         <span>{evt.category}</span>
                         <span aria-hidden="true">·</span>
@@ -131,7 +133,7 @@ export function EventsPage({
                           </>
                         )}
                       </p>
-                      <h3 className="mt-2 font-serif text-2xl font-bold text-[#0E233F]">
+                      <h3 className="mt-2 break-words font-serif text-xl font-bold text-[#0E233F] sm:text-2xl">
                         {evt.title}
                       </h3>
                       <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-[#4E5968] sm:text-base">
@@ -139,18 +141,23 @@ export function EventsPage({
                       </p>
                       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#4E5968]">
                         <span className="inline-flex items-center gap-1.5 tabular-nums">
-                          <Clock className="h-4 w-4 text-[#0E233F]" aria-hidden="true" />
+                          <Clock className="h-4 w-4 shrink-0 text-[#0E233F]" aria-hidden="true" />
                           {evt.time}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                          <MapPin className="h-4 w-4 text-[#0E233F]" aria-hidden="true" />
+                          <MapPin className="h-4 w-4 shrink-0 text-[#0E233F]" aria-hidden="true" />
                           {evt.venue}
                         </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Users className="h-4 w-4 text-[#0E233F]" aria-hidden="true" />
-                          {evt.audience}
+                        <span className="inline-flex items-center gap-1.5 font-medium text-[#0E233F]">
+                          <Users className="h-4 w-4 shrink-0 text-[#7D1D25]" aria-hidden="true" />
+                          Invited: {evt.audience}
                         </span>
                       </div>
+                      {(eligibility.isRestricted || !evt.rsvpAvailable) && (
+                        <p className="mt-3 text-xs leading-relaxed font-medium text-[#7D1D25]">
+                          Eligibility: {eligibility.eligibilityNote}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2.5">
@@ -159,14 +166,14 @@ export function EventsPage({
                           <button
                             type="button"
                             onClick={() => onOpenRsvp(evt)}
-                            className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md bg-[#7D1D25] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#5F1319]"
+                            className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md bg-[#7D1D25] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#5F1319]"
                           >
-                            RSVP to Attend
+                            {eligibility.buttonLabel}
                           </button>
                         ) : (
                           <span className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[#D6CFC2] bg-white px-4 py-2.5 text-xs font-semibold text-[#4E5968]">
-                            <Calendar className="h-4 w-4 text-[#0E233F]" aria-hidden="true" />
-                            Enrolled Parents Only
+                            <Calendar className="h-4 w-4 shrink-0 text-[#0E233F]" aria-hidden="true" />
+                            <span>Invitation Only · {evt.audience}</span>
                           </span>
                         )
                       ) : (
