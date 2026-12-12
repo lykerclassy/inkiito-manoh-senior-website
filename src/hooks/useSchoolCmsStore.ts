@@ -149,6 +149,10 @@ export function createDefaultCmsState(): SchoolCmsState {
 
 function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
   const defaults = createDefaultCmsState();
+  const defaultCampusById = new Map(defaults.campusShowcaseItems.map((c) => [c.id, c]));
+  const defaultEventById = new Map(defaults.events.map((e) => [e.id, e]));
+  const defaultNewsById = new Map(defaults.newsPosts.map((n) => [n.id, n]));
+
   return {
     schoolProfile: parsed.schoolProfile
       ? {
@@ -165,7 +169,15 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
             ? parsed.schoolProfile.joiningChecklist
             : defaults.schoolProfile.joiningChecklist,
           metrics: Array.isArray(parsed.schoolProfile.metrics)
-            ? parsed.schoolProfile.metrics
+            ? parsed.schoolProfile.metrics.map((m) =>
+                m.value === '4 Houses' || /Residential Houses/i.test(m.label ?? '')
+                  ? {
+                      label: 'Residential Dormitories',
+                      value: '3 Dorms',
+                      detail: 'Isavo · Mara · Amboseli',
+                    }
+                  : m
+              )
             : defaults.schoolProfile.metrics,
           socialLinks: parsed.schoolProfile.socialLinks
             ? {
@@ -180,7 +192,14 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
           ...defaults.history,
           ...parsed.history,
           paragraphs: Array.isArray(parsed.history.paragraphs)
-            ? parsed.history.paragraphs
+            ? parsed.history.paragraphs.map((p) =>
+                /four residential houses/i.test(p)
+                  ? p.replace(
+                      /four residential houses/gi,
+                      'three residential dormitories (Isavo, Mara, and Amboseli)'
+                    )
+                  : p
+              )
             : defaults.history.paragraphs,
         }
       : defaults.history,
@@ -195,7 +214,18 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
       ? parsed.academicDepartments
       : defaults.academicDepartments,
     subjectTeachers: Array.isArray(parsed.subjectTeachers)
-      ? parsed.subjectTeachers
+      ? parsed.subjectTeachers.map((t) =>
+          /\b(Ngong|Kilimanjaro|Amboseli|Mara)\s+House\b/i.test(t.responsibility ?? '')
+            ? {
+                ...t,
+                responsibility: (t.responsibility ?? '')
+                  .replace(/\bNgong House\b/gi, 'Isavo Dormitory')
+                  .replace(/\bKilimanjaro House\b/gi, 'Isavo Dormitory')
+                  .replace(/\bAmboseli House\b/gi, 'Amboseli Dormitory')
+                  .replace(/\bMara House\b/gi, 'Mara Dormitory'),
+              }
+            : t
+        )
       : defaults.subjectTeachers,
     academicsSettings: parsed.academicsSettings
       ? {
@@ -227,16 +257,21 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
       ? parsed.dailyTimetable
       : defaults.dailyTimetable,
     feeSchedule: Array.isArray(parsed.feeSchedule)
-      ? parsed.feeSchedule
-          .filter(
-            (row) => row.id !== 'fee-lunch' && !/day\s*scholar/i.test(row.votehead ?? '')
-          )
-          .map(({ id, votehead, boardingKes, notes }) => ({
-            id,
-            votehead,
-            boardingKes,
-            notes,
-          }))
+      ? parsed.feeSchedule.some((row) => row.id === 'fee-tuition' || row.boardingKes === '45,500')
+        ? defaults.feeSchedule
+        : parsed.feeSchedule
+            .filter(
+              (row) => row.id !== 'fee-lunch' && !/day\s*scholar/i.test(row.votehead ?? '')
+            )
+            .map(({ id, votehead, term1Kes, term2Kes, term3Kes, boardingKes, notes }) => ({
+              id,
+              votehead,
+              ...(term1Kes ? { term1Kes } : {}),
+              ...(term2Kes ? { term2Kes } : {}),
+              ...(term3Kes ? { term3Kes } : {}),
+              boardingKes,
+              notes,
+            }))
       : defaults.feeSchedule,
     termDates: Array.isArray(parsed.termDates) ? parsed.termDates : defaults.termDates,
     admissionsFaqs: Array.isArray(parsed.admissionsFaqs)
@@ -287,13 +322,39 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
               upgraded.push(defaultById.get('faq-required-docs') ?? item);
               continue;
             }
+            if (
+              item.id === 'faq-fees-bursaries' &&
+              /45,500|Equity Bank Kajiado Branch|15,000/i.test(item.answer ?? '')
+            ) {
+              upgraded.push(defaultById.get('faq-fees-bursaries') ?? item);
+              continue;
+            }
+            if (
+              item.id === 'faq-boarding-visiting' &&
+              /Ngong|Kilimanjaro|four houses/i.test(item.answer ?? '')
+            ) {
+              upgraded.push(defaultById.get('faq-boarding-visiting') ?? item);
+              continue;
+            }
+            if (
+              item.id === 'faq-phones-devices' &&
+              /48-seat ICT studio|not permitted on campus/i.test(
+                `${item.question ?? ''} ${item.answer ?? ''}`
+              )
+            ) {
+              upgraded.push(defaultById.get('faq-phones-devices') ?? item);
+              continue;
+            }
             upgraded.push(item);
           }
           return upgraded;
         })()
       : defaults.admissionsFaqs,
     boardingHouses: Array.isArray(parsed.boardingHouses)
-      ? parsed.boardingHouses
+      ? parsed.boardingHouses.some((h) => h.id === 'house-ngong') &&
+        parsed.boardingHouses.some((h) => h.id === 'house-kilimanjaro')
+        ? defaults.boardingHouses
+        : parsed.boardingHouses
       : defaults.boardingHouses,
     studentSocieties: Array.isArray(parsed.studentSocieties)
       ? parsed.studentSocieties
@@ -305,7 +366,17 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
       ? parsed.testimonials
       : defaults.testimonials,
     // Respect empty arrays intentionally cleared in Admin CMS — no length > 0 false fallback
-    newsPosts: Array.isArray(parsed.newsPosts) ? parsed.newsPosts : defaults.newsPosts,
+    newsPosts: Array.isArray(parsed.newsPosts)
+      ? parsed.newsPosts.map((post) =>
+          post.id === 'news-prefects-leadership-camp' &&
+          /Ngong|Kilimanjaro/i.test(post.excerpt ?? '')
+            ? {
+                ...post,
+                excerpt: defaultNewsById.get(post.id)?.excerpt ?? post.excerpt,
+              }
+            : post
+        )
+      : defaults.newsPosts,
     announcements: Array.isArray(parsed.announcements)
       ? parsed.announcements.map((item) =>
           item.id === 'ann-2027-intake-advert' &&
@@ -315,9 +386,16 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
         )
       : defaults.announcements,
     events: Array.isArray(parsed.events)
-      ? parsed.events.filter(
-          (evt) => !(evt.id === 'evt-open-day' && evt.isoDate === '2026-12-05')
-        )
+      ? parsed.events
+          .filter((evt) => !(evt.id === 'evt-open-day' && evt.isoDate === '2026-12-05'))
+          .map((evt) =>
+            evt.id === 'evt-athletics-gala' && /Ngong|Kilimanjaro/i.test(evt.description ?? '')
+              ? {
+                  ...evt,
+                  description: defaultEventById.get(evt.id)?.description ?? evt.description,
+                }
+              : evt
+          )
       : defaults.events,
     achievements: Array.isArray(parsed.achievements)
       ? parsed.achievements
@@ -330,7 +408,16 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
         )
       : defaults.heroSlides,
     campusShowcaseItems: Array.isArray(parsed.campusShowcaseItems)
-      ? parsed.campusShowcaseItems
+      ? parsed.campusShowcaseItems.map((item) =>
+          (item.id === 'campus-football' || item.id === 'campus-cultural') &&
+          /Ngong|Kilimanjaro|four residential/i.test(`${item.caption ?? ''} ${item.description ?? ''}`)
+            ? {
+                ...item,
+                caption: defaultCampusById.get(item.id)?.caption ?? item.caption,
+                description: defaultCampusById.get(item.id)?.description ?? item.description,
+              }
+            : item
+        )
       : defaults.campusShowcaseItems,
     galleryItems: Array.isArray(parsed.galleryItems)
       ? parsed.galleryItems
@@ -1221,7 +1308,8 @@ export function useSchoolCmsStore() {
   };
 
   const exportAdmissionsInquiriesCsv = () => {
-    const header = 'Reference,Parent Name,Phone,Student Name,Pathway,Boarding Option,Submitted At';
+    const header =
+      'Reference,Parent Name,Phone,Student Name,Pathway,Boarding Option,Submitted At,Consent Accepted,Consent Timestamp,Policy Version';
     const rows = cms.admissionsInquiries.map((r) =>
       [
         escapeCsv(r.reference),
@@ -1231,6 +1319,9 @@ export function useSchoolCmsStore() {
         escapeCsv(r.pathway),
         escapeCsv(r.boardingOption),
         escapeCsv(r.submittedAt),
+        escapeCsv(r.consentAccepted ? 'Yes' : 'Pre-consent archive'),
+        escapeCsv(r.consentAcceptedAt ?? ''),
+        escapeCsv(r.consentPolicyVersion ?? ''),
       ].join(',')
     );
     triggerFileDownload(
@@ -1272,7 +1363,8 @@ export function useSchoolCmsStore() {
   };
 
   const exportContactMessagesCsv = () => {
-    const header = 'Reference,Sender Name,Phone,Email,Department,Message,Submitted At';
+    const header =
+      'Reference,Sender Name,Phone,Email,Department,Message,Submitted At,Consent Accepted,Consent Timestamp,Policy Version';
     const rows = cms.contactMessages.map((r) =>
       [
         escapeCsv(r.reference),
@@ -1282,6 +1374,9 @@ export function useSchoolCmsStore() {
         escapeCsv(r.department),
         escapeCsv(r.message),
         escapeCsv(r.submittedAt),
+        escapeCsv(r.consentAccepted ? 'Yes' : 'Pre-consent archive'),
+        escapeCsv(r.consentAcceptedAt ?? ''),
+        escapeCsv(r.consentPolicyVersion ?? ''),
       ].join(',')
     );
     triggerFileDownload(
@@ -1323,7 +1418,8 @@ export function useSchoolCmsStore() {
   };
 
   const exportEventRsvpsCsv = () => {
-    const header = 'Event Title,Event Date,Guest Name,Email,Phone,Guests,Role,Submitted At';
+    const header =
+      'Event Title,Event Date,Guest Name,Email,Phone,Guests,Role,Submitted At,Consent Accepted,Consent Timestamp,Policy Version';
     const rows = cms.eventRsvps.map((r) =>
       [
         escapeCsv(r.eventTitle),
@@ -1334,6 +1430,9 @@ export function useSchoolCmsStore() {
         escapeCsv(String(r.guestCount)),
         escapeCsv(r.role),
         escapeCsv(r.submittedAt),
+        escapeCsv(r.consentAccepted ? 'Yes' : 'Pre-consent archive'),
+        escapeCsv(r.consentAcceptedAt ?? ''),
+        escapeCsv(r.consentPolicyVersion ?? ''),
       ].join(',')
     );
     triggerFileDownload(
@@ -1345,13 +1444,21 @@ export function useSchoolCmsStore() {
 
   const addNewsletterSubscriber = async (
     rawEmail: string,
-    role: NewsletterSubscriberRole = 'Parent / Guardian'
+    role: NewsletterSubscriberRole = 'Parent / Guardian',
+    consentAccepted = false
   ): Promise<{
     ok: boolean;
     alreadySubscribed?: boolean;
     subscriber?: NewsletterSubscriber;
     error?: string;
   }> => {
+    if (!consentAccepted) {
+      return {
+        ok: false,
+        error: 'Please accept the Privacy Policy and consent to receive school updates.',
+      };
+    }
+
     const normalizedEmail = rawEmail.trim().toLowerCase();
     if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return { ok: false, error: 'Please enter a valid email address.' };
@@ -1365,7 +1472,11 @@ export function useSchoolCmsStore() {
     }
 
     try {
-      const newSubscriber = await createNewsletterSubscriberDoc(normalizedEmail, role);
+      const newSubscriber = await createNewsletterSubscriberDoc(
+        normalizedEmail,
+        role,
+        consentAccepted
+      );
       setCms((prev) => {
         if (
           prev.newsletterSubscribers.some((item) => item.email.toLowerCase() === normalizedEmail)
@@ -1405,9 +1516,17 @@ export function useSchoolCmsStore() {
   };
 
   const exportSubscribersCsv = () => {
-    const header = 'Email,Subscriber Role,Subscribed At';
+    const header =
+      'Email,Subscriber Role,Subscribed At,Consent Accepted,Consent Timestamp,Policy Version';
     const rows = cms.newsletterSubscribers.map((sub) =>
-      [escapeCsv(sub.email), escapeCsv(sub.role), escapeCsv(sub.subscribedAt)].join(',')
+      [
+        escapeCsv(sub.email),
+        escapeCsv(sub.role),
+        escapeCsv(sub.subscribedAt),
+        escapeCsv(sub.consentAccepted ? 'Yes' : 'Pre-consent archive'),
+        escapeCsv(sub.consentAcceptedAt ?? ''),
+        escapeCsv(sub.consentPolicyVersion ?? ''),
+      ].join(',')
     );
     triggerFileDownload(
       'inkiito-manoh-newsletter-subscribers.csv',

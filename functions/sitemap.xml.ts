@@ -19,6 +19,9 @@ const PUBLIC_PATHS: Array<{ path: string; changefreq: string; priority: string; 
   { path: '/gallery', changefreq: 'monthly', priority: '0.8', section: 'media' },
   { path: '/announcements', changefreq: 'weekly', priority: '0.8', section: 'bulletins' },
   { path: '/contact', changefreq: 'monthly', priority: '0.8', section: 'identity' },
+  { path: '/privacy', changefreq: 'yearly', priority: '0.5', section: 'identity' },
+  { path: '/cookies', changefreq: 'yearly', priority: '0.5', section: 'identity' },
+  { path: '/terms', changefreq: 'yearly', priority: '0.5', section: 'identity' },
 ];
 
 interface FirestoreValue {

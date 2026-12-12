@@ -11,6 +11,7 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
+import { PRIVACY_POLICY_VERSION } from '../data/schoolData';
 import { OperationType, db, handleFirestoreError } from './firebase';
 import type {
   AdmissionsInquiry,
@@ -242,6 +243,10 @@ function makeReferenceSuffix(): string {
 export async function createAdmissionsInquiryDoc(
   payload: Omit<AdmissionsInquiry, 'id' | 'reference' | 'submittedAt'>
 ): Promise<AdmissionsInquiry> {
+  if (payload.consentAccepted !== true) {
+    throw new Error('Explicit privacy and data processing consent is required.');
+  }
+  const nowIso = new Date().toISOString();
   const id = `adm_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const record: AdmissionsInquiry = {
     id,
@@ -251,7 +256,10 @@ export async function createAdmissionsInquiryDoc(
     studentName: payload.studentName.trim().slice(0, 120),
     pathway: payload.pathway.trim().slice(0, 120),
     boardingOption: payload.boardingOption,
-    submittedAt: new Date().toISOString(),
+    submittedAt: nowIso,
+    consentAccepted: true,
+    consentAcceptedAt: (payload.consentAcceptedAt || nowIso).slice(0, 64),
+    consentPolicyVersion: (payload.consentPolicyVersion || PRIVACY_POLICY_VERSION).slice(0, 32),
   };
 
   const path = `admissions_inquiries/${id}`;
@@ -269,6 +277,10 @@ export async function createAdmissionsInquiryDoc(
 export async function createContactMessageDoc(
   payload: Omit<ContactMessage, 'id' | 'reference' | 'submittedAt'>
 ): Promise<ContactMessage> {
+  if (payload.consentAccepted !== true) {
+    throw new Error('Explicit privacy and data processing consent is required.');
+  }
+  const nowIso = new Date().toISOString();
   const id = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const record: ContactMessage = {
     id,
@@ -278,7 +290,10 @@ export async function createContactMessageDoc(
     email: payload.email.trim().slice(0, 200),
     department: payload.department.trim().slice(0, 120),
     message: payload.message.trim().slice(0, 2000),
-    submittedAt: new Date().toISOString(),
+    submittedAt: nowIso,
+    consentAccepted: true,
+    consentAcceptedAt: (payload.consentAcceptedAt || nowIso).slice(0, 64),
+    consentPolicyVersion: (payload.consentPolicyVersion || PRIVACY_POLICY_VERSION).slice(0, 32),
   };
 
   const path = `contact_messages/${id}`;
@@ -296,6 +311,10 @@ export async function createContactMessageDoc(
 export async function createEventRsvpDoc(
   payload: Omit<EventRsvpRecord, 'id' | 'submittedAt'>
 ): Promise<EventRsvpRecord> {
+  if (payload.consentAccepted !== true) {
+    throw new Error('Explicit privacy and data processing consent is required.');
+  }
+  const nowIso = new Date().toISOString();
   const id = `rsvp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const record: EventRsvpRecord = {
     id,
@@ -307,7 +326,10 @@ export async function createEventRsvpDoc(
     phone: payload.phone.trim().slice(0, 40),
     guestCount: Math.max(1, Math.min(20, Math.round(payload.guestCount || 1))),
     role: payload.role,
-    submittedAt: new Date().toISOString(),
+    submittedAt: nowIso,
+    consentAccepted: true,
+    consentAcceptedAt: (payload.consentAcceptedAt || nowIso).slice(0, 64),
+    consentPolicyVersion: (payload.consentPolicyVersion || PRIVACY_POLICY_VERSION).slice(0, 32),
   };
 
   const path = `event_rsvps/${id}`;
@@ -324,14 +346,22 @@ export async function createEventRsvpDoc(
 
 export async function createNewsletterSubscriberDoc(
   normalizedEmail: string,
-  role: NewsletterSubscriberRole
+  role: NewsletterSubscriberRole,
+  consentAccepted = false
 ): Promise<NewsletterSubscriber> {
+  if (consentAccepted !== true) {
+    throw new Error('Explicit privacy and newsletter consent is required.');
+  }
+  const nowIso = new Date().toISOString();
   const id = `sub_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const record: NewsletterSubscriber = {
     id,
     email: normalizedEmail.trim().toLowerCase().slice(0, 200),
     role,
-    subscribedAt: new Date().toISOString(),
+    subscribedAt: nowIso,
+    consentAccepted: true,
+    consentAcceptedAt: nowIso,
+    consentPolicyVersion: PRIVACY_POLICY_VERSION,
   };
 
   const path = `newsletter_subscribers/${id}`;
@@ -376,6 +406,13 @@ export async function fetchAdminInboxRecords(): Promise<{
         boardingOption:
           r.boardingOption === 'Day Scholar' ? 'Day Scholar' : 'Full Boarding',
         submittedAt: formatTs(r.createdAt, String(r.submittedAt ?? '')),
+        ...(typeof r.consentAccepted === 'boolean' ? { consentAccepted: r.consentAccepted } : {}),
+        ...(typeof r.consentAcceptedAt === 'string'
+          ? { consentAcceptedAt: r.consentAcceptedAt }
+          : {}),
+        ...(typeof r.consentPolicyVersion === 'string'
+          ? { consentPolicyVersion: r.consentPolicyVersion }
+          : {}),
       };
     });
 
@@ -390,6 +427,13 @@ export async function fetchAdminInboxRecords(): Promise<{
         department: String(r.department ?? ''),
         message: String(r.message ?? ''),
         submittedAt: formatTs(r.createdAt, String(r.submittedAt ?? '')),
+        ...(typeof r.consentAccepted === 'boolean' ? { consentAccepted: r.consentAccepted } : {}),
+        ...(typeof r.consentAcceptedAt === 'string'
+          ? { consentAcceptedAt: r.consentAcceptedAt }
+          : {}),
+        ...(typeof r.consentPolicyVersion === 'string'
+          ? { consentPolicyVersion: r.consentPolicyVersion }
+          : {}),
       };
     });
 
@@ -406,6 +450,13 @@ export async function fetchAdminInboxRecords(): Promise<{
         guestCount: Number(r.guestCount ?? 1),
         role: (r.role as EventRsvpRecord['role']) ?? 'Community Guest',
         submittedAt: formatTs(r.createdAt, String(r.submittedAt ?? '')),
+        ...(typeof r.consentAccepted === 'boolean' ? { consentAccepted: r.consentAccepted } : {}),
+        ...(typeof r.consentAcceptedAt === 'string'
+          ? { consentAcceptedAt: r.consentAcceptedAt }
+          : {}),
+        ...(typeof r.consentPolicyVersion === 'string'
+          ? { consentPolicyVersion: r.consentPolicyVersion }
+          : {}),
       };
     });
 
@@ -416,6 +467,13 @@ export async function fetchAdminInboxRecords(): Promise<{
         email: String(r.email ?? ''),
         role: (r.role as NewsletterSubscriberRole) ?? 'Parent / Guardian',
         subscribedAt: formatTs(r.createdAt, String(r.subscribedAt ?? '')),
+        ...(typeof r.consentAccepted === 'boolean' ? { consentAccepted: r.consentAccepted } : {}),
+        ...(typeof r.consentAcceptedAt === 'string'
+          ? { consentAcceptedAt: r.consentAcceptedAt }
+          : {}),
+        ...(typeof r.consentPolicyVersion === 'string'
+          ? { consentPolicyVersion: r.consentPolicyVersion }
+          : {}),
       };
     });
 

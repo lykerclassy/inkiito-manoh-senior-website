@@ -52,6 +52,9 @@ export interface CloudSubscriberRecord {
   role: NewsletterSubscriberRole;
   subscribedAt: string;
   syncedByUid: string;
+  consentAccepted?: boolean;
+  consentAcceptedAt?: string;
+  consentPolicyVersion?: string;
   createdAt?: string;
 }
 
@@ -339,6 +342,9 @@ export function useAdminAuth() {
             subscribedAt: sub.subscribedAt.slice(0, 64),
             source: 'admin_sync',
             syncedByUid: user.uid,
+            consentAccepted: Boolean(sub.consentAccepted),
+            consentAcceptedAt: (sub.consentAcceptedAt || sub.subscribedAt).slice(0, 64),
+            consentPolicyVersion: (sub.consentPolicyVersion || 'legacy-pre-2026-12').slice(0, 32),
             createdAt: serverTimestamp(),
           });
           syncedCount += 1;

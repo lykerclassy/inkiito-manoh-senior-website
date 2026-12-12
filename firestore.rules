@@ -42,6 +42,15 @@ service cloud.firestore {
       );
     }
 
+    function hasValidConsentTimestampAndVersion(data) {
+      return data.consentAcceptedAt is string &&
+        data.consentAcceptedAt.size() >= 4 &&
+        data.consentAcceptedAt.size() <= 64 &&
+        data.consentPolicyVersion is string &&
+        data.consentPolicyVersion.size() >= 2 &&
+        data.consentPolicyVersion.size() <= 32;
+    }
+
     // 3. Schema Validation Helpers
     function isValidAdminUser(data, adminId) {
       return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'addedByUid', 'createdAt']) &&
@@ -67,8 +76,8 @@ service cloud.firestore {
     }
 
     function isValidAdmissionsInquiry(data, inquiryId) {
-      return data.keys().hasAll(['id', 'reference', 'parentName', 'phone', 'studentName', 'pathway', 'boardingOption', 'submittedAt', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'reference', 'parentName', 'phone', 'studentName', 'pathway', 'boardingOption', 'submittedAt', 'createdAt']) &&
+      return data.keys().hasAll(['id', 'reference', 'parentName', 'phone', 'studentName', 'pathway', 'boardingOption', 'submittedAt', 'consentAccepted', 'consentAcceptedAt', 'consentPolicyVersion', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'reference', 'parentName', 'phone', 'studentName', 'pathway', 'boardingOption', 'submittedAt', 'consentAccepted', 'consentAcceptedAt', 'consentPolicyVersion', 'createdAt']) &&
         data.id is string && data.id == inquiryId && isValidId(data.id) &&
         data.reference is string && data.reference.size() >= 3 && data.reference.size() <= 40 &&
         data.parentName is string && data.parentName.size() >= 2 && data.parentName.size() <= 120 &&
@@ -77,12 +86,14 @@ service cloud.firestore {
         data.pathway is string && data.pathway.size() >= 2 && data.pathway.size() <= 120 &&
         data.boardingOption in ['Full Boarding', 'Day Scholar'] &&
         data.submittedAt is string && data.submittedAt.size() >= 4 && data.submittedAt.size() <= 64 &&
+        data.consentAccepted == true &&
+        hasValidConsentTimestampAndVersion(data) &&
         data.createdAt == request.time;
     }
 
     function isValidContactMessage(data, messageId) {
-      return data.keys().hasAll(['id', 'reference', 'name', 'phone', 'email', 'department', 'message', 'submittedAt', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'reference', 'name', 'phone', 'email', 'department', 'message', 'submittedAt', 'createdAt']) &&
+      return data.keys().hasAll(['id', 'reference', 'name', 'phone', 'email', 'department', 'message', 'submittedAt', 'consentAccepted', 'consentAcceptedAt', 'consentPolicyVersion', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'reference', 'name', 'phone', 'email', 'department', 'message', 'submittedAt', 'consentAccepted', 'consentAcceptedAt', 'consentPolicyVersion', 'createdAt']) &&
         data.id is string && data.id == messageId && isValidId(data.id) &&
         data.reference is string && data.reference.size() >= 3 && data.reference.size() <= 40 &&
         data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
@@ -91,12 +102,14 @@ service cloud.firestore {
         data.department is string && data.department.size() >= 2 && data.department.size() <= 120 &&
         data.message is string && data.message.size() >= 10 && data.message.size() <= 2000 &&
         data.submittedAt is string && data.submittedAt.size() >= 4 && data.submittedAt.size() <= 64 &&
+        data.consentAccepted == true &&
+        hasValidConsentTimestampAndVersion(data) &&
         data.createdAt == request.time;
     }
 
     function isValidEventRsvp(data, rsvpId) {
-      return data.keys().hasAll(['id', 'eventId', 'eventTitle', 'eventDate', 'fullName', 'email', 'phone', 'guestCount', 'role', 'submittedAt', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'eventId', 'eventTitle', 'eventDate', 'fullName', 'email', 'phone', 'guestCount', 'role', 'submittedAt', 'createdAt']) &&
+      return data.keys().hasAll(['id', 'eventId', 'eventTitle', 'eventDate', 'fullName', 'email', 'phone', 'guestCount', 'role', 'submittedAt', 'consentAccepted', 'consentAcceptedAt', 'consentPolicyVersion', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'eventId', 'eventTitle', 'eventDate', 'fullName', 'email', 'phone', 'guestCount', 'role', 'submittedAt', 'consentAccepted', 'consentAcceptedAt', 'consentPolicyVersion', 'createdAt']) &&
         data.id is string && data.id == rsvpId && isValidId(data.id) &&
         data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 128 &&
         data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 200 &&
@@ -108,18 +121,22 @@ service cloud.firestore {
         data.guestCount is int && data.guestCount >= 1 && data.guestCount <= 20 &&
         data.role in ['Parent / Guardian', 'Prospective Family', 'Alumni', 'Community Guest'] &&
         data.submittedAt is string && data.submittedAt.size() >= 4 && data.submittedAt.size() <= 64 &&
+        data.consentAccepted == true &&
+        hasValidConsentTimestampAndVersion(data) &&
         data.createdAt == request.time;
     }
 
     function isValidSubscriberFields(data, subscriberId) {
-      return data.keys().hasAll(['id', 'email', 'role', 'subscribedAt', 'source', 'syncedByUid', 'createdAt']) &&
-        data.keys().hasOnly(['id', 'email', 'role', 'subscribedAt', 'source', 'syncedByUid', 'createdAt']) &&
+      return data.keys().hasAll(['id', 'email', 'role', 'subscribedAt', 'source', 'syncedByUid', 'consentAccepted', 'consentAcceptedAt', 'consentPolicyVersion', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'email', 'role', 'subscribedAt', 'source', 'syncedByUid', 'consentAccepted', 'consentAcceptedAt', 'consentPolicyVersion', 'createdAt']) &&
         data.id is string && data.id == subscriberId && isValidId(data.id) &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 200 &&
         data.role in ['Parent / Guardian', 'Prospective Student', 'Current Student', 'Alumni / Community'] &&
         data.subscribedAt is string && data.subscribedAt.size() >= 4 && data.subscribedAt.size() <= 64 &&
         data.source in ['public_footer', 'admin_sync'] &&
         data.syncedByUid is string && isValidId(data.syncedByUid) &&
+        data.consentAccepted is bool &&
+        hasValidConsentTimestampAndVersion(data) &&
         data.createdAt is timestamp;
     }
 
@@ -174,7 +191,7 @@ service cloud.firestore {
       allow delete: if isValidSectionId(sectionId) && isBootstrappedAdmin();
     }
 
-    // Admissions Inquiries (public create only; strict PII read/delete restricted to Admins)
+    // Admissions Inquiries (public create with explicit consent only; strict PII read/delete restricted to Admins)
     match /admissions_inquiries/{inquiryId} {
       allow get, list: if isAdmin();
       allow create: if isValidId(inquiryId) && isValidAdmissionsInquiry(incoming(), inquiryId);
@@ -182,7 +199,7 @@ service cloud.firestore {
       allow delete: if isValidId(inquiryId) && isAdmin();
     }
 
-    // Contact Messages (public create only; strict PII read/delete restricted to Admins)
+    // Contact Messages (public create with explicit consent only; strict PII read/delete restricted to Admins)
     match /contact_messages/{messageId} {
       allow get, list: if isAdmin();
       allow create: if isValidId(messageId) && isValidContactMessage(incoming(), messageId);
@@ -190,7 +207,7 @@ service cloud.firestore {
       allow delete: if isValidId(messageId) && isAdmin();
     }
 
-    // Event RSVPs (public create only; strict PII read/delete restricted to Admins)
+    // Event RSVPs (public create with explicit consent only; strict PII read/delete restricted to Admins)
     match /event_rsvps/{rsvpId} {
       allow get, list: if isAdmin();
       allow create: if isValidId(rsvpId) && isValidEventRsvp(incoming(), rsvpId);
@@ -198,13 +215,13 @@ service cloud.firestore {
       allow delete: if isValidId(rsvpId) && isAdmin();
     }
 
-    // Newsletter Subscribers (public footer create OR admin sync; strict PII read/delete restricted to Admins)
+    // Newsletter Subscribers (public footer create with explicit consent OR admin sync; strict PII read/delete restricted to Admins)
     match /newsletter_subscribers/{subscriberId} {
       allow get, list: if isAdmin();
       allow create: if isValidId(subscriberId) &&
         isValidSubscriberFields(incoming(), subscriberId) &&
         incoming().createdAt == request.time && (
-          (incoming().source == 'public_footer' && incoming().syncedByUid == 'public') ||
+          (incoming().source == 'public_footer' && incoming().syncedByUid == 'public' && incoming().consentAccepted == true) ||
           (isAdmin() && incoming().syncedByUid == request.auth.uid)
         );
       allow update: if isValidId(subscriberId) &&
@@ -215,6 +232,9 @@ service cloud.firestore {
         incoming().id == existing().id &&
         incoming().email == existing().email &&
         incoming().subscribedAt == existing().subscribedAt &&
+        incoming().consentAccepted == existing().consentAccepted &&
+        incoming().consentAcceptedAt == existing().consentAcceptedAt &&
+        incoming().consentPolicyVersion == existing().consentPolicyVersion &&
         incoming().createdAt == existing().createdAt;
       allow delete: if isValidId(subscriberId) && isAdmin();
     }

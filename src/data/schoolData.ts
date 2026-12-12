@@ -41,6 +41,8 @@ import type {
 } from '../types/school';
 
 export const SCHOOL_LOGO_PATH = '/assets/aistudio/school_logo_7fa854e5.jpg';
+export const PRIVACY_POLICY_VERSION = '2026-12';
+export const PRIVACY_EFFECTIVE_DATE = '12 December 2026';
 
 export const SCHOOL_PROFILE: SchoolProfile = {
   name: 'Inkiito Manoh Senior School',
@@ -87,7 +89,7 @@ export const SCHOOL_PROFILE: SchoolProfile = {
   metrics: [
     { label: 'University & TVET Transition', value: '91.4%', detail: 'Class of 2025 Cohort' },
     { label: 'CBE Pathways Offered', value: '3 Tracks', detail: 'STEM · Social Sciences · Arts' },
-    { label: 'Residential Houses', value: '4 Houses', detail: 'Full Mixed Boarding' },
+    { label: 'Residential Dormitories', value: '3 Dorms', detail: 'Isavo · Mara · Amboseli' },
     { label: 'Foundational Milestone', value: '2018', detail: 'Kajiado West, Kenya' },
   ],
   socialLinks: {
@@ -108,7 +110,7 @@ export const SCHOOL_HISTORY: SchoolHistory = {
   keyLeader: 'Hon. Sunkuyia',
   paragraphs: [
     'On September 4, 2018, students, parents, and local leaders led by Hon. Sunkuyia gathered on campus to mark the completion of our foundational classroom and boarding facilities—inaugurating a new chapter for secondary education in the subcounty.',
-    'What began with core academic blocks has grown into a structured mixed boarding senior school featuring wet science laboratories, an ICT studio, four residential houses, and competitive athletics and cultural programmes.',
+    'What began with core academic blocks has grown into a structured mixed boarding senior school featuring wet science laboratories, an ICT studio, three residential dormitories (Isavo, Mara, and Amboseli), and competitive athletics and cultural programmes.',
   ],
   imageAlt: 'Inkiito Manoh Senior School academic and administration block',
   imageCaption: 'Main academic courtyard and stone classroom complex',
@@ -211,6 +213,24 @@ export const PAGE_SEO: Record<PageRoute, PageSEOConfig> = {
     description:
       'Reach the Principal, Admissions Registrar, or Bursar at Inkiito Manoh Senior School in Kajiado West via our online inquiry form or direct lines.',
     path: '/contact',
+  },
+  privacy: {
+    title: 'Privacy & Data Protection Policy | Inkiito Manoh Senior School',
+    description:
+      'How Inkiito Manoh Senior School collects, safeguards, and processes parent, learner, and visitor information under Kenya Data Protection Act, 2019.',
+    path: '/privacy',
+  },
+  cookies: {
+    title: 'Cookie & Storage Notice | Inkiito Manoh Senior School',
+    description:
+      'Review and manage cookie, browser storage, and consent preferences on the official Inkiito Manoh Senior School website.',
+    path: '/cookies',
+  },
+  terms: {
+    title: 'Website Terms of Use & Disclaimers | Inkiito Manoh',
+    description:
+      'Official website terms of use, Ministry of Education Grade 10 placement notice, and verified fee payment channels for Inkiito Manoh Senior School.',
+    path: '/terms',
   },
   admin: {
     title: 'Admin Content & SEO CMS | Inkiito Manoh Senior School',
@@ -406,7 +426,7 @@ export const INITIAL_NEWS_POSTS: SchoolNewsPost[] = [
     author: 'Mr. Daniel Kiprono Mutai',
     authorRole: 'Deputy Principal, Administration & Boarding',
     excerpt:
-      'Thirty-two newly elected house captains from Ngong, Amboseli, Kilimanjaro, and Mara Houses completed a three-day seminar on peer mediation and service leadership.',
+      'Thirty-two newly elected dormitory captains from Isavo, Mara, and Amboseli Dormitories completed a three-day seminar on peer mediation and service leadership.',
     body: [
       'Student governance is central to daily life at Inkiito Manoh Senior School. Following democratic house elections held in October, thirty-two incoming prefects and club captains gathered for our annual Student Leadership Camp.',
       'Sessions focused on conflict resolution, peer mentorship for incoming Grade 10 learners, dining hall stewardship, and balancing co-curricular leadership with evening study discipline.',
@@ -666,7 +686,7 @@ export const SUBJECT_TEACHERS: SubjectTeacher[] = [
     role: 'Head of Department · Chemistry & Physics',
     subjects: ['Chemistry', 'Physics'],
     qualifications: 'M.Sc Applied Chemistry · B.Ed (Science), Egerton University',
-    responsibility: 'KSEF Science & Engineering Patron · Kilimanjaro House Mentor',
+    responsibility: 'KSEF Science & Engineering Patron · Isavo Dormitory Mentor',
     isHod: true,
     isVisible: true,
     displayOrder: 1,
@@ -678,7 +698,7 @@ export const SUBJECT_TEACHERS: SubjectTeacher[] = [
     role: 'Senior Subject Teacher · Biology & Agriculture',
     subjects: ['Biology', 'Applied Agriculture'],
     qualifications: 'B.Ed (Science — Biology & Agriculture), University of Eldoret',
-    responsibility: 'Environmental & 4K Agriculture Club Patron · Amboseli House',
+    responsibility: 'Environmental & 4K Agriculture Club Patron · Amboseli Dormitory',
     isHod: false,
     isVisible: true,
     displayOrder: 2,
@@ -702,7 +722,7 @@ export const SUBJECT_TEACHERS: SubjectTeacher[] = [
     role: 'Head of Department · Mathematics',
     subjects: ['Core Mathematics', 'Advanced Mathematics'],
     qualifications: 'M.Ed Mathematics Education · B.Ed (Science), Moi University',
-    responsibility: 'Mathematics Olympiad Coach · Ngong House Patron',
+    responsibility: 'Mathematics Olympiad Coach · Isavo Dormitory Patron',
     isHod: true,
     isVisible: true,
     displayOrder: 1,
@@ -738,7 +758,7 @@ export const SUBJECT_TEACHERS: SubjectTeacher[] = [
     role: 'Subject Teacher · Kiswahili & French',
     subjects: ['Kiswahili', 'Fasihi ya Kiswahili', 'French'],
     qualifications: 'B.Ed (Arts — Kiswahili & French), Kenyatta University',
-    responsibility: 'Choral Verse & Kenya Drama Festival Coach · Mara House',
+    responsibility: 'Choral Verse & Kenya Drama Festival Coach · Mara Dormitory',
     isHod: false,
     isVisible: true,
     displayOrder: 2,
@@ -912,7 +932,7 @@ export const UPCOMING_EVENTS: SchoolEvent[] = [
     venue: 'Inkiito Manoh Stadium Pitch',
     audience: 'Entire School & Visiting Schools',
     description:
-      'Annual track, field, football, and netball finals competing for the Founders Shield across our four school houses: Ngong, Amboseli, Kilimanjaro, and Mara.',
+      'Annual track, field, football, and netball finals competing for the Founders Shield across our three dormitories: Isavo, Mara, and Amboseli.',
     rsvpAvailable: true,
   },
 ];
@@ -985,34 +1005,76 @@ export const LEADERSHIP_TEAM: LeadershipMember[] = [
 
 export const FEE_SCHEDULE: FeeStructureRow[] = [
   {
-    id: 'fee-tuition',
-    votehead: 'Tuition & Laboratory Consumables',
-    boardingKes: '14,500',
-    notes: 'Covers all practical reagents, computing lab access, and exam materials.',
-  },
-  {
-    id: 'fee-boarding',
-    votehead: 'Boarding & Balanced Nutrition',
-    boardingKes: '26,000',
-    notes: 'Three nutritious daily meals, dormitory utilities, and 24/7 matron care.',
+    id: 'fee-bes',
+    votehead: '1. BES',
+    term1Kes: '10,693',
+    term2Kes: '6,476',
+    term3Kes: '4,217',
+    boardingKes: '21,385',
+    notes: 'Boarding Equipment & Stores — student meals, kitchen operations, and boarding supplies.',
   },
   {
     id: 'fee-activity',
-    votehead: 'Activity, Sports & Co-Curriculars',
-    boardingKes: '2,800',
-    notes: 'Covers KSSSA tournaments, KSEF science fairs, and Cultural Day.',
+    votehead: '2. ACTIVITY',
+    term1Kes: '125',
+    term2Kes: '75',
+    term3Kes: '50',
+    boardingKes: '250',
+    notes: 'Sports, athletics, KSSSA fixtures, music, drama, and co-curricular student activities.',
   },
   {
-    id: 'fee-medical',
-    votehead: 'Medical & Pastoral Care',
-    boardingKes: '2,200',
-    notes: 'On-campus infirmary nurse coverage and emergency referral support.',
+    id: 'fee-ewc',
+    votehead: '3. EWC',
+    term1Kes: '1,201',
+    term2Kes: '721',
+    term3Kes: '480',
+    boardingKes: '2,402',
+    notes: 'Electricity, Water & Conservancy across classrooms, laboratories, and dormitories.',
+  },
+  {
+    id: 'fee-ltt',
+    votehead: '4. LT&T',
+    term1Kes: '1,779',
+    term2Kes: '1,067',
+    term3Kes: '711',
+    boardingKes: '3,557',
+    notes: 'Local Transport & Travelling for academic clinics, school errands, and official trips.',
+  },
+  {
+    id: 'fee-rmi',
+    votehead: '5. RMI',
+    term1Kes: '1,000',
+    term2Kes: '600',
+    term3Kes: '400',
+    boardingKes: '2,000',
+    notes: 'Repairs, Maintenance & Improvement of classrooms, dormitories, and campus utilities.',
+  },
+  {
+    id: 'fee-pe',
+    votehead: '6. PE',
+    term1Kes: '3,340',
+    term2Kes: '2,004',
+    term3Kes: '1,336',
+    boardingKes: '6,680',
+    notes: 'Personal Emoluments for BOM support staff, matrons, cooks, laboratory, and security team.',
+  },
+  {
+    id: 'fee-admin',
+    votehead: '7. ADMIN',
+    term1Kes: '2,131',
+    term2Kes: '1,278',
+    term3Kes: '852',
+    boardingKes: '4,261',
+    notes: 'Administration costs, office stationery, and school operational support.',
   },
   {
     id: 'fee-total',
-    votehead: 'Total Per Term (3 Terms / Year)',
-    boardingKes: '45,500',
-    notes: 'Full boarding termly fee payable via official school paybill or bank deposit; bursary support available.',
+    votehead: 'GRAND TOTAL',
+    term1Kes: '20,218',
+    term2Kes: '12,260',
+    term3Kes: '8,057',
+    boardingKes: '40,535',
+    notes: 'Official annual boarding fee (KES 40,535). Payable strictly via Equity Bank or M-Pesa Paybill 247247.',
   },
 ];
 
@@ -1186,7 +1248,7 @@ export const CAMPUS_SHOWCASE_ITEMS: CampusShowcaseItem[] = [
     caption:
       'Home turf of our 2026 KSSSA Rift Valley Regional Champions, hosting inter-house tournaments and weekend fixtures.',
     description:
-      'Balancing disciplined academic prep with competitive teamwork, our football and netball academies nurture sportsmanship across Ngong, Amboseli, Kilimanjaro, and Mara houses.',
+      'Balancing disciplined academic prep with competitive teamwork, our football and netball academies nurture sportsmanship across Isavo, Mara, and Amboseli dormitories.',
     image: athleticsHeroImg,
     imageAlt: 'Senior school football squad celebrating on the grass pitch with their championship trophy',
   },
@@ -1196,9 +1258,9 @@ export const CAMPUS_SHOWCASE_ITEMS: CampusShowcaseItem[] = [
     category: 'Boarding & Student Life',
     location: 'Main Quadrangle Lawn',
     caption:
-      'Open-air gathering lawn hosting choral verse, traditional Maa beadwork showcases, and inter-house performing arts.',
+      'Open-air gathering lawn hosting choral verse, traditional Maa beadwork showcases, and inter-dormitory performing arts.',
     description:
-      'Students across all four residential houses come together each term for choral verse rehearsals, Kenya Drama Festival staging, and Maasai heritage celebrations reflecting our motto From Here I Arise — Inyuat.',
+      'Students across all three residential dormitories (Isavo, Mara, and Amboseli) come together each term for choral verse rehearsals, Kenya Drama Festival staging, and Maasai heritage celebrations reflecting our motto From Here I Arise — Inyuat.',
     image: culturalHeroImg,
     imageAlt: 'Students in navy uniforms and traditional beadwork performing choral songs on the school quadrangle',
   },
@@ -1344,36 +1406,28 @@ export const INITIAL_ANNOUNCEMENTS: SchoolAnnouncement[] = [
 
 export const BOARDING_HOUSES: BoardingHouseItem[] = [
   {
-    id: 'house-ngong',
-    name: 'Ngong House',
-    colour: 'Navy Crest',
+    id: 'house-isavo',
+    name: 'Isavo Dormitory',
+    colour: 'Dormitory 01 · Navy Banner',
     motto: 'Steadfast in Purpose',
     description:
-      'Houses senior STEM and leadership mentors with dedicated quiet prep bays and solar-heated shower facilities.',
-  },
-  {
-    id: 'house-amboseli',
-    name: 'Amboseli House',
-    colour: 'Maroon Crest',
-    motto: 'Strength Through Unity',
-    description:
-      'Renowned for inter-house athletics excellence, peer tutoring circles, and well-ventilated stone dormitories.',
-  },
-  {
-    id: 'house-kilimanjaro',
-    name: 'Kilimanjaro House',
-    colour: 'White & Navy Crest',
-    motto: 'Reach the Summit',
-    description:
-      'Home to our KSEF innovators and debate captains, featuring supervised evening study supervision and reading alcoves.',
+      'Provides supervised boarding accommodation with dedicated prep mentorship, locker storage, and full-time pastoral care.',
   },
   {
     id: 'house-mara',
-    name: 'Mara House',
-    colour: 'White & Maroon Crest',
+    name: 'Mara Dormitory',
+    colour: 'Dormitory 02 · White & Maroon Banner',
     motto: 'Guardians of Heritage',
     description:
-      'Celebrated for choral verse, cultural arts, and warm pastoral care led by full-time house matrons and patrons.',
+      'Well-ventilated residential wing led by resident dormitory matrons and patrons, anchoring evening roll call and student welfare.',
+  },
+  {
+    id: 'house-amboseli',
+    name: 'Amboseli Dormitory',
+    colour: 'Dormitory 03 · Maroon Banner',
+    motto: 'Strength Through Unity',
+    description:
+      'Structured residential dormitory renowned for inter-dormitory athletics spirit, cleanliness inspections, and peer mentorship.',
   },
 ];
 
@@ -1458,23 +1512,23 @@ export const ADMISSIONS_FAQS: AdmissionsFaqItem[] = [
   {
     id: 'faq-fees-bursaries',
     category: 'School Policies',
-    question: 'What fee payment plans, bursaries, and NG-CDF cheques does the school accept?',
+    question: 'What is the official fee structure, how is it paid, and are bursaries accepted?',
     answer:
-      'Termly boarding fees (KES 45,500 per term) are payable at the beginning of each term via official school bank deposit or M-Pesa Paybill—never cash at the gate. We accept County Bursary and NG-CDF cheques, and families facing hardship may apply for a structured instalment plan through the Bursar’s Office.',
+      'The official annual boarding fee is KES 40,535 (Term 1: KES 20,218 · Term 2: KES 12,260 · Term 3: KES 8,057). Payments must be made strictly through Equity Bank – Kajiado Branch (Account Name: INKIITO MANOH SECONDARY SCHOOL - BOARDING, Account No. 0860276075894) or via M-Pesa Paybill 247247 (Account No: 456011#ADM NO., e.g. 456011#1)—never cash at the gate. County Bursary and NG-CDF cheques are accepted through the Bursar’s Office.',
   },
   {
     id: 'faq-boarding-visiting',
     category: 'School Policies',
-    question: 'What are the boarding house supervision, uniform, and visiting-day policies?',
+    question: 'What are the dormitory supervision, uniform, and visiting-day policies?',
     answer:
-      'All residential houses (Ngong, Amboseli, Kilimanjaro, and Mara) have resident house masters and matrons on 24/7 duty. Full school uniform—white shirts/blouses, navy skirts or trousers, and maroon school blazers or pullovers—is mandatory. Official Parent Visiting Days and Half-Term breaks are published in the termly school calendar.',
+      'Our three dormitories—Isavo, Mara, and Amboseli—have resident dormitory masters and matrons on 24/7 duty. Full school uniform—white shirts/blouses, navy skirts or trousers, and maroon school blazers or pullovers—is mandatory. Official Parent Visiting Days and Half-Term breaks are published in the termly school calendar.',
   },
   {
     id: 'faq-phones-devices',
     category: 'School Policies',
-    question: 'Are mobile phones or personal laptops permitted for Senior School learners?',
+    question: 'Are personal laptops or mobile phones permitted for Senior School learners?',
     answer:
-      'Personal mobile phones are not permitted in classrooms or dormitories; learners who need to contact parents use the supervised House Office or Dean of Students telephone lines. Digital coursework and Python/robotics projects are conducted inside our 48-seat ICT & Robotics Studio under teacher supervision.',
+      'Yes, personal laptops are allowed at Inkiito Manoh Senior School to support CBE research, digital assignments, and computing coursework, subject to registration with the school office and supervised use guidelines. Personal mobile phones are not permitted in classrooms or dormitories; learners who need to contact parents use the supervised Dormitory Office or Dean of Students telephone lines.',
   },
 ];
 

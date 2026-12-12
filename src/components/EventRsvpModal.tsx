@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, MapPin, X } from 'lucide-react';
-import type { EventRsvpRecord, SchoolEvent } from '../types/school';
+import { PRIVACY_POLICY_VERSION } from '../data/schoolData';
+import type { EventRsvpRecord, PageRoute, SchoolEvent } from '../types/school';
+import { ConsentCheckbox } from './ConsentCheckbox';
 
 interface EventRsvpModalProps {
   event: SchoolEvent | null;
   onSubmitRsvp: (payload: Omit<EventRsvpRecord, 'id' | 'submittedAt'>) => Promise<EventRsvpRecord>;
   onClose: () => void;
+  onNavigate?: (route: PageRoute) => void;
 }
 
 export function EventRsvpModal({
   event,
   onSubmitRsvp,
   onClose,
+  onNavigate,
 }: EventRsvpModalProps) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [guests, setGuests] = useState('2');
   const [role, setRole] = useState<EventRsvpRecord['role']>('Prospective Family');
+  const [consentAccepted, setConsentAccepted] = useState(false);
+  const [inlineNotice, setInlineNotice] = useState<'privacy' | 'cookies' | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<EventRsvpRecord | null>(null);
@@ -29,12 +35,16 @@ export function EventRsvpModal({
     setPhone('');
     setGuests('2');
     setRole('Prospective Family');
+    setConsentAccepted(false);
+    setInlineNotice(null);
     setError('');
     onClose();
   };
 
   useEffect(() => {
     setSubmitted(null);
+    setConsentAccepted(false);
+    setInlineNotice(null);
     setError('');
   }, [event?.id]);
 
@@ -52,6 +62,8 @@ export function EventRsvpModal({
         setPhone('');
         setGuests('2');
         setRole('Prospective Family');
+        setConsentAccepted(false);
+        setInlineNotice(null);
         setError('');
         onClose();
       }
@@ -72,6 +84,10 @@ export function EventRsvpModal({
       setError('Please enter your full name and a phone number or email address.');
       return;
     }
+    if (!consentAccepted) {
+      setError('Please accept the Privacy Policy and data processing consent before confirming RSVP.');
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
@@ -84,6 +100,8 @@ export function EventRsvpModal({
         phone: phone.trim(),
         guestCount: Number(guests) || 1,
         role,
+        consentAccepted: true,
+        consentPolicyVersion: PRIVACY_POLICY_VERSION,
       });
       setSubmitted(saved);
     } catch {
@@ -266,6 +284,59 @@ export function EventRsvpModal({
                   </select>
                 </div>
               </div>
+
+              <ConsentCheckbox
+                id="rsvp-consent"
+                checked={consentAccepted}
+                onChange={(checked) => {
+                  setConsentAccepted(checked);
+                  if (checked && error) setError('');
+                }}
+                purposeText="Inkiito Manoh Senior School recording your registration details for event planning and campus gate clearance."
+                onOpenPrivacy={() =>
+                  setInlineNotice((prev) => (prev === 'privacy' ? null : 'privacy'))
+                }
+                onOpenCookies={() =>
+                  setInlineNotice((prev) => (prev === 'cookies' ? null : 'cookies'))
+                }
+              />
+
+              {inlineNotice && (
+                <div className="rounded-md border border-[#D6CFC2] bg-[#FAF8F5] p-3.5 text-xs leading-relaxed text-[#4E5968]">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold text-[#0E233F]">
+                      {inlineNotice === 'privacy'
+                        ? 'Privacy Summary (Kenya Data Protection Act, 2019)'
+                        : 'Cookie & Browser Storage Summary'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setInlineNotice(null)}
+                      className="text-xs font-semibold text-[#7D1D25] hover:underline"
+                    >
+                      Hide
+                    </button>
+                  </div>
+                  <p className="mt-1.5">
+                    {inlineNotice === 'privacy'
+                      ? 'Your name, contact info, and guest count are stored securely for authorized school staff to manage event seating and gate clearance. We never sell personal data or allow other visitors to view your RSVP.'
+                      : 'We use strictly necessary browser storage to remember your consent preferences and load school schedules securely without advertising trackers.'}
+                  </p>
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = inlineNotice;
+                        handleResetAndClose();
+                        onNavigate(target);
+                      }}
+                      className="mt-2 font-semibold text-[#7D1D25] underline underline-offset-4"
+                    >
+                      Open Full {inlineNotice === 'privacy' ? 'Privacy Policy' : 'Cookie Notice'} →
+                    </button>
+                  )}
+                </div>
+              )}
 
               {error && (
                 <p role="alert" className="text-sm font-medium text-[#7D1D25]">

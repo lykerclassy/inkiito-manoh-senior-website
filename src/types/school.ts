@@ -9,6 +9,9 @@ export type PageRoute =
   | 'gallery'
   | 'announcements'
   | 'contact'
+  | 'privacy'
+  | 'cookies'
+  | 'terms'
   | 'admin';
 
 export type AcademicsSubpage = 'pathways' | 'departments' | 'calendar';
@@ -250,6 +253,9 @@ export interface FeeStructureRow {
   id: string;
   votehead: string;
   dayScholarKes?: string;
+  term1Kes?: string;
+  term2Kes?: string;
+  term3Kes?: string;
   boardingKes: string;
   notes: string;
 }
@@ -399,11 +405,25 @@ export type NewsletterSubscriberRole =
   | 'Current Student'
   | 'Alumni / Community';
 
+export type CookieConsentDecision = 'accepted_all' | 'essential_only' | 'custom';
+
+export interface CookieConsentPreferences {
+  version: string;
+  necessary: true;
+  functional: boolean;
+  externalMedia: boolean;
+  decision: CookieConsentDecision | null;
+  updatedAt: string | null;
+}
+
 export interface NewsletterSubscriber {
   id: string;
   email: string;
   role: NewsletterSubscriberRole;
   subscribedAt: string;
+  consentAccepted?: boolean;
+  consentAcceptedAt?: string;
+  consentPolicyVersion?: string;
 }
 
 export interface AdmissionsInquiry {
@@ -415,6 +435,9 @@ export interface AdmissionsInquiry {
   pathway: string;
   boardingOption: 'Full Boarding' | 'Day Scholar';
   submittedAt: string;
+  consentAccepted?: boolean;
+  consentAcceptedAt?: string;
+  consentPolicyVersion?: string;
 }
 
 export interface ContactMessage {
@@ -426,6 +449,9 @@ export interface ContactMessage {
   department: string;
   message: string;
   submittedAt: string;
+  consentAccepted?: boolean;
+  consentAcceptedAt?: string;
+  consentPolicyVersion?: string;
 }
 
 export interface EventRsvpRecord {
@@ -439,6 +465,9 @@ export interface EventRsvpRecord {
   guestCount: number;
   role: 'Parent / Guardian' | 'Prospective Family' | 'Alumni' | 'Community Guest';
   submittedAt: string;
+  consentAccepted?: boolean;
+  consentAcceptedAt?: string;
+  consentPolicyVersion?: string;
 }
 
 export interface CloudinaryConfig {

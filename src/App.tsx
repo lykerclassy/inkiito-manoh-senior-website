@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, Suspense, lazy } from 'react';
 import { ArrowLeft, LayoutDashboard, X } from 'lucide-react';
 import { AnnouncementModal } from './components/AnnouncementModal';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { EventRsvpModal } from './components/EventRsvpModal';
 import { Footer } from './components/Footer';
 import { MaintenanceNoticeView } from './components/MaintenanceNoticeView';
 import { Navbar } from './components/Navbar';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
 import { PAGE_SEO, SCHOOL_LOGO_PATH, resolveNewsImage } from './data/schoolData';
+import { useCookieConsent } from './hooks/useCookieConsent';
 import { usePageSEO, type ExtraPageSEO } from './hooks/usePageSEO';
 import { useSchoolCmsStore } from './hooks/useSchoolCmsStore';
 import { AboutPage } from './pages/AboutPage';
@@ -15,10 +17,13 @@ import { AdmissionsPage } from './pages/AdmissionsPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
 import { CampusLifePage } from './pages/CampusLifePage';
 import { ContactPage } from './pages/ContactPage';
+import { CookiePolicyPage } from './pages/CookiePolicyPage';
 import { EventsPage } from './pages/EventsPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { HomePage } from './pages/HomePage';
 import { NewsPage } from './pages/NewsPage';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { TermsOfUsePage } from './pages/TermsOfUsePage';
 import type {
   AcademicsSubpage,
   AnnouncementKind,
@@ -47,6 +52,9 @@ const VALID_ROUTES: PageRoute[] = [
   'gallery',
   'announcements',
   'contact',
+  'privacy',
+  'cookies',
+  'terms',
   'admin',
 ];
 
@@ -103,6 +111,18 @@ export default function App() {
       return false;
     }
   });
+
+  const {
+    preferences: cookiePreferences,
+    hasDecided: hasCookieDecided,
+    isPreferencesModalOpen,
+    openPreferences: openCookiePreferences,
+    closePreferences: closeCookiePreferences,
+    acceptAll: acceptAllCookies,
+    acceptEssentialOnly: acceptEssentialCookiesOnly,
+    saveCustomPreferences: saveCustomCookiePreferences,
+    resetConsent: resetCookieConsent,
+  } = useCookieConsent();
 
   const {
     cms,
@@ -522,6 +542,27 @@ export default function App() {
             onNavigate={navigate}
           />
         )}
+        {currentRoute === 'privacy' && (
+          <PrivacyPolicyPage
+            schoolProfile={cms.schoolProfile}
+            onNavigate={navigate}
+            onOpenCookiePreferences={openCookiePreferences}
+          />
+        )}
+        {currentRoute === 'cookies' && (
+          <CookiePolicyPage
+            schoolProfile={cms.schoolProfile}
+            preferences={cookiePreferences}
+            onSaveCustomPreferences={saveCustomCookiePreferences}
+            onAcceptAll={acceptAllCookies}
+            onAcceptEssentialOnly={acceptEssentialCookiesOnly}
+            onResetConsent={resetCookieConsent}
+            onNavigate={navigate}
+          />
+        )}
+        {currentRoute === 'terms' && (
+          <TermsOfUsePage schoolProfile={cms.schoolProfile} onNavigate={navigate} />
+        )}
         {currentRoute === 'admin' && (
           <Suspense
             fallback={
@@ -624,6 +665,7 @@ export default function App() {
           schoolProfile={cms.schoolProfile}
           externalPortals={cms.externalPortals}
           onNavigate={navigate}
+          onOpenCookiePreferences={openCookiePreferences}
           onSubscribeNewsletter={addNewsletterSubscriber}
         />
       )}
@@ -632,6 +674,7 @@ export default function App() {
         event={rsvpEvent}
         onSubmitRsvp={addEventRsvp}
         onClose={() => setRsvpEvent(null)}
+        onNavigate={navigate}
       />
 
       <AnnouncementModal
@@ -643,8 +686,23 @@ export default function App() {
         onNavigate={navigate}
       />
 
-      {currentRoute !== 'admin' && (
+      {currentRoute !== 'admin' && (hasCookieDecided || currentRoute === 'cookies') && (
         <WhatsAppFloatingButton schoolProfile={cms.schoolProfile} />
+      )}
+
+      {currentRoute !== 'admin' && (
+        <CookieConsentBanner
+          schoolName={cms.schoolProfile.name}
+          preferences={cookiePreferences}
+          hasDecided={hasCookieDecided}
+          isPreferencesModalOpen={isPreferencesModalOpen}
+          onOpenPreferences={openCookiePreferences}
+          onClosePreferences={closeCookiePreferences}
+          onAcceptAll={acceptAllCookies}
+          onAcceptEssentialOnly={acceptEssentialCookiesOnly}
+          onSaveCustomPreferences={saveCustomCookiePreferences}
+          onNavigate={navigate}
+        />
       )}
 
       {currentRoute !== 'admin' && showAdminReturnBar && (

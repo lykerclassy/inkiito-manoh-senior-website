@@ -189,6 +189,11 @@ export function AdminSubmissionsInboxPanel({
                       Phone: <span className="font-mono">{inq.phone}</span> · Pathway: {inq.pathway} ·{' '}
                       {inq.boardingOption}
                     </p>
+                    <p className="mt-1 text-[11px] font-medium text-[#64748B]">
+                      {inq.consentAccepted
+                        ? `Consent Confirmed · v${inq.consentPolicyVersion || '2026-12'}`
+                        : 'Pre-consent archive'}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -254,6 +259,11 @@ export function AdminSubmissionsInboxPanel({
                       {msg.email || '—'}
                     </p>
                     <p className="mt-2 break-words text-sm text-[#17202E]">{msg.message}</p>
+                    <p className="mt-1.5 text-[11px] font-medium text-[#64748B]">
+                      {msg.consentAccepted
+                        ? `Consent Confirmed · v${msg.consentPolicyVersion || '2026-12'}`
+                        : 'Pre-consent archive'}
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -319,6 +329,11 @@ export function AdminSubmissionsInboxPanel({
                     <p className="mt-0.5 break-all text-xs text-[#4A5568]">
                       Phone: <span className="font-mono">{rsvp.phone || '—'}</span> · Email:{' '}
                       {rsvp.email || '—'} · Logged {formatShortDate(rsvp.submittedAt)}
+                    </p>
+                    <p className="mt-1 text-[11px] font-medium text-[#64748B]">
+                      {rsvp.consentAccepted
+                        ? `Consent Confirmed · v${rsvp.consentPolicyVersion || '2026-12'}`
+                        : 'Pre-consent archive'}
                     </p>
                   </div>
                   <button
@@ -424,6 +439,11 @@ export function AdminSubmissionsInboxPanel({
                             {formatShortDate(sub.subscribedAt)}
                           </span>
                         </p>
+                        <p className="mt-0.5 text-[11px] font-medium text-[#64748B]">
+                          {sub.consentAccepted
+                            ? `Consent Confirmed · v${sub.consentPolicyVersion || '2026-12'}`
+                            : 'Pre-consent archive'}
+                        </p>
                       </div>
                       <button
                         type="button"
@@ -457,6 +477,9 @@ export function AdminSubmissionsInboxPanel({
                         <th scope="col" className="px-4 py-3">
                           Subscribed
                         </th>
+                        <th scope="col" className="px-4 py-3">
+                          Consent
+                        </th>
                         <th scope="col" className="px-4 py-3 text-right">
                           Action
                         </th>
@@ -469,6 +492,11 @@ export function AdminSubmissionsInboxPanel({
                           <td className="px-4 py-3 text-xs text-[#4A5568]">{sub.role}</td>
                           <td className="px-4 py-3 font-mono text-xs text-[#64748B]">
                             {formatShortDate(sub.subscribedAt)}
+                          </td>
+                          <td className="px-4 py-3 text-xs font-medium text-[#4A5568]">
+                            {sub.consentAccepted
+                              ? `Confirmed · v${sub.consentPolicyVersion || '2026-12'}`
+                              : 'Pre-consent archive'}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <button

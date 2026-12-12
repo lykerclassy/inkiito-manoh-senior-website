@@ -61,6 +61,9 @@ const PUBLIC_SEO_ROWS: { route: PageRoute; label: string }[] = [
   { route: 'gallery', label: 'Photo Gallery (/gallery)' },
   { route: 'announcements', label: 'Official Notices (/announcements)' },
   { route: 'contact', label: 'Contact Office (/contact)' },
+  { route: 'privacy', label: 'Privacy Policy (/privacy)' },
+  { route: 'cookies', label: 'Cookie Policy (/cookies)' },
+  { route: 'terms', label: 'Terms of Use (/terms)' },
 ];
 
 interface CombinedSubmissionItem {

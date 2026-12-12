@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, Mail, MapPin, Phone, Send } from 'lucide-react';
-import type { ContactMessage, SchoolProfile } from '../types/school';
+import { PRIVACY_POLICY_VERSION } from '../data/schoolData';
+import type { ContactMessage, PageRoute, SchoolProfile } from '../types/school';
+import { ConsentCheckbox } from './ConsentCheckbox';
 import { ScrollReveal } from './ScrollReveal';
 
 interface ContactFormValues {
@@ -9,12 +11,14 @@ interface ContactFormValues {
   email: string;
   department: string;
   message: string;
+  consentAccepted: boolean;
 }
 
 interface ContactFormErrors {
   name?: string;
   email?: string;
   message?: string;
+  consent?: string;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -31,6 +35,9 @@ function validateFields(values: ContactFormValues): ContactFormErrors {
   if (!values.message.trim() || values.message.trim().length < 10) {
     errors.message = 'Please write at least 10 characters so our team can assist you.';
   }
+  if (!values.consentAccepted) {
+    errors.consent = 'Please accept the Privacy Policy and data processing consent before sending.';
+  }
 
   return errors;
 }
@@ -40,6 +47,7 @@ interface ContactSectionProps {
   onSubmitMessage: (
     payload: Omit<ContactMessage, 'id' | 'reference' | 'submittedAt'>
   ) => Promise<ContactMessage>;
+  onNavigate?: (route: PageRoute) => void;
   kickerLabel?: string;
   onExploreMore?: () => void;
 }
@@ -47,6 +55,7 @@ interface ContactSectionProps {
 export function ContactSection({
   schoolProfile,
   onSubmitMessage,
+  onNavigate,
   kickerLabel = 'Get in Touch',
   onExploreMore,
 }: ContactSectionProps) {
@@ -56,6 +65,7 @@ export function ContactSection({
     email: '',
     department: 'General Administration & Reception',
     message: '',
+    consentAccepted: false,
   });
   const [errors, setErrors] = useState<ContactFormErrors>({});
   const [submitError, setSubmitError] = useState('');
@@ -63,8 +73,11 @@ export function ContactSection({
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [savedRecord, setSavedRecord] = useState<ContactMessage | null>(null);
 
-  const handleFieldChange = (field: keyof ContactFormValues, nextValue: string) => {
-    const updated = { ...values, [field]: nextValue };
+  const handleFieldChange = (
+    field: keyof ContactFormValues,
+    nextValue: string | boolean
+  ) => {
+    const updated = { ...values, [field]: nextValue } as ContactFormValues;
     setValues(updated);
     if (submitError) setSubmitError('');
     if (hasAttemptedSubmit) {
@@ -92,6 +105,8 @@ export function ContactSection({
         email: values.email.trim(),
         department: values.department,
         message: values.message.trim(),
+        consentAccepted: true,
+        consentPolicyVersion: PRIVACY_POLICY_VERSION,
       });
       setSavedRecord(record);
     } catch {
@@ -110,6 +125,7 @@ export function ContactSection({
       email: '',
       department: 'General Administration & Reception',
       message: '',
+      consentAccepted: false,
     });
     setErrors({});
     setHasAttemptedSubmit(false);
@@ -366,6 +382,16 @@ export function ContactSection({
                       </p>
                     )}
                   </div>
+
+                  <ConsentCheckbox
+                    id="contact-consent"
+                    checked={values.consentAccepted}
+                    onChange={(checked) => handleFieldChange('consentAccepted', checked)}
+                    purposeText={`${schoolProfile.name} storing and using your contact details and message strictly to respond to this inquiry.`}
+                    error={errors.consent}
+                    onOpenPrivacy={() => onNavigate?.('privacy')}
+                    onOpenCookies={() => onNavigate?.('cookies')}
+                  />
 
                   {submitError && (
                     <p role="alert" className="text-sm font-medium text-[#7D1D25]">

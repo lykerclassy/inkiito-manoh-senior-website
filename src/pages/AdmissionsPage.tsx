@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, Printer } from 'lucide-react';
+import { PRIVACY_POLICY_VERSION } from '../data/schoolData';
 import type {
   AdmissionsFaqItem,
   AdmissionsInquiry,
@@ -9,6 +10,7 @@ import type {
   TermDateItem,
 } from '../types/school';
 import { AdmissionsFaqSection } from '../components/AdmissionsFaqSection';
+import { ConsentCheckbox } from '../components/ConsentCheckbox';
 import { PageHeader } from '../components/PageHeader';
 
 interface AdmissionsPageProps {
@@ -62,6 +64,8 @@ export function AdmissionsPage({
   const [phone, setPhone] = useState('');
   const [pathway, setPathway] = useState('STEM (Science, Technology, Engineering & Math)');
   const [boardingOption] = useState<'Full Boarding'>('Full Boarding');
+  const [consentAccepted, setConsentAccepted] = useState(false);
+  const [consentError, setConsentError] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [savedRecord, setSavedRecord] = useState<AdmissionsInquiry | null>(null);
@@ -76,7 +80,15 @@ export function AdmissionsPage({
       setError('Please enter a valid contact telephone number.');
       return;
     }
+    if (!consentAccepted) {
+      setError('');
+      setConsentError(
+        'Please tick the consent box confirming you accept our Privacy Policy before submitting.'
+      );
+      return;
+    }
     setError('');
+    setConsentError('');
     setSubmitting(true);
     try {
       const record = await onSubmitInquiry({
@@ -85,6 +97,8 @@ export function AdmissionsPage({
         phone: phone.trim(),
         pathway,
         boardingOption,
+        consentAccepted: true,
+        consentPolicyVersion: PRIVACY_POLICY_VERSION,
       });
       setSavedRecord(record);
     } catch {
@@ -180,52 +194,174 @@ export function AdmissionsPage({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-              Fee Guidelines (KES)
+              Official Boarding Fee Structure (KES)
             </p>
             <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-              Termly Fee Schedule &amp; Reporting Dates
+              Annual Voteheads, Termly Breakdown &amp; Payment Channels
             </h2>
             <p className="mt-3 text-base text-[#4E5968]">
-              All figures are stated in Kenya Shillings (KES) per school term for reported boarding
-              learners. No fee is charged to secure a Grade 10 placement; County bursary and NG-CDF
-              cheques are accepted through the Bursar’s Office.
+              All figures are stated in Kenya Shillings (KES) for boarding learners. No fee is
+              charged to secure a Grade 10 placement; County bursary and NG-CDF cheques are accepted
+              through the Bursar’s Office.
             </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-lg border border-[#E4DFD5] bg-white">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#E4DFD5] bg-[#0E233F] text-white">
-                    <th scope="col" className="px-6 py-3.5 font-semibold">
-                      Votehead Description
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 text-right font-semibold whitespace-nowrap">
-                      Boarding Fee (KES)
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 font-semibold">
-                      Coverage Notes
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E4DFD5]">
-                  {feeSchedule.map((row, idx) => {
-                    const isTotal = idx === feeSchedule.length - 1;
-                    return (
-                      <tr
-                        key={row.id}
-                        className={isTotal ? 'bg-[#F2EFE9] font-semibold' : 'hover:bg-[#FAF8F5]'}
-                      >
-                        <td className="px-6 py-4 text-[#0E233F]">{row.votehead}</td>
-                        <td className="px-6 py-4 text-right font-mono text-[#7D1D25] tabular-nums">
-                          {row.boardingKes}
-                        </td>
-                        <td className="px-6 py-4 font-normal text-[#4E5968]">{row.notes}</td>
+          {(() => {
+            const hasTermBreakdown = feeSchedule.some(
+              (row) => row.term1Kes || row.term2Kes || row.term3Kes
+            );
+            return (
+              <div className="mt-8 overflow-hidden rounded-lg border border-[#E4DFD5] bg-white">
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-[#E4DFD5] bg-[#0E233F] text-white">
+                        <th scope="col" className="px-5 py-3.5 font-semibold sm:px-6">
+                          No. &amp; Vote-Head
+                        </th>
+                        {hasTermBreakdown && (
+                          <>
+                            <th
+                              scope="col"
+                              className="px-4 py-3.5 text-right font-semibold whitespace-nowrap"
+                            >
+                              Term 1 (KES)
+                            </th>
+                            <th
+                              scope="col"
+                              className="px-4 py-3.5 text-right font-semibold whitespace-nowrap"
+                            >
+                              Term 2 (KES)
+                            </th>
+                            <th
+                              scope="col"
+                              className="px-4 py-3.5 text-right font-semibold whitespace-nowrap"
+                            >
+                              Term 3 (KES)
+                            </th>
+                          </>
+                        )}
+                        <th
+                          scope="col"
+                          className="px-5 py-3.5 text-right font-semibold whitespace-nowrap sm:px-6"
+                        >
+                          {hasTermBreakdown ? 'Total (KES)' : 'Boarding Fee (KES)'}
+                        </th>
+                        {!hasTermBreakdown && (
+                          <th scope="col" className="px-6 py-3.5 font-semibold">
+                            Coverage Notes
+                          </th>
+                        )}
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#E4DFD5]">
+                      {feeSchedule.map((row, idx) => {
+                        const isTotal =
+                          idx === feeSchedule.length - 1 || /total/i.test(row.votehead);
+                        return (
+                          <tr
+                            key={row.id}
+                            className={isTotal ? 'bg-[#F2EFE9] font-semibold' : 'hover:bg-[#FAF8F5]'}
+                          >
+                            <td className="px-5 py-4 text-[#0E233F] sm:px-6">
+                              <span className="block font-semibold">{row.votehead}</span>
+                              {hasTermBreakdown && row.notes && (
+                                <span className="mt-0.5 block text-xs font-normal text-[#4E5968]">
+                                  {row.notes}
+                                </span>
+                              )}
+                            </td>
+                            {hasTermBreakdown && (
+                              <>
+                                <td className="px-4 py-4 text-right font-mono text-[#0E233F] tabular-nums">
+                                  {row.term1Kes || '—'}
+                                </td>
+                                <td className="px-4 py-4 text-right font-mono text-[#0E233F] tabular-nums">
+                                  {row.term2Kes || '—'}
+                                </td>
+                                <td className="px-4 py-4 text-right font-mono text-[#0E233F] tabular-nums">
+                                  {row.term3Kes || '—'}
+                                </td>
+                              </>
+                            )}
+                            <td className="px-5 py-4 text-right font-mono text-[#7D1D25] tabular-nums sm:px-6">
+                              {row.boardingKes}
+                            </td>
+                            {!hasTermBreakdown && (
+                              <td className="px-6 py-4 font-normal text-[#4E5968]">{row.notes}</td>
+                            )}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Official Bank & M-Pesa Paybill Details */}
+          <div className="mt-6 rounded-lg border border-[#E4DFD5] bg-white p-6 sm:p-7">
+            <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+              Additional Payment Information
+            </p>
+            <h3 className="mt-1.5 font-serif text-xl font-bold text-[#0E233F]">
+              Official School Bank Account &amp; M-Pesa Paybill
+            </h3>
+            <div className="mt-5 grid gap-6 md:grid-cols-2">
+              <div className="rounded-md border border-[#E4DFD5] bg-[#FAF8F5] p-4 sm:p-5">
+                <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                  Option A · Direct Bank Deposit / EFT
+                </p>
+                <dl className="mt-3 space-y-2 text-sm">
+                  <div>
+                    <dt className="text-xs font-medium text-[#4E5968]">Bank &amp; Branch</dt>
+                    <dd className="font-semibold text-[#0E233F]">
+                      Equity Bank – Kajiado Branch
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-[#4E5968]">Account Name</dt>
+                    <dd className="font-semibold text-[#0E233F]">
+                      INKIITO MANOH SECONDARY SCHOOL - BOARDING
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-[#4E5968]">Account Number</dt>
+                    <dd className="font-mono text-base font-bold text-[#7D1D25] tabular-nums">
+                      0860276075894
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="rounded-md border border-[#E4DFD5] bg-[#FAF8F5] p-4 sm:p-5">
+                <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                  Option B · M-Pesa Paybill
+                </p>
+                <dl className="mt-3 space-y-2 text-sm">
+                  <div>
+                    <dt className="text-xs font-medium text-[#4E5968]">Paybill Business Number</dt>
+                    <dd className="font-mono text-base font-bold text-[#7D1D25] tabular-nums">
+                      247247
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-[#4E5968]">Account Number Format</dt>
+                    <dd className="font-mono font-semibold text-[#0E233F]">
+                      456011#ADM NO.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-[#4E5968]">Example</dt>
+                    <dd className="text-xs text-[#4E5968]">
+                      Enter <code className="font-mono font-semibold text-[#0E233F]">456011#1</code>{' '}
+                      for Admission No. 1. Present payment receipt/slip at the Bursar’s Office upon
+                      reporting.
+                    </dd>
+                  </div>
+                </dl>
+              </div>
             </div>
           </div>
 
@@ -320,6 +456,8 @@ export function AdmissionsPage({
                         setParentName('');
                         setStudentName('');
                         setPhone('');
+                        setConsentAccepted(false);
+                        setConsentError('');
                       }}
                       className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-md bg-[#0E233F] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#16355E]"
                     >
@@ -420,6 +558,19 @@ export function AdmissionsPage({
                         />
                       </div>
                     </div>
+
+                    <ConsentCheckbox
+                      id="adm-consent"
+                      checked={consentAccepted}
+                      onChange={(checked) => {
+                        setConsentAccepted(checked);
+                        if (checked && consentError) setConsentError('');
+                      }}
+                      purposeText={`${schoolProfile.name} collecting and processing the parent and learner details above to respond to this admissions or transfer inquiry.`}
+                      error={consentError}
+                      onOpenPrivacy={() => onNavigate('privacy')}
+                      onOpenCookies={() => onNavigate('cookies')}
+                    />
 
                     {error && (
                       <p role="alert" className="text-sm font-medium text-[#7D1D25]">

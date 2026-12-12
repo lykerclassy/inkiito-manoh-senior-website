@@ -63,6 +63,9 @@ const ROUTE_LABELS: { route: PageRoute; label: string }[] = [
   { route: 'gallery', label: 'Photo Gallery (/gallery)' },
   { route: 'announcements', label: 'Notices & Adverts (/announcements)' },
   { route: 'contact', label: 'Contact Office (/contact)' },
+  { route: 'privacy', label: 'Privacy Policy (/privacy)' },
+  { route: 'cookies', label: 'Cookie Policy (/cookies)' },
+  { route: 'terms', label: 'Terms of Use (/terms)' },
 ];
 
 function formatKenyanDate(isoDate?: string): string {

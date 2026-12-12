@@ -8,6 +8,7 @@ import type {
   PageRoute,
   SchoolProfile,
 } from '../types/school';
+import { ConsentCheckbox } from './ConsentCheckbox';
 import { ImageWithFallback } from './ImageWithFallback';
 
 interface FooterProps {
@@ -17,9 +18,11 @@ interface FooterProps {
     route: PageRoute,
     options?: { academicsSubpage?: AcademicsSubpage }
   ) => void;
+  onOpenCookiePreferences: () => void;
   onSubscribeNewsletter: (
     email: string,
-    role: NewsletterSubscriberRole
+    role: NewsletterSubscriberRole,
+    consentAccepted: boolean
   ) => Promise<{ ok: boolean; alreadySubscribed?: boolean; error?: string }>;
 }
 
@@ -34,10 +37,12 @@ export function Footer({
   schoolProfile = SCHOOL_PROFILE,
   externalPortals = EXTERNAL_PORTALS,
   onNavigate,
+  onOpenCookiePreferences,
   onSubscribeNewsletter,
 }: FooterProps) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<NewsletterSubscriberRole>('Parent / Guardian');
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -76,9 +81,17 @@ export function Footer({
 
   const handleSubscribe = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!consentAccepted) {
+      setSuccessMessage(null);
+      setErrorMessage(
+        'Please tick the consent box confirming you accept our Privacy Policy before subscribing.'
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const result = await onSubscribeNewsletter(email, role);
+      const result = await onSubscribeNewsletter(email, role, consentAccepted);
       if (!result.ok) {
         setSuccessMessage(null);
         setErrorMessage(result.error ?? 'Please enter a valid email address.');
@@ -96,6 +109,7 @@ export function Footer({
         );
       }
       setEmail('');
+      setConsentAccepted(false);
     } finally {
       setSubmitting(false);
     }
@@ -183,6 +197,21 @@ export function Footer({
                   >
                     {submitting ? 'Saving...' : 'Subscribe'}
                   </button>
+                </div>
+
+                <div className="sm:col-span-12">
+                  <ConsentCheckbox
+                    id="footer-newsletter-consent"
+                    variant="dark"
+                    checked={consentAccepted}
+                    onChange={(checked) => {
+                      setConsentAccepted(checked);
+                      if (checked && errorMessage) setErrorMessage(null);
+                    }}
+                    purposeText={`receiving official school circulars, term dates, and admissions alerts from ${schoolProfile.name}.`}
+                    onOpenPrivacy={() => onNavigate('privacy')}
+                    onOpenCookies={() => onNavigate('cookies')}
+                  />
                 </div>
               </form>
 
@@ -431,10 +460,43 @@ export function Footer({
           </div>
         )}
 
-        <div className="mt-8 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            © {new Date().getFullYear()} {schoolProfile.name}. All rights reserved.
-          </p>
+        <div className="mt-8 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs text-slate-400 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p>
+              © {new Date().getFullYear()} {schoolProfile.name}. All rights reserved.
+            </p>
+            <span className="hidden text-slate-600 sm:inline" aria-hidden="true">
+              ·
+            </span>
+            <a
+              href="/privacy"
+              onClick={(e) => handleLink(e, 'privacy')}
+              className="text-slate-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
+            >
+              Privacy Policy
+            </a>
+            <a
+              href="/cookies"
+              onClick={(e) => handleLink(e, 'cookies')}
+              className="text-slate-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
+            >
+              Cookie Policy
+            </a>
+            <a
+              href="/terms"
+              onClick={(e) => handleLink(e, 'terms')}
+              className="text-slate-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
+            >
+              Terms of Use
+            </a>
+            <button
+              type="button"
+              onClick={onOpenCookiePreferences}
+              className="text-slate-300 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
+            >
+              Cookie Preferences
+            </button>
+          </div>
           <div className="flex flex-wrap items-center gap-4">
             <span>
               {schoolProfile.category} · {schoolProfile.location} · Ministry of Education

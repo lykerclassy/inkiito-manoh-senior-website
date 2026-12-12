@@ -116,6 +116,7 @@ export function ContactPage({
       <ContactSection
         schoolProfile={schoolProfile}
         onSubmitMessage={onSubmitMessage}
+        onNavigate={onNavigate}
         kickerLabel="Send a Direct Message"
       />
     </div>

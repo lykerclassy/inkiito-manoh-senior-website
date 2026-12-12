@@ -37,10 +37,12 @@ export function CampusLifePage({
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-                Mixed Boarding &amp; Pastoral Houses
+                Mixed Boarding &amp; Residential Dormitories
               </p>
               <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-                Four Houses Fostering Brotherhood, Sisterhood &amp; Healthy Rivalry
+                {boardingHouses.length === 3
+                  ? 'Three Dormitories: Isavo, Mara & Amboseli'
+                  : 'Residential Dormitories Fostering Brotherhood, Sisterhood & Care'}
               </h2>
             </div>
 
@@ -54,7 +56,11 @@ export function CampusLifePage({
             </button>
           </div>
 
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            className={`mt-10 grid gap-6 ${
+              boardingHouses.length === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4'
+            }`}
+          >
             {boardingHouses.map((house) => (
               <article
                 key={house.id}
