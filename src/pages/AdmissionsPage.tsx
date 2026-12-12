@@ -59,6 +59,15 @@ export function AdmissionsPage({
   onSubmitInquiry,
   onNavigate,
 }: AdmissionsPageProps) {
+  const term1OpenLabel = termDates[0]?.openingDate || 'Tue, 5 January 2027';
+  const placementSteps = PLACEMENT_STEPS.map((item) =>
+    item.step === '04'
+      ? {
+          ...item,
+          detail: `Term 1 opens on ${term1OpenLabel} under the Ministry 2027 calendar (subject to official Ministry/school updates). Transfer requests for Grade 11 and continuing classes are reviewed termly through the school office based on available boarding spaces.`,
+        }
+      : item
+  );
   const [parentName, setParentName] = useState('');
   const [studentName, setStudentName] = useState('');
   const [phone, setPhone] = useState('');
@@ -138,7 +147,7 @@ export function AdmissionsPage({
           </div>
 
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {PLACEMENT_STEPS.map((item) => (
+            {placementSteps.map((item) => (
               <div
                 key={item.step}
                 className="rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6"
@@ -370,12 +379,27 @@ export function AdmissionsPage({
               {termDates.map((term) => (
                 <div
                   key={term.id}
-                  className="rounded-lg border border-[#E4DFD5] bg-white px-5 py-4 text-sm"
+                  className="min-w-0 rounded-lg border border-[#E4DFD5] bg-white px-5 py-4 text-sm"
                 >
-                  <p className="font-serif font-bold text-[#0E233F]">{term.term}</p>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="font-serif font-bold text-[#0E233F]">{term.term}</p>
+                    {term.duration && (
+                      <span className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
+                        {term.duration}
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-1 text-xs text-[#4E5968] tabular-nums">
                     Opens {term.openingDate} · Closes {term.closingDate}
                   </p>
+                  <p className="mt-1 text-xs text-[#64748B] tabular-nums">
+                    Half-Term: {term.halfTermBreak}
+                  </p>
+                  {term.holidayBreak && (
+                    <p className="mt-1 text-xs font-medium text-[#0E233F] tabular-nums">
+                      {term.holidayBreak}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>

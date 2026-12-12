@@ -130,26 +130,35 @@ export const TERM_DATES: TermDateItem[] = [
   {
     id: 'term-1-2027',
     term: 'Term 1 · 2027',
-    openingDate: 'Mon, 11 January 2027',
-    halfTermBreak: '25 Feb – 1 Mar 2027',
+    openingDate: 'Tue, 5 January 2027',
+    halfTermBreak: '19 Feb – 28 Feb 2027 (9 days)',
     closingDate: 'Fri, 9 April 2027',
-    notes: 'Grade 10 orientation & pathway placement begins 11 January at 8:00 AM.',
+    duration: '14 Weeks',
+    holidayBreak: 'April Holiday: 10 Apr – 2 May 2027 (3 Weeks)',
+    notes:
+      'Ministry of Education calendar begins 4 Jan 2027; Inkiito Manoh Senior School opens on Tuesday, 5 January 2027. April Holiday runs 10 April – 2 May 2027 (3 weeks).',
   },
   {
     id: 'term-2-2027',
     term: 'Term 2 · 2027',
     openingDate: 'Mon, 3 May 2027',
-    halfTermBreak: '24 Jun – 28 Jun 2027',
-    closingDate: 'Fri, 6 August 2027',
-    notes: 'Includes KSSSA regional ball games, KSEF science clinics, and Parent Visiting Day.',
+    halfTermBreak: '9 Jun – 20 Jun 2027 (11 days)',
+    closingDate: 'Fri, 30 July 2027',
+    duration: '13 Weeks',
+    holidayBreak: 'August Holiday: 31 Jul – 29 Aug 2027 (4 Weeks)',
+    notes:
+      'Ministry 13-week term including KSSSA ball games and Parent Visiting Day. August Holiday runs 31 July – 29 August 2027 (4 weeks).',
   },
   {
     id: 'term-3-2027',
     term: 'Term 3 · 2027',
     openingDate: 'Mon, 30 August 2027',
     halfTermBreak: 'No Half-Term Break',
-    closingDate: 'Fri, 29 October 2027',
-    notes: 'CBE practical assessments, Annual Cultural Day, and Student Council transition.',
+    closingDate: 'Fri, 5 November 2027',
+    duration: '10 Weeks',
+    holidayBreak: 'December Holiday: 8 Nov 2027 – 3 Jan 2028 (8 Weeks)',
+    notes:
+      'Ministry 10-week term. KPSEA / KILEA / KJSEA / KPLEA (KNEC Assessments): 1 – 5 November 2027 (5 days). December Holiday runs 8 November 2027 – 3 January 2028 (8 weeks).',
   },
 ];
 
@@ -1498,7 +1507,7 @@ export const ADMISSIONS_FAQS: AdmissionsFaqItem[] = [
     category: 'Enrollment Process',
     question: 'When do learners report?',
     answer:
-      'Term 1 reporting is expected in January 2027. The exact date and the list of requirements will be shared through the Ministry’s placement communication and the school’s official notices.',
+      'Under the Ministry of Education 2027 calendar (which opens on 4 January 2027), Inkiito Manoh Senior School opens for Term 1 on Tuesday, 5 January 2027. Any updates to reporting dates or requirements will be shared through the Ministry’s placement communication and the school’s official notices.',
   },
   {
     id: 'faq-campus-visit',

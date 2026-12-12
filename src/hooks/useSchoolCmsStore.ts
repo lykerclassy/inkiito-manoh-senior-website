@@ -273,7 +273,18 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
               notes,
             }))
       : defaults.feeSchedule,
-    termDates: Array.isArray(parsed.termDates) ? parsed.termDates : defaults.termDates,
+    termDates:
+      Array.isArray(parsed.termDates) &&
+      !(
+        parsed.termDates.some(
+          (t) => t.id === 'term-1-2027' && t.openingDate === 'Mon, 11 January 2027'
+        ) &&
+        parsed.termDates.some(
+          (t) => t.id === 'term-3-2027' && t.closingDate === 'Fri, 29 October 2027'
+        )
+      )
+        ? parsed.termDates
+        : defaults.termDates,
     admissionsFaqs: Array.isArray(parsed.admissionsFaqs)
       ? (() => {
           const defaultById = new Map(defaults.admissionsFaqs.map((f) => [f.id, f]));
@@ -343,6 +354,13 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
               )
             ) {
               upgraded.push(defaultById.get('faq-phones-devices') ?? item);
+              continue;
+            }
+            if (
+              item.id === 'faq-reporting-dates' &&
+              /Term 1 reporting is expected in January 2027\./i.test(item.answer ?? '')
+            ) {
+              upgraded.push(defaultById.get('faq-reporting-dates') ?? item);
               continue;
             }
             upgraded.push(item);

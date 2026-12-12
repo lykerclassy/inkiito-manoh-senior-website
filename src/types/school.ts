@@ -117,6 +117,8 @@ export interface TermDateItem {
   openingDate: string;
   halfTermBreak: string;
   closingDate: string;
+  duration?: string;
+  holidayBreak?: string;
   notes: string;
 }
 

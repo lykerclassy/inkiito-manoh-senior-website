@@ -447,6 +447,8 @@ export function AdminAcademicsFeesPanel({
   const [termOpen, setTermOpen] = useState('');
   const [termBreak, setTermBreak] = useState('');
   const [termClose, setTermClose] = useState('');
+  const [termDuration, setTermDuration] = useState('');
+  const [termHoliday, setTermHoliday] = useState('');
   const [termNotes, setTermNotes] = useState('');
 
   const handleTermSubmit = (e: React.FormEvent) => {
@@ -459,8 +461,10 @@ export function AdminAcademicsFeesPanel({
       id: editingTermId ?? `term-${Date.now()}`,
       term: termName.trim(),
       openingDate: termOpen.trim(),
-      halfTermBreak: termBreak.trim() || 'TBD',
+      halfTermBreak: termBreak.trim() || 'No Half-Term Break',
       closingDate: termClose.trim(),
+      ...(termDuration.trim() ? { duration: termDuration.trim() } : {}),
+      ...(termHoliday.trim() ? { holidayBreak: termHoliday.trim() } : {}),
       notes: termNotes.trim(),
     };
     const next = editingTermId
@@ -476,6 +480,8 @@ export function AdminAcademicsFeesPanel({
     setTermOpen('');
     setTermBreak('');
     setTermClose('');
+    setTermDuration('');
+    setTermHoliday('');
     setTermNotes('');
   };
 
@@ -768,13 +774,35 @@ export function AdminAcademicsFeesPanel({
                   />
                 </div>
               </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-[#0E233F]">Half-Term Break</label>
+                  <input
+                    type="text"
+                    value={termBreak}
+                    onChange={(e) => setTermBreak(e.target.value)}
+                    placeholder="19 Feb – 28 Feb 2027 (9 days)"
+                    className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#0E233F]">Term Duration</label>
+                  <input
+                    type="text"
+                    value={termDuration}
+                    onChange={(e) => setTermDuration(e.target.value)}
+                    placeholder="14 Weeks"
+                    className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-sm"
+                  />
+                </div>
+              </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0E233F]">Half-Term Break</label>
+                <label className="block text-xs font-semibold text-[#0E233F]">Following Holiday Dates</label>
                 <input
                   type="text"
-                  value={termBreak}
-                  onChange={(e) => setTermBreak(e.target.value)}
-                  placeholder="Feb 19 – Feb 23, 2027"
+                  value={termHoliday}
+                  onChange={(e) => setTermHoliday(e.target.value)}
+                  placeholder="April Holiday: 10 Apr – 2 May 2027 (3 Weeks)"
                   className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-sm"
                 />
               </div>
@@ -784,7 +812,7 @@ export function AdminAcademicsFeesPanel({
                   type="text"
                   value={termNotes}
                   onChange={(e) => setTermNotes(e.target.value)}
-                  placeholder="Grade 10 reporting & orientation"
+                  placeholder="Ministry schedule & school reporting notes"
                   className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-sm"
                 />
               </div>
@@ -805,6 +833,8 @@ export function AdminAcademicsFeesPanel({
                       setTermOpen('');
                       setTermBreak('');
                       setTermClose('');
+                      setTermDuration('');
+                      setTermHoliday('');
                       setTermNotes('');
                     }}
                     className="min-h-[42px] rounded-md border border-[#D4CEC2] bg-white px-4 text-xs font-semibold text-[#0E233F]"
@@ -820,6 +850,9 @@ export function AdminAcademicsFeesPanel({
                 <h2 className="font-serif text-lg font-bold text-[#0E233F]">
                   Official Academic Calendar ({termDates.length} terms)
                 </h2>
+                <p className="mt-0.5 text-xs text-[#4A5568]">
+                  Edit any term below to adjust Inkiito Manoh opening, half-term, closing, or holiday dates anytime.
+                </p>
               </div>
               <div className="divide-y divide-[#E4DFD5]">
                 {termDates.map((term) => (
@@ -828,10 +861,20 @@ export function AdminAcademicsFeesPanel({
                     className="flex flex-col justify-between gap-2 px-4 py-4 sm:flex-row sm:items-center sm:px-6"
                   >
                     <div className="min-w-0">
-                      <p className="font-serif font-bold text-[#0E233F]">{term.term}</p>
+                      <p className="font-serif font-bold text-[#0E233F]">
+                        {term.term}
+                        {term.duration ? (
+                          <span className="ml-2 font-mono text-xs font-semibold text-[#7D1D25]">
+                            · {term.duration}
+                          </span>
+                        ) : null}
+                      </p>
                       <p className="mt-0.5 font-mono text-xs text-[#7D1D25]">
                         {term.openingDate} → {term.closingDate} (Half-term: {term.halfTermBreak})
                       </p>
+                      {term.holidayBreak && (
+                        <p className="mt-0.5 text-xs font-medium text-[#0E233F]">{term.holidayBreak}</p>
+                      )}
                       <p className="break-words text-xs text-[#4A5568]">{term.notes}</p>
                     </div>
                     <div className="flex shrink-0 gap-2 self-end sm:self-center">
@@ -843,6 +886,8 @@ export function AdminAcademicsFeesPanel({
                           setTermOpen(term.openingDate);
                           setTermBreak(term.halfTermBreak);
                           setTermClose(term.closingDate);
+                          setTermDuration(term.duration ?? '');
+                          setTermHoliday(term.holidayBreak ?? '');
                           setTermNotes(term.notes);
                         }}
                         className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[#D4CEC2] px-3 text-xs font-semibold text-[#0E233F]"

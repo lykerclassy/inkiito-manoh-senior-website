@@ -721,7 +721,8 @@ export function AcademicsPage({
                   Official School Term Dates &amp; Half-Term Breaks
                 </h2>
                 <p className="mt-3 text-base text-[#4E5968]">
-                  Aligned with the Kenya Ministry of Education Senior School academic calendar.
+                  Aligned with the Kenya Ministry of Education 2027 academic calendar (Inkiito Manoh
+                  Senior School Term 1 opens 5 January 2027; subject to official updates from Administration).
                 </p>
               </div>
 
@@ -729,24 +730,31 @@ export function AcademicsPage({
                 {termDates.map((item) => (
                   <article
                     key={item.id}
-                    className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6"
+                    className="flex min-w-0 flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6"
                   >
                     <div>
-                      <h3 className="font-serif text-xl font-bold text-[#0E233F]">{item.term}</h3>
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h3 className="font-serif text-xl font-bold text-[#0E233F]">{item.term}</h3>
+                        {item.duration && (
+                          <span className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
+                            {item.duration}
+                          </span>
+                        )}
+                      </div>
                       <dl className="mt-4 space-y-2.5 border-t border-[#E4DFD5] pt-4 text-sm">
-                        <div className="flex justify-between gap-2">
+                        <div className="flex flex-wrap justify-between gap-2">
                           <dt className="text-[#4E5968]">Opening Day</dt>
                           <dd className="font-mono text-xs font-semibold text-[#0E233F] tabular-nums">
                             {item.openingDate}
                           </dd>
                         </div>
-                        <div className="flex justify-between gap-2">
+                        <div className="flex flex-wrap justify-between gap-2">
                           <dt className="text-[#4E5968]">Half-Term Break</dt>
                           <dd className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
                             {item.halfTermBreak}
                           </dd>
                         </div>
-                        <div className="flex justify-between gap-2">
+                        <div className="flex flex-wrap justify-between gap-2">
                           <dt className="text-[#4E5968]">Closing Day</dt>
                           <dd className="font-mono text-xs font-semibold text-[#0E233F] tabular-nums">
                             {item.closingDate}
@@ -754,9 +762,12 @@ export function AcademicsPage({
                         </div>
                       </dl>
                     </div>
-                    <p className="mt-4 border-t border-[#E4DFD5] pt-3 text-xs leading-relaxed text-[#4E5968]">
-                      {item.notes}
-                    </p>
+                    <div className="mt-4 space-y-1.5 border-t border-[#E4DFD5] pt-3 text-xs leading-relaxed text-[#4E5968]">
+                      {item.holidayBreak && (
+                        <p className="font-semibold text-[#0E233F]">{item.holidayBreak}</p>
+                      )}
+                      <p>{item.notes}</p>
+                    </div>
                   </article>
                 ))}
               </div>
