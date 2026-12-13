@@ -677,7 +677,7 @@ export function AdminSchoolProfilePanel({
                 onChange={(e) =>
                   updateProfileDraft((prev) => ({ ...prev, mapsUrl: e.target.value }))
                 }
-                placeholder="https://maps.google.com/..."
+                placeholder="https://www.google.com/maps/search/?api=1&query=7QWH%2BQH%2C+Olooloitikosh%2C+Kenya"
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#D4CEC2] px-3 py-2 text-sm"
               />
             </div>

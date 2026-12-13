@@ -10,6 +10,7 @@ import {
   Cloud,
   ExternalLink,
   Globe,
+  Handshake,
   Home,
   Image as ImageIcon,
   Images,
@@ -51,6 +52,7 @@ import type {
   SchoolEvent,
   SchoolHistory,
   SchoolNewsPost,
+  SchoolPartner,
   SchoolProfile,
   SiteAvailabilityConfig,
   StudentSocietyItem,
@@ -69,6 +71,7 @@ import { AdminSchoolProfilePanel } from '../components/admin/AdminSchoolProfileP
 import { AdminAcademicsFeesPanel } from '../components/admin/AdminAcademicsFeesPanel';
 import { AdminCampusShowcasePanel } from '../components/admin/AdminCampusShowcasePanel';
 import { AdminGalleryPanel } from '../components/admin/AdminGalleryPanel';
+import { AdminPartnersPanel } from '../components/admin/AdminPartnersPanel';
 import { AdminSubmissionsInboxPanel } from '../components/admin/AdminSubmissionsInboxPanel';
 import {
   AdminEventsHonoursPanel,
@@ -111,6 +114,9 @@ interface AdminCmsPageProps {
   onUpdateDepartmentContacts: (items: DepartmentContact[]) => void;
   onUpdateTestimonials: (items: TestimonialItem[]) => void;
   onUpdateExternalPortals: (items: ExternalPortalLink[]) => void;
+  onUpdateSchoolPartners: (
+    partners: SchoolPartner[]
+  ) => Promise<{ ok: boolean; error?: string }> | void;
   onUpdateCloudinaryConfig: (config: CloudinaryConfig) => void;
   onAddNewsPost: (post: SchoolNewsPost) => Promise<{ ok: boolean; error?: string }> | void;
   onUpdateNewsPost: (post: SchoolNewsPost) => Promise<{ ok: boolean; error?: string }> | void;
@@ -169,6 +175,14 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
     group: 'School Content',
     previewRoute: 'about',
     previewLabel: 'View About Page',
+  },
+  {
+    id: 'partners',
+    label: 'Our Partners & Logos',
+    icon: Handshake,
+    group: 'School Content',
+    previewRoute: 'home',
+    previewLabel: 'View Partners on Home',
   },
   {
     id: 'academics',
@@ -280,6 +294,7 @@ export function AdminCmsPage({
   onUpdateDepartmentContacts,
   onUpdateTestimonials,
   onUpdateExternalPortals,
+  onUpdateSchoolPartners,
   onUpdateCloudinaryConfig,
   onAddNewsPost,
   onUpdateNewsPost,
@@ -472,6 +487,8 @@ export function AdminCmsPage({
     switch (id) {
       case 'inbox':
         return totalInboxCount;
+      case 'partners':
+        return cms.schoolPartners.length;
       case 'news':
         return cms.newsPosts.length;
       case 'announcements':
@@ -924,6 +941,18 @@ export function AdminCmsPage({
               onUpdateLeadershipTeam={onUpdateLeadershipTeam}
               onUpdateTestimonials={onUpdateTestimonials}
               onUpdateExternalPortals={onUpdateExternalPortals}
+              onNotifySuccess={notifySuccess}
+              onNotifyError={notifyError}
+            />
+          )}
+
+          {activeTab === 'partners' && (
+            <AdminPartnersPanel
+              partners={cms.schoolPartners}
+              cloudinaryConfig={cms.cloudinary}
+              onUpdatePartners={onUpdateSchoolPartners}
+              onOpenCdnSettings={() => handleSelectTab('media')}
+              onNavigate={onNavigate}
               onNotifySuccess={notifySuccess}
               onNotifyError={notifyError}
             />

@@ -78,6 +78,7 @@ export function extractSectionData(
         leadershipTeam: cms.leadershipTeam,
         testimonials: cms.testimonials,
         externalPortals: cms.externalPortals,
+        schoolPartners: cms.schoolPartners,
       });
     case 'academics':
       return stripUndefined({

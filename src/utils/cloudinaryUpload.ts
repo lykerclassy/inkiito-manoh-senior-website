@@ -35,15 +35,16 @@ export type CmsImageUploadResult =
 
 export async function uploadCmsImageAsset(
   file: File,
-  cloudinaryConfig?: CloudinaryConfig
+  cloudinaryConfig?: CloudinaryConfig,
+  options?: { preserveTransparency?: boolean; maxDimension?: number }
 ): Promise<CmsImageUploadResult> {
   if (!file.type.startsWith('image/')) {
-    return { ok: false, error: 'Please select a valid image file (JPG, PNG, or WebP).' };
+    return { ok: false, error: 'Please select a valid image file (JPG, PNG, SVG, or WebP).' };
   }
   if (file.size > 10_000_000) {
     return {
       ok: false,
-      error: 'Selected image exceeds 10 MB. Please choose a smaller photograph.',
+      error: 'Selected image exceeds 10 MB. Please choose a smaller photograph or logo.',
     };
   }
 
@@ -101,8 +102,10 @@ export async function uploadCmsImageAsset(
     }
   }
 
-  // 2. Fallback: compact browser WebP/JPEG compression that fits safely within Firestore 1 MB doc limits
-  const firstPass = await compressUploadedImage(file, 1024, 0.76);
+  // 2. Fallback: compact browser WebP/JPEG/PNG compression that fits safely within Firestore 1 MB doc limits
+  const preserveTransparency = Boolean(options?.preserveTransparency);
+  const maxDim = options?.maxDimension ?? (preserveTransparency ? 640 : 1024);
+  const firstPass = await compressUploadedImage(file, maxDim, 0.82, preserveTransparency);
   if (!firstPass.ok) {
     return { ok: false, error: firstPass.error };
   }
@@ -111,7 +114,12 @@ export async function uploadCmsImageAsset(
   let finalKb = firstPass.kb;
 
   if (finalKb > 180) {
-    const secondPass = await compressUploadedImage(file, 780, 0.64);
+    const secondPass = await compressUploadedImage(
+      file,
+      preserveTransparency ? 480 : 780,
+      0.68,
+      preserveTransparency
+    );
     if (secondPass.ok) {
       finalDataUrl = secondPass.dataUrl;
       finalKb = secondPass.kb;
@@ -122,7 +130,7 @@ export async function uploadCmsImageAsset(
     return {
       ok: false,
       error:
-        'Image is too large for inline database storage without Cloudinary configured (over 240 KB after compression). Please configure Cloudinary CDN in Hero & Photo Gallery or upload a smaller image.',
+        'Image is too large for inline database storage without Cloudinary configured (over 240 KB after compression). Please configure Cloudinary CDN in Hero Banners & CDN or upload a smaller file.',
     };
   }
 
@@ -130,6 +138,6 @@ export async function uploadCmsImageAsset(
     ok: true,
     url: finalDataUrl,
     source: 'inline',
-    sizeLabel: `${finalKb} KB compact inline WebP`,
+    sizeLabel: `${finalKb} KB compact inline asset`,
   };
 }

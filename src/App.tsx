@@ -152,6 +152,7 @@ export default function App() {
     updateDepartmentContacts,
     updateTestimonials,
     updateExternalPortals,
+    updateSchoolPartners,
     updateCloudinaryConfig,
     addNewsPost,
     updateNewsPost,
@@ -457,6 +458,7 @@ export default function App() {
             events={cms.events}
             achievements={cms.achievements}
             externalPortals={cms.externalPortals}
+            schoolPartners={cms.schoolPartners}
             onNavigate={navigate}
             onOpenRsvp={(evt) => setRsvpEvent(evt)}
             onOpenAnnouncement={(item) => setActiveAnnouncementId(item.id)}
@@ -618,6 +620,7 @@ export default function App() {
               onUpdateDepartmentContacts={updateDepartmentContacts}
               onUpdateTestimonials={updateTestimonials}
               onUpdateExternalPortals={updateExternalPortals}
+              onUpdateSchoolPartners={updateSchoolPartners}
               onUpdateCloudinaryConfig={updateCloudinaryConfig}
               onAddNewsPost={addNewsPost}
               onUpdateNewsPost={updateNewsPost}

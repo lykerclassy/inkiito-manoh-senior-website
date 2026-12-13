@@ -416,6 +416,17 @@ export interface CoreValueItem {
   name: string;
 }
 
+export interface SchoolPartner {
+  id: string;
+  name: string;
+  partnershipRole: string;
+  description: string;
+  logoUrl?: string;
+  logoAlt?: string;
+  websiteUrl?: string;
+  featuredOnHome: boolean;
+}
+
 export type NewsletterSubscriberRole =
   | 'Parent / Guardian'
   | 'Prospective Student'
@@ -531,6 +542,7 @@ export interface SchoolCmsState {
   campusShowcaseItems: CampusShowcaseItem[];
   galleryItems: CampusGalleryItem[];
   externalPortals: ExternalPortalLink[];
+  schoolPartners: SchoolPartner[];
   cloudinary: CloudinaryConfig;
   siteAvailability: SiteAvailabilityConfig;
   newsletterSubscribers: NewsletterSubscriber[];

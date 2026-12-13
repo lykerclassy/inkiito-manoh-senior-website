@@ -32,6 +32,7 @@ import type {
   SchoolEvent,
   SchoolHistory,
   SchoolNewsPost,
+  SchoolPartner,
   SchoolProfile,
   StudentSocietyItem,
   SubjectTeacher,
@@ -41,6 +42,9 @@ import type {
 } from '../types/school';
 
 export const SCHOOL_LOGO_PATH = '/assets/aistudio/school_logo_7fa854e5.jpg';
+export const CAMPUS_GPS_PLUS_CODE = '7QWH+QH, Olooloitikosh';
+export const CAMPUS_MAPS_SEARCH_URL =
+  'https://www.google.com/maps/search/?api=1&query=7QWH%2BQH%2C+Olooloitikosh%2C+Kenya';
 export const PRIVACY_POLICY_VERSION = '2026-12';
 export const PRIVACY_EFFECTIVE_DATE = '12 December 2026';
 
@@ -75,8 +79,8 @@ export const SCHOOL_PROFILE: SchoolProfile = {
   officeHours: 'Monday – Friday, 8:00 AM – 4:30 PM EAT',
   intakeLabel: '2027 Grade 10 Placement & Reporting',
   directionsSummary:
-    'Located in Kajiado West Subcounty off the Magadi–Kiserian corridor. Accessible via Kiserian Town and public matatu routes to Kajiado West.',
-  mapsUrl: 'https://maps.google.com/?q=Kajiado+West,Kajiado+County,Kenya',
+    'Located in Olooloitikosh, Kajiado West Subcounty (GPS Plus Code: 7QWH+QH, Olooloitikosh), off the Magadi–Kiserian / Kisaju corridor and accessible via Kiserian Town and Ongata Rongai.',
+  mapsUrl: CAMPUS_MAPS_SEARCH_URL,
   joiningChecklist: [
     'Official Ministry of Education Grade 10 placement notification / joining letter',
     'Official KJSEA result slip or recent terminal school academic transcript',
@@ -188,9 +192,9 @@ export const PAGE_SEO: Record<PageRoute, PageSEOConfig> = {
     path: '/events',
   },
   admissions: {
-    title: 'Grade 10 Placement, Fees & Reporting | Inkiito Manoh',
+    title: 'Grade 10 Selection, Revision, Placement & Fees | Inkiito Manoh',
     description:
-      'Ministry of Education Grade 10 placement, Term 1 reporting dates, boarding fees, joining checklist, and transfer guidelines for Inkiito Manoh Senior School.',
+      'Choose Inkiito Manoh Senior School during Grade 10 selection or KEMIS revision, and review Ministry placement, Term 1 reporting dates, boarding fees, and transfer guidelines.',
     path: '/admissions',
   },
   news: {
@@ -1707,9 +1711,17 @@ export const ADMISSIONS_FAQS: AdmissionsFaqItem[] = [
   {
     id: 'faq-grade10-placement',
     category: 'Enrollment Process',
-    question: 'How does Grade 10 placement work?',
+    question: 'How do Grade 10 school selection and Ministry placement work?',
     answer:
-      'Grade 10 placement is done by the Ministry of Education, not by individual schools. After the Junior School assessment (KJSEA), KNEC gives each learner three Pathway Performance Index scores, one each for STEM, Social Sciences, and Arts & Sports Science. Placement considers the learner’s pathway and school preferences, demonstrated competencies, government policy, and the places available in senior schools. The Cabinet Secretary has clarified that pathway scores show strengths and are not final placement decisions.\n\nLearners who are placed at Inkiito Manoh Senior School should report on the date and with the documents stated in their official placement notification. Please follow the Ministry’s placement channels and do not pay any "admission" fees to secure a Grade 10 place. Our STEM, Social Sciences, and Arts & Sports Science pathways remain subject to government placement.',
+      'Learners, parents/guardians, and Junior School heads actively participate by selecting preferred Senior Schools before final Ministry of Education placement. We encourage Grade 9 learners and families to select Inkiito Manoh Senior School across our accredited STEM, Social Sciences, and Arts & Sports Science pathways.\n\nAfter the Junior School assessment (KJSEA), KNEC issues three Pathway Performance Index scores (STEM, Social Sciences, and Arts & Sports Science). Final placement is conducted by the Ministry of Education—not individual schools—based on learner choices, competencies, government policy, and school capacity. Please follow official Ministry channels and never pay any "admission" fees to secure a Grade 10 place.',
+  },
+  {
+    id: 'faq-grade10-revision',
+    category: 'Enrollment Process',
+    question:
+      'What if my child is not placed in the first round—how do we revise Grade 10 selection?',
+    answer:
+      'If a learner is not placed in the first round—or wishes to switch to Inkiito Manoh Senior School or change their CBE pathway/subject combination—the Ministry of Education opens an official Grade 10 Selection Revision window.\n\nParents cannot submit revisions from personal accounts; revisions must be processed through the learner’s Junior School on the KEMIS Selection and Placement Portal (selection-placement.kemis.go.ke). Parents visit the Junior School so the Head/Administrator logs into KEMIS, searches the learner, acknowledges the parent/guardian request, selects Inkiito Manoh Senior School and the matching pathway/combination, submits before the deadline, and verifies the green "REVISED" badge under Revisions > Revised Learners.',
   },
   {
     id: 'faq-transfers-continuing',
@@ -1808,6 +1820,53 @@ export const EXTERNAL_PORTALS: ExternalPortalLink[] = [
     description:
       'Official Ministry of Education national learner registry, UPI verification, and placement portal.',
     openInNewTab: true,
+    featuredOnHome: true,
+  },
+];
+
+export const INITIAL_SCHOOL_PARTNERS: SchoolPartner[] = [
+  {
+    id: 'partner-camfed',
+    name: 'CAMFED',
+    partnershipRole: 'Girls’ Education & Bursary Partner',
+    description:
+      'Campaign for Female Education partners with our school to support vulnerable and deserving girls through bursaries, mentorship, and senior school transition.',
+    logoUrl: '',
+    logoAlt: 'CAMFED logo',
+    websiteUrl: 'https://camfed.org',
+    featuredOnHome: true,
+  },
+  {
+    id: 'partner-moe-kajiado',
+    name: 'Ministry of Education · Kajiado West',
+    partnershipRole: 'CBE Curriculum & Placement Partner',
+    description:
+      'Oversees Senior School accreditation, KJSEA-to-Grade 10 placement & KEMIS revisions, and national quality assurance.',
+    logoUrl: '',
+    logoAlt: 'Ministry of Education Kenya emblem',
+    websiteUrl: 'https://www.education.go.ke',
+    featuredOnHome: true,
+  },
+  {
+    id: 'partner-equity-foundation',
+    name: 'Equity Group Foundation',
+    partnershipRole: 'Wings to Fly & Elimu Scholarship Partner',
+    description:
+      'Supports high-achieving learners across Kajiado County with secondary scholarships, leadership camps, and tertiary mentorship.',
+    logoUrl: '',
+    logoAlt: 'Equity Group Foundation logo',
+    websiteUrl: 'https://equitygroupfoundation.com',
+    featuredOnHome: true,
+  },
+  {
+    id: 'partner-ngcdf-kajiado-west',
+    name: 'Kajiado West NG-CDF & County Bursary',
+    partnershipRole: 'Campus Infrastructure & Student Bursaries',
+    description:
+      'Collaborates on classroom and laboratory expansion projects alongside annual student tuition bursaries for resident families.',
+    logoUrl: '',
+    logoAlt: 'Kajiado West NG-CDF emblem',
+    websiteUrl: '',
     featuredOnHome: true,
   },
 ];

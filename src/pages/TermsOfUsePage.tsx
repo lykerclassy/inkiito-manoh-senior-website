@@ -108,9 +108,11 @@ export function TermsOfUsePage({ schoolProfile, onNavigate }: TermsOfUsePageProp
                 from the Chief Principal.
               </p>
               <p className="mt-3">
-                Links to external systems (such as KEMIS, Google Maps, or WhatsApp) are provided for
-                parent convenience. {schoolProfile.name} is not responsible for the uptime or
-                external policies of third-party websites.
+                Links to external systems (such as KEMIS, Google Maps, OpenStreetMap, or WhatsApp)
+                are provided for parent convenience. {schoolProfile.name} is not responsible for
+                the uptime or external policies of third-party websites. Our Contact &amp; Campus
+                Directions page displays campus location data using OpenStreetMap tiles and public
+                routing services.
               </p>
             </section>
 

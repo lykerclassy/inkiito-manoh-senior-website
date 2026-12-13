@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Printer } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ExternalLink, Printer } from 'lucide-react';
 import { PRIVACY_POLICY_VERSION } from '../data/schoolData';
 import type {
   AdmissionsFaqItem,
@@ -27,27 +27,27 @@ interface AdmissionsPageProps {
 const PLACEMENT_STEPS = [
   {
     step: '01',
-    title: 'Ministry of Education Placement',
+    title: 'Selection by Learners, Parents & Junior Schools',
     detail:
-      'Grade 10 placement is done by the Ministry of Education—not by individual schools—based on KJSEA Pathway Performance Index scores, learner choices, competencies, government policy, and available places.',
+      'While the Ministry conducts final placement, learners, parents/guardians, and Junior School heads actively select preferred Senior Schools. We warmly encourage families to choose Inkiito Manoh Senior School across STEM, Social Sciences, or Arts & Sports Science.',
   },
   {
     step: '02',
-    title: 'Verify Official Notification',
+    title: 'Ministry of Education Initial Placement',
     detail:
-      'Learners placed at Inkiito Manoh Senior School should follow official Ministry channels and report with the details in their placement notification. Do not pay any "admission" fee to secure a Grade 10 place.',
+      'Grade 10 placement is processed by the Ministry of Education based on KJSEA Pathway Performance Index scores, learner choices, competencies, government policy, and available places in senior schools.',
   },
   {
     step: '03',
-    title: 'Prepare Reporting Documents',
+    title: 'Grade 10 Selection Revision Window',
     detail:
-      'Gather your official placement notification, KJSEA result slip, Birth Certificate copy with NEMIS UPI reference, passport photographs, and a signed medical declaration.',
+      'If a learner misses their preferred placement in the first round or wishes to adjust their school or pathway, parents can request a revision through their Junior School on selection-placement.kemis.go.ke once the Ministry opens revisions.',
   },
   {
     step: '04',
-    title: 'Term 1 Reporting & Transfers',
+    title: 'Verify Notification & Term 1 Reporting',
     detail:
-      'Learners report on the official Term 1 opening date communicated by the Ministry of Education and the school term calendar. Transfer requests for Grade 11 and continuing classes are reviewed termly through the school office based on available boarding spaces.',
+      'Once placed or revised, follow official Ministry notification channels, prepare reporting documents, and report on Term 1 opening day. Never pay any "admission" fee to secure or revise a Grade 10 place.',
   },
 ];
 
@@ -64,7 +64,7 @@ export function AdmissionsPage({
     item.step === '04' && firstTerm?.openingDate
       ? {
           ...item,
-          detail: `${firstTerm.term || 'Term 1'} opens on ${firstTerm.openingDate} (subject to official Ministry and school notices). Transfer requests for Grade 11 and continuing classes are reviewed termly through the school office based on available boarding spaces.`,
+          detail: `${firstTerm.term || 'Term 1'} opens on ${firstTerm.openingDate} (subject to official Ministry and school notices). Follow official Ministry placement channels, prepare reporting documents, and never pay any "admission" fee. Grade 11 and continuing transfers are reviewed termly through the school office.`,
         }
       : item
   );
@@ -123,26 +123,27 @@ export function AdmissionsPage({
     <div>
       <PageHeader
         kicker={schoolProfile.intakeLabel}
-        title={`Placement, Reporting & Transfers at ${schoolProfile.name}`}
-        description={`Grade 10 placement is conducted by the Ministry of Education following KJSEA results. Review official reporting guidelines, termly boarding fees, and transfer procedures for our ${schoolProfile.category} in ${schoolProfile.location}.`}
+        title={`Grade 10 Selection, Revision & Reporting at ${schoolProfile.name}`}
+        description={`Learners, parents, and Junior Schools play a central role in Senior School selection before Ministry placement and during the Selection Revision window. Explore why families choose our ${schoolProfile.category} in ${schoolProfile.location}, how to revise your Grade 10 choice, and our transparent KES fee schedule.`}
         currentPageLabel="Placement & Fees"
         onNavigate={onNavigate}
       />
 
-      {/* Placement Roadmap + Joining Checklist */}
+      {/* Placement Roadmap + Selection/Revision Guide + Joining Checklist */}
       <section className="bg-white py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
             <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-              Ministry Placement &amp; Reporting Process
+              School Selection, Ministry Placement &amp; Revision
             </p>
             <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-              How Grade 10 Placement, Reporting &amp; Transfers Work
+              How Grade 10 Selection, Placement &amp; Revisions Work
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#4E5968] sm:text-base">
-              Please follow official Ministry of Education placement channels and do not pay any
-              “admission” fees to secure a Grade 10 place. Our STEM, Social Sciences, and Arts &amp;
-              Sports Science pathways remain subject to government placement.
+              While the Ministry of Education finalises Grade 10 placement, learners, parents, and
+              Junior School heads actively shape the journey by selecting preferred Senior Schools—and
+              revising choices when the official revision window opens. Please use official KEMIS
+              channels and never pay any “admission” fee to secure a Grade 10 place.
             </p>
           </div>
 
@@ -163,7 +164,183 @@ export function AdmissionsPage({
             ))}
           </div>
 
-          <div className="mt-12 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-8">
+          {/* Choosing Inkiito Manoh & Grade 10 Selection Revision Guide */}
+          <div className="mt-10 grid gap-6 lg:grid-cols-12">
+            <article className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#0E233F] p-6 text-white sm:p-8 lg:col-span-5">
+              <div>
+                <p className="text-xs font-semibold tracking-wider text-[#E5C17B] uppercase">
+                  Choose {schoolProfile.shortName}
+                </p>
+                <h3 className="mt-2.5 font-serif text-xl font-bold leading-snug text-white sm:text-2xl">
+                  Selecting Inkiito Manoh Senior School in Grade 10 Choices &amp; Revisions
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-slate-200">
+                  We invite Grade 9 learners, parents, and Junior School heads to select{' '}
+                  <span className="font-semibold text-white">{schoolProfile.name}</span> as a
+                  preferred Senior School—whether during initial selection or during the Ministry’s
+                  Grade 10 revision window.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-sm text-slate-200">
+                  <li className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5C17B]"
+                    />
+                    <span>
+                      All 3 CBE pathways (STEM, Social Sciences, Arts &amp; Sports Science) across
+                      11 official subject combinations.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5C17B]"
+                    />
+                    <span>
+                      Structured mixed boarding across Isavo, Mara &amp; Amboseli dormitories in{' '}
+                      {schoolProfile.location}.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5C17B]"
+                    />
+                    <span>
+                      Wet Chemistry &amp; Physics laboratories, 48-seat ICT &amp; Robotics Studio,
+                      and 91.4% University &amp; TVET transition rate.
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="mt-7 flex flex-wrap gap-3 border-t border-white/15 pt-5">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('academics')}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-md bg-[#7D1D25] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#5F1319]"
+                >
+                  <span>Explore 11 Subject Combinations</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    document
+                      .getElementById('admissions-inquiry-section')
+                      ?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="inline-flex min-h-[42px] items-center rounded-md border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  Request Placement Guidance
+                </button>
+              </div>
+            </article>
+
+            <article className="rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-8 lg:col-span-7">
+              <div className="flex flex-col justify-between gap-3 border-b border-[#E4DFD5] pb-4 sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                    Unplaced in First Placement or Switching School?
+                  </p>
+                  <h3 className="mt-1 font-serif text-xl font-bold text-[#0E233F]">
+                    How to Revise a Learner’s Grade 10 Selection via KEMIS
+                  </h3>
+                </div>
+                <a
+                  href="https://selection-placement.kemis.go.ke"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 self-start rounded-md border border-[#0E233F] bg-white px-3.5 py-2 text-xs font-semibold text-[#0E233F] transition-colors hover:bg-[#0E233F] hover:text-white sm:self-auto"
+                >
+                  <span>KEMIS Placement Portal</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </div>
+
+              <p className="mt-4 text-sm leading-relaxed text-[#4E5968]">
+                If a learner is not placed in the first round—or wishes to revise their Senior School,
+                pathway, or subject combination—parents and learners can apply as soon as the
+                Ministry opens the official <strong className="text-[#0E233F]">Selection Revision</strong>{' '}
+                window. Parents do not submit revisions directly; revisions are processed through
+                the learner’s <strong className="text-[#0E233F]">Junior School</strong>:
+              </p>
+
+              <ol className="mt-5 space-y-3 text-sm text-[#1E242B]">
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 font-mono text-xs font-bold text-[#7D1D25] tabular-nums">
+                    01
+                  </span>
+                  <span>
+                    <strong className="text-[#0E233F]">Visit Your Junior School:</strong> Request a
+                    Grade 10 selection revision with the Junior School Head / Administrator as soon
+                    as the Ministry announces the revision window.
+                  </span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 font-mono text-xs font-bold text-[#7D1D25] tabular-nums">
+                    02
+                  </span>
+                  <span>
+                    <strong className="text-[#0E233F]">
+                      Junior School Logs Into selection-placement.kemis.go.ke:
+                    </strong>{' '}
+                    The Junior School administrator searches the learner by KJSEA Assessment Number
+                    or name, opens their profile, and formally acknowledges the parent/guardian
+                    revision request.
+                  </span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 font-mono text-xs font-bold text-[#7D1D25] tabular-nums">
+                    03
+                  </span>
+                  <span>
+                    <strong className="text-[#0E233F]">
+                      Select Inkiito Manoh Senior School &amp; Preferred Pathway:
+                    </strong>{' '}
+                    Update the learner’s Senior School selection to{' '}
+                    <strong className="text-[#0E233F]">{schoolProfile.name}</strong> along with the
+                    matching CBE pathway and subject combination code (e.g., ST1048, SS2025,
+                    AS2038), then submit before the deadline.
+                  </span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 font-mono text-xs font-bold text-[#7D1D25] tabular-nums">
+                    04
+                  </span>
+                  <span>
+                    <strong className="text-[#0E233F]">
+                      Verify the Green “REVISED” Status:
+                    </strong>{' '}
+                    Confirm with the Junior School under{' '}
+                    <span className="font-medium text-[#0E233F]">
+                      Revisions &gt; Revised Learners
+                    </span>{' '}
+                    that the submission displays the green <strong className="text-[#0F766E]">REVISED</strong>{' '}
+                    status.
+                  </span>
+                </li>
+              </ol>
+
+              <p className="mt-5 border-t border-[#E4DFD5] pt-4 text-xs leading-relaxed text-[#4E5968]">
+                Need advice on choosing the right pathway or combination code before visiting your
+                Junior School? Reach our Admissions &amp; Career Guidance Desk on{' '}
+                <span className="font-semibold text-[#0E233F] tabular-nums">
+                  {schoolProfile.phone}
+                </span>{' '}
+                or{' '}
+                <a
+                  href={`mailto:${schoolProfile.admissionsEmail}`}
+                  className="font-semibold text-[#7D1D25] hover:underline"
+                >
+                  {schoolProfile.admissionsEmail}
+                </a>
+                .
+              </p>
+            </article>
+          </div>
+
+          <div className="mt-10 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-8">
             <div className="flex flex-col justify-between gap-4 border-b border-[#E4DFD5] pb-4 sm:flex-row sm:items-center">
               <div>
                 <h3 className="font-serif text-xl font-bold text-[#0E233F]">
@@ -424,15 +601,16 @@ export function AdmissionsPage({
           <div className="grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-                Transfers, Campus Visits &amp; Office Inquiries
+                Selection Guidance, Transfers &amp; Office Inquiries
               </p>
               <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-                Submit a Transfer Request or Reporting Question
+                Ask About Grade 10 Selection, Revision or Transfers
               </h2>
               <p className="mt-4 text-base leading-relaxed text-[#4E5968]">
-                Use this form for Grade 11 or continuing learner transfer inquiries, boarding and
-                fee questions, or weekday visits in {schoolProfile.location}. Initial Grade 10
-                placement is handled exclusively by the Ministry of Education, not via this form.
+                Use this form for pathway advice ahead of Junior School KEMIS selection or revision,
+                Grade 11 transfer inquiries, boarding and fee questions, or weekday visits in{' '}
+                {schoolProfile.location}. Official Grade 10 placement and revisions are submitted
+                through your Junior School on KEMIS—never via private agents or paid admission fees.
               </p>
 
               <div className="mt-8 space-y-3 border-t border-[#D6CFC2] pt-6 text-sm text-[#4E5968]">

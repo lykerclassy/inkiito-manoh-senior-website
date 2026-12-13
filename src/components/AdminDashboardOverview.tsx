@@ -8,6 +8,7 @@ import {
   Download,
   ExternalLink,
   Globe,
+  Handshake,
   Home,
   Image as ImageIcon,
   Inbox,
@@ -24,6 +25,7 @@ import type { PageRoute, SchoolCmsState, SiteAvailabilityConfig } from '../types
 export type DashboardTabId =
   | 'overview'
   | 'profile'
+  | 'partners'
   | 'academics'
   | 'news'
   | 'announcements'
@@ -170,7 +172,7 @@ export function AdminDashboardOverview({
     {
       label: 'School Identity & Team',
       value: cms.leadershipTeam.length,
-      detail: `${cms.coreValues.length} core values · ${cms.schoolProfile.joiningChecklist.length} checklist items`,
+      detail: `${cms.coreValues.length} core values · ${cms.schoolPartners.length} partners`,
       tab: 'profile' as DashboardTabId,
       icon: Building2,
     },
@@ -241,6 +243,14 @@ export function AdminDashboardOverview({
       detail: `${cms.galleryItems.length} campus photograph(s) published`,
       ok: cms.galleryItems.length >= 4,
       tab: 'gallery' as DashboardTabId,
+    },
+    {
+      label: 'Our Partners & Logos',
+      detail: `${cms.schoolPartners.length} partner(s) · ${
+        cms.schoolPartners.filter((p) => Boolean(p.logoUrl?.trim())).length
+      } logo(s) uploaded`,
+      ok: cms.schoolPartners.length >= 1,
+      tab: 'partners' as DashboardTabId,
     },
     {
       label: 'Cloud Subscriber Backup',
@@ -340,6 +350,14 @@ export function AdminDashboardOverview({
             >
               <Building2 className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
               <span>School Profile &amp; Staff</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectTab('partners')}
+              className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md border border-[#E4DFD5] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] transition-colors hover:border-[#0E233F]/40 hover:bg-[#F2EFE9]"
+            >
+              <Handshake className="h-3.5 w-3.5 text-[#7D1D25]" aria-hidden="true" />
+              <span>Our Partners &amp; Logos</span>
             </button>
           </div>
         </div>

@@ -18,6 +18,7 @@ import {
   HERO_SLIDES,
   INITIAL_ANNOUNCEMENTS,
   INITIAL_NEWS_POSTS,
+  INITIAL_SCHOOL_PARTNERS,
   LEADERSHIP_TEAM,
   PAGE_SEO,
   SCHOOL_HISTORY,
@@ -72,6 +73,7 @@ import type {
   SchoolEvent,
   SchoolHistory,
   SchoolNewsPost,
+  SchoolPartner,
   SchoolProfile,
   SiteAvailabilityConfig,
   StudentSocietyItem,
@@ -136,6 +138,7 @@ export function createDefaultCmsState(): SchoolCmsState {
     campusShowcaseItems: CAMPUS_SHOWCASE_ITEMS,
     galleryItems: CAMPUS_GALLERY_ITEMS,
     externalPortals: EXTERNAL_PORTALS.map((p) => ({ ...p })),
+    schoolPartners: INITIAL_SCHOOL_PARTNERS.map((p) => ({ ...p })),
     cloudinary: { ...DEFAULT_CLOUDINARY_CONFIG },
     siteAvailability: { ...DEFAULT_SITE_AVAILABILITY },
     newsletterSubscribers: [],
@@ -162,6 +165,18 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
             parsed.schoolProfile.intakeLabel === '2027 Grade 10 Intake Open'
               ? defaults.schoolProfile.intakeLabel
               : parsed.schoolProfile.intakeLabel ?? defaults.schoolProfile.intakeLabel,
+          mapsUrl:
+            !parsed.schoolProfile.mapsUrl ||
+            parsed.schoolProfile.mapsUrl ===
+              'https://maps.google.com/?q=Kajiado+West,Kajiado+County,Kenya'
+              ? defaults.schoolProfile.mapsUrl
+              : parsed.schoolProfile.mapsUrl,
+          directionsSummary:
+            !parsed.schoolProfile.directionsSummary ||
+            parsed.schoolProfile.directionsSummary ===
+              'Located in Kajiado West Subcounty off the Magadi–Kiserian corridor. Accessible via Kiserian Town and public matatu routes to Kajiado West.'
+              ? defaults.schoolProfile.directionsSummary
+              : parsed.schoolProfile.directionsSummary,
           welcomeParagraphs: Array.isArray(parsed.schoolProfile.welcomeParagraphs)
             ? parsed.schoolProfile.welcomeParagraphs
             : defaults.schoolProfile.welcomeParagraphs,
@@ -395,6 +410,18 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
             }
             upgraded.push(item);
           }
+
+          if (!upgraded.some((f) => f.id === 'faq-grade10-revision')) {
+            const revisionFaq = defaultById.get('faq-grade10-revision');
+            if (revisionFaq) {
+              const placementIdx = upgraded.findIndex((f) => f.id === 'faq-grade10-placement');
+              if (placementIdx >= 0) {
+                upgraded.splice(placementIdx + 1, 0, revisionFaq);
+              } else {
+                upgraded.unshift(revisionFaq);
+              }
+            }
+          }
           return upgraded;
         })()
       : defaults.admissionsFaqs,
@@ -473,6 +500,9 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
     externalPortals: Array.isArray(parsed.externalPortals)
       ? parsed.externalPortals
       : defaults.externalPortals,
+    schoolPartners: Array.isArray(parsed.schoolPartners)
+      ? parsed.schoolPartners
+      : defaults.schoolPartners,
     cloudinary: parsed.cloudinary
       ? {
           cloudName:
@@ -572,6 +602,7 @@ const SECTION_KEYS: Record<SiteSectionId, (keyof SchoolCmsState)[]> = {
     'leadershipTeam',
     'testimonials',
     'externalPortals',
+    'schoolPartners',
   ],
   academics: [
     'academicPathways',
@@ -975,6 +1006,13 @@ export function useSchoolCmsStore() {
     mutateSection('identity', (prev) => ({
       ...prev,
       externalPortals: nextPortals,
+      lastUpdated: stamp(),
+    }));
+
+  const updateSchoolPartners = (nextPartners: SchoolPartner[]) =>
+    mutateSection('identity', (prev) => ({
+      ...prev,
+      schoolPartners: nextPartners,
       lastUpdated: stamp(),
     }));
 
@@ -1647,6 +1685,7 @@ export function useSchoolCmsStore() {
     updateDepartmentContacts,
     updateTestimonials,
     updateExternalPortals,
+    updateSchoolPartners,
     updateCloudinaryConfig,
     updateSiteAvailability,
     addNewsPost,

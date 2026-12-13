@@ -12,6 +12,7 @@ import type {
   SchoolAnnouncement,
   SchoolEvent,
   SchoolNewsPost,
+  SchoolPartner,
   SchoolProfile,
   TestimonialItem,
 } from '../types/school';
@@ -34,6 +35,7 @@ interface HomePageProps {
   events: SchoolEvent[];
   achievements: AchievementItem[];
   externalPortals: ExternalPortalLink[];
+  schoolPartners: SchoolPartner[];
   onNavigate: (
     route: PageRoute,
     options?: { announcementFilter?: 'All' | AnnouncementKind }
@@ -50,6 +52,16 @@ function getSafeHostname(rawUrl: string): string {
   }
 }
 
+function getPartnerInitials(name: string): string {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 0 && !/^(and|of|the|for|&|·)$/i.test(w));
+  if (words.length === 0) return 'PT';
+  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+  return `${words[0][0] ?? ''}${words[1][0] ?? ''}`.toUpperCase();
+}
+
 export function HomePage({
   schoolProfile,
   coreValues,
@@ -62,6 +74,7 @@ export function HomePage({
   events,
   achievements,
   externalPortals,
+  schoolPartners,
   onNavigate,
   onOpenRsvp,
   onOpenAnnouncement,
@@ -72,6 +85,7 @@ export function HomePage({
   const featuredPortals = externalPortals.filter(
     (portal) => portal.featuredOnHome && /^https?:\/\//i.test(portal.url.trim())
   );
+  const featuredPartners = schoolPartners.filter((partner) => partner.featuredOnHome !== false);
 
   const institutionalFacts = [
     { label: 'School Motto', value: `“${schoolProfile.mottoDisplay}”` },
@@ -508,6 +522,94 @@ export function HomePage({
         </ScrollReveal>
       </section>
 
+      {featuredPartners.length > 0 && (
+        <section
+          id="our-partners"
+          aria-labelledby="our-partners-heading"
+          className="border-t border-[#E4DFD5] bg-[#FAF8F5] py-14 sm:py-16"
+        >
+          <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col justify-between gap-4 border-b border-[#E4DFD5] pb-6 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                  Institutional &amp; Bursary Alliances
+                </p>
+                <h2
+                  id="our-partners-heading"
+                  className="mt-2 font-serif text-[clamp(1.5rem,2.4vw,2.1rem)] leading-tight font-bold text-[#0E233F]"
+                >
+                  Our Partners
+                </h2>
+              </div>
+              <p className="max-w-md text-sm leading-relaxed text-[#4E5968]">
+                {schoolProfile.shortName} collaborates with government, education foundations, and
+                community sponsors advancing learner access, scholarships, and Senior School
+                facilities.
+              </p>
+            </div>
+
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {featuredPartners.map((partner) => {
+                const hasLogo = Boolean(partner.logoUrl?.trim());
+                const hasValidWebsite =
+                  Boolean(partner.websiteUrl?.trim()) &&
+                  /^https?:\/\//i.test(partner.websiteUrl!.trim());
+
+                return (
+                  <article
+                    key={partner.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-lg border border-[#E4DFD5] bg-white"
+                  >
+                    <div>
+                      <div className="flex h-24 items-center justify-center border-b border-[#E4DFD5] bg-[#FAF8F5] px-5 py-4">
+                        {hasLogo ? (
+                          <ImageWithFallback
+                            src={partner.logoUrl!}
+                            alt={partner.logoAlt?.trim() || `${partner.name} logo`}
+                            fallbackTitle={partner.name}
+                            loading="lazy"
+                            className="max-h-14 w-auto max-w-full object-contain"
+                          />
+                        ) : (
+                          <span className="font-serif text-xl font-bold tracking-wider text-[#0E233F]">
+                            {getPartnerInitials(partner.name)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-6">
+                        <p className="text-xs font-medium text-[#7D1D25]">
+                          {partner.partnershipRole}
+                        </p>
+                        <h3 className="mt-1.5 font-serif text-lg font-bold text-[#0E233F]">
+                          {partner.name}
+                        </h3>
+                        <p className="mt-2 text-sm leading-relaxed text-[#4E5968]">
+                          {partner.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    {hasValidWebsite && (
+                      <div className="mx-6 border-t border-[#E4DFD5] py-3.5">
+                        <a
+                          href={partner.websiteUrl!.trim()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0E233F] hover:text-[#7D1D25]"
+                        >
+                          <span>Visit Partner</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </ScrollReveal>
+        </section>
+      )}
+
       {featuredPortals.length > 0 && (
         <section
           aria-labelledby="external-portals-heading"
@@ -576,8 +678,9 @@ export function HomePage({
               Begin Your Learner’s Senior School Journey at {schoolProfile.name}
             </h2>
             <p className="mt-3 text-base leading-relaxed text-slate-200">
-              Review our KES fee schedule, official term calendar, and joining checklist, or book a
-              weekday tour of our campus.
+              Choose {schoolProfile.shortName} during Senior School selection or apply through
+              Junior School KEMIS Grade 10 Selection Revision, and review our KES fee schedule and
+              reporting checklist.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-300">
               <span className="inline-flex items-center gap-1.5">
@@ -597,7 +700,7 @@ export function HomePage({
               onClick={() => onNavigate('admissions')}
               className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-md bg-[#7D1D25] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#5F1319]"
             >
-              <span>Placement &amp; Fee Guide</span>
+              <span>Selection, Revision &amp; Fees</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
             <button

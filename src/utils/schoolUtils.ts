@@ -775,7 +775,8 @@ export function downloadEventIcs(evt: SchoolEvent, schoolName: string): void {
 export async function compressUploadedImage(
   file: File,
   maxDimension = 1280,
-  quality = 0.82
+  quality = 0.82,
+  preserveTransparency = false
 ): Promise<{ ok: true; dataUrl: string; kb: number } | { ok: false; error: string }> {
   if (!file.type.startsWith('image/')) {
     return { ok: false, error: 'Please select a valid image file (JPG, PNG, or WebP).' };
@@ -790,6 +791,12 @@ export async function compressUploadedImage(
     reader.onload = () => {
       if (typeof reader.result !== 'string') {
         resolve({ ok: false, error: 'Invalid image payload.' });
+        return;
+      }
+
+      if (preserveTransparency && file.type === 'image/svg+xml' && reader.result.length <= 160_000) {
+        const kb = Math.max(1, Math.round((reader.result.length * 3) / 4 / 1024));
+        resolve({ ok: true, dataUrl: reader.result, kb });
         return;
       }
 
@@ -810,13 +817,17 @@ export async function compressUploadedImage(
             return;
           }
 
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, targetW, targetH);
+          if (!preserveTransparency) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, targetW, targetH);
+          } else {
+            ctx.clearRect(0, 0, targetW, targetH);
+          }
           ctx.drawImage(img, 0, 0, targetW, targetH);
 
           let dataUrl = canvas.toDataURL('image/webp', quality);
           if (!dataUrl.startsWith('data:image/webp')) {
-            dataUrl = canvas.toDataURL('image/jpeg', quality);
+            dataUrl = canvas.toDataURL(preserveTransparency ? 'image/png' : 'image/jpeg', quality);
           }
           const kb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
           resolve({ ok: true, dataUrl, kb });
