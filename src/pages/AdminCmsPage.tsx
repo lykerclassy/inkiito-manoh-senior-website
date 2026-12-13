@@ -417,7 +417,9 @@ export function AdminCmsPage({
     setErrorMessage(null);
     setStatusMessage(msg);
     if (auditInfo && isAdmin) {
-      void recordAuditLog(auditInfo.action, auditInfo.section, msg);
+      void recordAuditLog(auditInfo.action, auditInfo.section, msg).catch((err) => {
+        console.warn('CMS audit log write skipped:', err);
+      });
     }
   };
 
@@ -488,7 +490,7 @@ export function AdminCmsPage({
       case 'inbox':
         return totalInboxCount;
       case 'partners':
-        return cms.schoolPartners.length;
+        return (cms.schoolPartners ?? []).length;
       case 'news':
         return cms.newsPosts.length;
       case 'announcements':
@@ -948,7 +950,7 @@ export function AdminCmsPage({
 
           {activeTab === 'partners' && (
             <AdminPartnersPanel
-              partners={cms.schoolPartners}
+              partners={cms.schoolPartners ?? []}
               cloudinaryConfig={cms.cloudinary}
               onUpdatePartners={onUpdateSchoolPartners}
               onOpenCdnSettings={() => handleSelectTab('media')}

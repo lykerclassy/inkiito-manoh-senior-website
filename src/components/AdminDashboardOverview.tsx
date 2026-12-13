@@ -172,7 +172,7 @@ export function AdminDashboardOverview({
     {
       label: 'School Identity & Team',
       value: cms.leadershipTeam.length,
-      detail: `${cms.coreValues.length} core values · ${cms.schoolPartners.length} partners`,
+      detail: `${cms.coreValues.length} core values · ${(cms.schoolPartners ?? []).length} partners`,
       tab: 'profile' as DashboardTabId,
       icon: Building2,
     },
@@ -246,10 +246,10 @@ export function AdminDashboardOverview({
     },
     {
       label: 'Our Partners & Logos',
-      detail: `${cms.schoolPartners.length} partner(s) · ${
-        cms.schoolPartners.filter((p) => Boolean(p.logoUrl?.trim())).length
+      detail: `${(cms.schoolPartners ?? []).length} partner(s) · ${
+        (cms.schoolPartners ?? []).filter((p) => Boolean(p.logoUrl?.trim())).length
       } logo(s) uploaded`,
-      ok: cms.schoolPartners.length >= 1,
+      ok: (cms.schoolPartners ?? []).length >= 1,
       tab: 'partners' as DashboardTabId,
     },
     {

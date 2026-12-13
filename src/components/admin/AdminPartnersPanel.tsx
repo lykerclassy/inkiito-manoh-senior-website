@@ -123,7 +123,7 @@ export function AdminPartnersPanel({
     try {
       const result = await uploadCmsImageAsset(file, cloudinaryConfig, {
         preserveTransparency: true,
-        maxDimension: 900,
+        maxDimension: 420,
       });
       if (result.ok) {
         setLogoUrl(result.url);
@@ -144,7 +144,7 @@ export function AdminPartnersPanel({
     try {
       const result = await uploadCmsImageAsset(file, cloudinaryConfig, {
         preserveTransparency: true,
-        maxDimension: 900,
+        maxDimension: 420,
       });
       if (!result.ok) {
         onNotifyError(result.error);

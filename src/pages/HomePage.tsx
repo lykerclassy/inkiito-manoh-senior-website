@@ -74,7 +74,7 @@ export function HomePage({
   events,
   achievements,
   externalPortals,
-  schoolPartners,
+  schoolPartners = [],
   onNavigate,
   onOpenRsvp,
   onOpenAnnouncement,
@@ -85,7 +85,9 @@ export function HomePage({
   const featuredPortals = externalPortals.filter(
     (portal) => portal.featuredOnHome && /^https?:\/\//i.test(portal.url.trim())
   );
-  const featuredPartners = schoolPartners.filter((partner) => partner.featuredOnHome !== false);
+  const featuredPartners = (schoolPartners ?? []).filter(
+    (partner) => partner && partner.featuredOnHome !== false
+  );
 
   const institutionalFacts = [
     { label: 'School Motto', value: `“${schoolProfile.mottoDisplay}”` },

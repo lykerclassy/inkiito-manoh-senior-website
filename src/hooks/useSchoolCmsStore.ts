@@ -243,15 +243,19 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
         : parsed.academicPathways
       : defaults.academicPathways,
     academicDepartments: Array.isArray(parsed.academicDepartments)
-      ? parsed.academicDepartments.some((d) =>
-          d.subjects.some((s) => /French|Robotics & Coding|Sports Physiology|Music/i.test(s))
+      ? parsed.academicDepartments.some(
+          (d) =>
+            Array.isArray(d.subjects) &&
+            d.subjects.some((s) => /French|Robotics & Coding|Sports Physiology|Music/i.test(s))
         )
         ? defaults.academicDepartments
         : parsed.academicDepartments
       : defaults.academicDepartments,
     subjectTeachers: Array.isArray(parsed.subjectTeachers)
-      ? parsed.subjectTeachers.some((t) =>
-          t.subjects.some((s) => /French|Robotics & Coding|Sports Physiology|Music/i.test(s))
+      ? parsed.subjectTeachers.some(
+          (t) =>
+            Array.isArray(t.subjects) &&
+            t.subjects.some((s) => /French|Robotics & Coding|Sports Physiology|Music/i.test(s))
         )
         ? defaults.subjectTeachers
         : parsed.subjectTeachers.map((t) =>
