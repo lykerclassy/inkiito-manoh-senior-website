@@ -161,6 +161,12 @@ export interface HeroSlide {
   tabLabel: string;
 }
 
+export interface SubjectCombinationItem {
+  code: string;
+  track: string;
+  subjects: string[];
+}
+
 export interface AcademicPathway {
   id: 'stem' | 'social-sciences' | 'arts-sports';
   index: string;
@@ -171,6 +177,7 @@ export interface AcademicPathway {
   coreSubjects: string[];
   careerDirections: string[];
   highlightMetric: string;
+  combinations?: SubjectCombinationItem[];
 }
 
 export interface AcademicsSubpageCopy {

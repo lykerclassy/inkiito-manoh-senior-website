@@ -352,7 +352,7 @@ export function HomePage({
                     onClick={() => onNavigate('academics')}
                     className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-[#7D1D25] hover:text-[#5F1319]"
                   >
-                    <span>View STEM Subject Matrix</span>
+                    <span>View All 11 Subject Combinations</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>

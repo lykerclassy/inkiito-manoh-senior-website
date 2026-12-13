@@ -71,7 +71,7 @@ export function AdmissionsPage({
   const [parentName, setParentName] = useState('');
   const [studentName, setStudentName] = useState('');
   const [phone, setPhone] = useState('');
-  const [pathway, setPathway] = useState('STEM (Science, Technology, Engineering & Math)');
+  const [pathway, setPathway] = useState('STEM (Pure, Applied & Technical Studies)');
   const [boardingOption] = useState<'Full Boarding'>('Full Boarding');
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [consentError, setConsentError] = useState('');
@@ -560,9 +560,9 @@ export function AdmissionsPage({
                           onChange={(e) => setPathway(e.target.value)}
                           className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D6CFC2] bg-white px-3 py-2 text-sm text-[#0E233F]"
                         >
-                          <option>STEM (Science, Technology, Engineering &amp; Math)</option>
-                          <option>Social Sciences &amp; Humanities</option>
-                          <option>Arts &amp; Sports Science</option>
+                          <option>STEM (Pure, Applied &amp; Technical Studies)</option>
+                          <option>Social Sciences (Humanities, Business &amp; Languages)</option>
+                          <option>Arts &amp; Sports Science (Sports Track)</option>
                         </select>
                       </div>
 

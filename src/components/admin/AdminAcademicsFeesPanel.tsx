@@ -357,6 +357,15 @@ export function AdminAcademicsFeesPanel({
   const [pwSubjects, setPwSubjects] = useState(activePathway?.coreSubjects.join(', ') ?? '');
   const [pwCareers, setPwCareers] = useState(activePathway?.careerDirections.join(', ') ?? '');
 
+  const formatCombinationsText = (pw?: AcademicPathway) =>
+    (pw?.combinations ?? [])
+      .map((c) => `${c.code} | ${c.track} | ${c.subjects.join(', ')}`)
+      .join('\n');
+
+  const [pwCombinationsText, setPwCombinationsText] = useState(
+    formatCombinationsText(activePathway)
+  );
+
   const selectPathwayForEdit = (pw: AcademicPathway) => {
     setEditingPathwayId(pw.id);
     setPwName(pw.name);
@@ -366,6 +375,7 @@ export function AdminAcademicsFeesPanel({
     setPwTracks(pw.tracks.join(', '));
     setPwSubjects(pw.coreSubjects.join(', '));
     setPwCareers(pw.careerDirections.join(', '));
+    setPwCombinationsText(formatCombinationsText(pw));
   };
 
   const handleSavePathway = (e: React.FormEvent) => {
@@ -379,6 +389,23 @@ export function AdminAcademicsFeesPanel({
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
+    const parsedCombinations = pwCombinationsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [rawCode = '', rawTrack = '', ...restSubjects] = line.split('|');
+        const subjectsText = restSubjects.join('|');
+        return {
+          code: rawCode.trim().toUpperCase(),
+          track: rawTrack.trim(),
+          subjects: subjectsText
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
+        };
+      })
+      .filter((item) => item.code && item.track && item.subjects.length > 0);
     const updated = pathways.map((p) =>
       p.id === activePathway.id
         ? {
@@ -390,6 +417,7 @@ export function AdminAcademicsFeesPanel({
             tracks: splitCsv(pwTracks),
             coreSubjects: splitCsv(pwSubjects),
             careerDirections: splitCsv(pwCareers),
+            combinations: parsedCombinations,
           }
         : p
     );
@@ -1001,12 +1029,24 @@ export function AdminAcademicsFeesPanel({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#0E233F]">Core Subjects (comma-separated)</label>
+              <label className="block text-xs font-semibold text-[#0E233F]">Pathway Subject Areas (comma-separated)</label>
               <input
                 type="text"
                 value={pwSubjects}
                 onChange={(e) => setPwSubjects(e.target.value)}
                 className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#0E233F]">
+                Official Subject Combinations (one per line: CODE | Track | Subject 1, Subject 2, Subject 3)
+              </label>
+              <textarea
+                rows={4}
+                value={pwCombinationsText}
+                onChange={(e) => setPwCombinationsText(e.target.value)}
+                placeholder="ST1048 | Pure Sciences | Biology, Chemistry, Physics"
+                className="mt-1 w-full rounded-md border border-[#D4CEC2] p-3 font-mono text-xs"
               />
             </div>
             <div>

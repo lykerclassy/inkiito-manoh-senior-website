@@ -169,15 +169,23 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
             ? parsed.schoolProfile.joiningChecklist
             : defaults.schoolProfile.joiningChecklist,
           metrics: Array.isArray(parsed.schoolProfile.metrics)
-            ? parsed.schoolProfile.metrics.map((m) =>
-                m.value === '4 Houses' || /Residential Houses/i.test(m.label ?? '')
-                  ? {
-                      label: 'Residential Dormitories',
-                      value: '3 Dorms',
-                      detail: 'Isavo · Mara · Amboseli',
-                    }
-                  : m
-              )
+            ? parsed.schoolProfile.metrics.map((m) => {
+                if (m.value === '4 Houses' || /Residential Houses/i.test(m.label ?? '')) {
+                  return {
+                    label: 'Residential Dormitories',
+                    value: '3 Dorms',
+                    detail: 'Isavo · Mara · Amboseli',
+                  };
+                }
+                if (m.value === '3 Tracks' || /CBE Pathways/i.test(m.label ?? '')) {
+                  return {
+                    label: 'CBE Pathways Offered',
+                    value: '3 Pathways',
+                    detail: '11 Subject Combinations',
+                  };
+                }
+                return m;
+              })
             : defaults.schoolProfile.metrics,
           socialLinks: parsed.schoolProfile.socialLinks
             ? {
@@ -208,69 +216,41 @@ function hydrateCmsState(parsed: Partial<SchoolCmsState>): SchoolCmsState {
       ? parsed.leadershipTeam
       : defaults.leadershipTeam,
     academicPathways: Array.isArray(parsed.academicPathways)
-      ? parsed.academicPathways.some((p) => p.highlightMetric?.includes('2026 KSSSA'))
+      ? parsed.academicPathways.some(
+          (p) =>
+            !Array.isArray(p.combinations) ||
+            p.combinations.length === 0 ||
+            p.highlightMetric?.includes('2026 KSSSA') ||
+            p.highlightMetric?.includes('KSSSA Rift Valley') ||
+            p.tracks?.some((t) => /Aviation|French|Beadwork/i.test(t))
+        )
         ? defaults.academicPathways
         : parsed.academicPathways
       : defaults.academicPathways,
     academicDepartments: Array.isArray(parsed.academicDepartments)
-      ? parsed.academicDepartments.map((dept) => {
-          if (
-            dept.id === 'dept-languages' &&
-            dept.subjects.includes('Kiswahili') &&
-            !dept.subjects.some((s) => /KSL|Sign Language/i.test(s))
-          ) {
-            return {
-              ...dept,
-              subjects: dept.subjects.map((s) =>
-                s === 'Kiswahili' ? 'Kiswahili / Kenyan Sign Language (KSL)' : s
-              ),
-            };
-          }
-          if (
-            dept.id === 'dept-humanities' &&
-            !dept.subjects.some((s) => /CSL|Community Service/i.test(s))
-          ) {
-            return {
-              ...dept,
-              subjects: [
-                'Community Service Learning (CSL)',
-                ...dept.subjects,
-                ...(dept.subjects.some((s) => /PPI|Pastoral/i.test(s))
-                  ? []
-                  : ['Pastoral / Religious Instruction (PPI)']),
-              ],
-            };
-          }
-          if (
-            dept.id === 'dept-mathematics-ict' &&
-            !dept.subjects.some((s) => /ICT/i.test(s))
-          ) {
-            return {
-              ...dept,
-              subjects: [
-                ...dept.subjects.map((s) =>
-                  s === 'Core Mathematics' ? 'Core / Essential Mathematics' : s
-                ),
-                'ICT (Support Subject)',
-              ],
-            };
-          }
-          return dept;
-        })
+      ? parsed.academicDepartments.some((d) =>
+          d.subjects.some((s) => /French|Robotics & Coding|Sports Physiology|Music/i.test(s))
+        )
+        ? defaults.academicDepartments
+        : parsed.academicDepartments
       : defaults.academicDepartments,
     subjectTeachers: Array.isArray(parsed.subjectTeachers)
-      ? parsed.subjectTeachers.map((t) =>
-          /\b(Ngong|Kilimanjaro|Amboseli|Mara)\s+House\b/i.test(t.responsibility ?? '')
-            ? {
-                ...t,
-                responsibility: (t.responsibility ?? '')
-                  .replace(/\bNgong House\b/gi, 'Isavo Dormitory')
-                  .replace(/\bKilimanjaro House\b/gi, 'Isavo Dormitory')
-                  .replace(/\bAmboseli House\b/gi, 'Amboseli Dormitory')
-                  .replace(/\bMara House\b/gi, 'Mara Dormitory'),
-              }
-            : t
+      ? parsed.subjectTeachers.some((t) =>
+          t.subjects.some((s) => /French|Robotics & Coding|Sports Physiology|Music/i.test(s))
         )
+        ? defaults.subjectTeachers
+        : parsed.subjectTeachers.map((t) =>
+            /\b(Ngong|Kilimanjaro|Amboseli|Mara)\s+House\b/i.test(t.responsibility ?? '')
+              ? {
+                  ...t,
+                  responsibility: (t.responsibility ?? '')
+                    .replace(/\bNgong House\b/gi, 'Isavo Dormitory')
+                    .replace(/\bKilimanjaro House\b/gi, 'Isavo Dormitory')
+                    .replace(/\bAmboseli House\b/gi, 'Amboseli Dormitory')
+                    .replace(/\bMara House\b/gi, 'Mara Dormitory'),
+                }
+              : t
+          )
       : defaults.subjectTeachers,
     academicsSettings: parsed.academicsSettings
       ? {

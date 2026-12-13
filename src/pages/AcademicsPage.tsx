@@ -82,6 +82,9 @@ export function AcademicsPage({
   >('All');
   const [selectedDeptId, setSelectedDeptId] = useState<string>('All');
   const [teacherSearch, setTeacherSearch] = useState('');
+  const [combinationPathwayFilter, setCombinationPathwayFilter] = useState<
+    'All' | AcademicPathway['id']
+  >('All');
 
   useEffect(() => {
     setSubpage(activeSubpage);
@@ -385,7 +388,7 @@ export function AcademicsPage({
                       </div>
                       <div>
                         <h4 className="text-xs font-semibold tracking-wider text-[#0E233F] uppercase">
-                          Pathway Electives &amp; Specializations
+                          Pathway Subject Areas
                         </h4>
                         <ul className="mt-3 space-y-2.5 border-t border-[#E4DFD5] pt-3 text-sm text-[#1E242B]">
                           {activePathway.coreSubjects.map((subject) => (
@@ -404,10 +407,184 @@ export function AcademicsPage({
                         </ul>
                       </div>
                     </div>
+
+                    {activePathway.combinations && activePathway.combinations.length > 0 && (
+                      <div className="mt-8 border-t border-[#E4DFD5] pt-6">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h4 className="text-xs font-semibold tracking-wider text-[#0E233F] uppercase">
+                            Official Subject Combinations Offered in {activePathway.shortTitle}
+                          </h4>
+                          <span className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
+                            {activePathway.combinations.length}{' '}
+                            {activePathway.combinations.length === 1
+                              ? 'Combination'
+                              : 'Combinations'}
+                          </span>
+                        </div>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          {activePathway.combinations.map((combo) => (
+                            <div
+                              key={combo.code}
+                              className="min-w-0 rounded-md border border-[#E4DFD5] bg-white p-4"
+                            >
+                              <div className="flex items-baseline justify-between gap-2 border-b border-[#E4DFD5] pb-2">
+                                <span className="font-mono text-sm font-bold text-[#7D1D25] tabular-nums">
+                                  {combo.code}
+                                </span>
+                                <span className="text-[11px] font-semibold tracking-wider text-[#4E5968] uppercase">
+                                  {combo.track}
+                                </span>
+                              </div>
+                              <p className="mt-2.5 text-sm font-medium leading-relaxed text-[#0E233F]">
+                                {combo.subjects.join(' · ')}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </>
             )}
+
+            {/* Complete Subject Combinations Ledger (All 11 MoE Codes) */}
+            {(() => {
+              const allCombinations = pathways.flatMap((pw) =>
+                (pw.combinations ?? []).map((combo) => ({
+                  pathwayId: pw.id,
+                  pathwayName: pw.shortTitle,
+                  ...combo,
+                }))
+              );
+              if (allCombinations.length === 0) return null;
+              const filteredCombinations = allCombinations.filter((item) =>
+                combinationPathwayFilter === 'All'
+                  ? true
+                  : item.pathwayId === combinationPathwayFilter
+              );
+              return (
+                <div className="mt-14 border-t border-[#E4DFD5] pt-12 sm:mt-16 sm:pt-14">
+                  <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+                    <div className="max-w-3xl">
+                      <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                        Ministry of Education Senior School Profile · Cluster C3 Mixed Boarding
+                      </p>
+                      <h3 className="mt-2 font-serif text-[clamp(1.5rem,2.4vw,2.1rem)] leading-tight font-bold text-[#0E233F]">
+                        Official Subject Combinations Directory ({allCombinations.length}{' '}
+                        Combinations Offered)
+                      </h3>
+                      <p className="mt-2.5 max-w-[68ch] text-sm leading-relaxed text-[#4E5968] sm:text-base">
+                        Complete list of approved three-subject pathway combinations offered at
+                        Inkiito Manoh across STEM, Social Sciences, and Arts &amp; Sports Science.
+                      </p>
+                    </div>
+
+                    <div
+                      role="group"
+                      aria-label="Filter subject combinations by pathway"
+                      className="flex flex-wrap gap-1.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setCombinationPathwayFilter('All')}
+                        className={`min-h-[38px] rounded-md border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                          combinationPathwayFilter === 'All'
+                            ? 'border-[#0E233F] bg-[#0E233F] text-white'
+                            : 'border-[#D6CFC2] bg-[#FAF8F5] text-[#0E233F] hover:border-[#0E233F]'
+                        }`}
+                      >
+                        All ({allCombinations.length})
+                      </button>
+                      {pathways.map((pw) => {
+                        const count = pw.combinations?.length ?? 0;
+                        if (count === 0) return null;
+                        const active = combinationPathwayFilter === pw.id;
+                        return (
+                          <button
+                            key={pw.id}
+                            type="button"
+                            onClick={() => setCombinationPathwayFilter(pw.id)}
+                            className={`min-h-[38px] rounded-md border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                              active
+                                ? 'border-[#7D1D25] bg-[#7D1D25] text-white'
+                                : 'border-[#D6CFC2] bg-[#FAF8F5] text-[#0E233F] hover:border-[#0E233F]'
+                            }`}
+                          >
+                            {pw.shortTitle} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Mobile Compact Cards */}
+                  <div className="mt-6 grid gap-3 sm:hidden">
+                    {filteredCombinations.map((combo) => (
+                      <div
+                        key={combo.code}
+                        className="rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-4"
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-mono text-sm font-bold text-[#7D1D25] tabular-nums">
+                            {combo.code}
+                          </span>
+                          <span className="text-[11px] font-semibold tracking-wider text-[#0E233F] uppercase">
+                            {combo.pathwayName}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs font-semibold text-[#4E5968]">{combo.track}</p>
+                        <p className="mt-2 border-t border-[#E4DFD5] pt-2 text-sm font-medium text-[#0E233F]">
+                          {combo.subjects.join(', ')}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Archival Ledger Table */}
+                  <div className="mt-6 hidden overflow-hidden rounded-lg border border-[#E4DFD5] bg-white sm:block">
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse text-left text-sm">
+                        <thead>
+                          <tr className="border-b border-[#E4DFD5] bg-[#0E233F] text-white">
+                            <th scope="col" className="px-5 py-3.5 font-semibold whitespace-nowrap">
+                              Code
+                            </th>
+                            <th scope="col" className="px-5 py-3.5 font-semibold whitespace-nowrap">
+                              Pathway
+                            </th>
+                            <th scope="col" className="px-5 py-3.5 font-semibold whitespace-nowrap">
+                              Track
+                            </th>
+                            <th scope="col" className="px-5 py-3.5 font-semibold">
+                              Subject Combination (3 Electives)
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E4DFD5]">
+                          {filteredCombinations.map((combo) => (
+                            <tr key={combo.code} className="hover:bg-[#FAF8F5]">
+                              <td className="px-5 py-3.5 font-mono text-xs font-bold whitespace-nowrap text-[#7D1D25] tabular-nums">
+                                {combo.code}
+                              </td>
+                              <td className="px-5 py-3.5 font-semibold whitespace-nowrap text-[#0E233F]">
+                                {combo.pathwayName}
+                              </td>
+                              <td className="px-5 py-3.5 text-xs font-medium uppercase tracking-wide text-[#4E5968]">
+                                {combo.track}
+                              </td>
+                              <td className="px-5 py-3.5 text-[#1E242B]">
+                                {combo.subjects.join(', ')}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Senior School 40-Lesson Weekly Allocation */}
             <div className="mt-14 border-t border-[#E4DFD5] pt-12 sm:mt-16 sm:pt-14">
