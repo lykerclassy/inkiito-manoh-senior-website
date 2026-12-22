@@ -76,42 +76,48 @@ export function ContactPage({
             </aside>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            {departmentContacts.map((dept) => (
-              <article
-                key={dept.id}
-                className="min-w-0 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6"
-              >
-                <p className="text-xs font-semibold text-[#7D1D25] uppercase">
-                  {dept.hours}
-                </p>
-                <h3 className="mt-2 font-serif text-xl font-bold text-[#0E233F]">
-                  {dept.office}
-                </h3>
-                <p className="mt-1 text-sm text-[#4E5968]">Officer: {dept.contactPerson}</p>
-                <div className="mt-4 space-y-1.5 border-t border-[#E4DFD5] pt-4 text-sm">
-                  <p>
-                    <span className="font-medium text-[#0E233F]">Phone:</span>{' '}
-                    <a
-                      href={`tel:${dept.phone.replace(/\s+/g, '')}`}
-                      className="text-[#1E242B] tabular-nums hover:text-[#7D1D25]"
-                    >
-                      {dept.phone}
-                    </a>
+          {departmentContacts.length > 0 && (
+            <div className="mt-10 grid gap-6 md:grid-cols-2">
+              {departmentContacts.map((dept) => (
+                <article
+                  key={dept.id}
+                  className="min-w-0 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6"
+                >
+                  <p className="text-xs font-semibold text-[#7D1D25] uppercase">
+                    {dept.hours}
                   </p>
-                  <p className="min-w-0">
-                    <span className="font-medium text-[#0E233F]">Email:</span>{' '}
-                    <a
-                      href={`mailto:${dept.email}`}
-                      className="break-all text-[#1E242B] hover:text-[#7D1D25]"
-                    >
-                      {dept.email}
-                    </a>
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
+                  <h3 className="mt-2 font-serif text-xl font-bold text-[#0E233F]">
+                    {dept.office}
+                  </h3>
+                  <p className="mt-1 text-sm text-[#4E5968]">Officer: {dept.contactPerson}</p>
+                  <div className="mt-4 space-y-1.5 border-t border-[#E4DFD5] pt-4 text-sm">
+                    {dept.phone?.trim() && (
+                      <p>
+                        <span className="font-medium text-[#0E233F]">Phone:</span>{' '}
+                        <a
+                          href={`tel:${dept.phone.replace(/\s+/g, '')}`}
+                          className="text-[#1E242B] tabular-nums hover:text-[#7D1D25]"
+                        >
+                          {dept.phone}
+                        </a>
+                      </p>
+                    )}
+                    {dept.email?.trim() && (
+                      <p className="min-w-0">
+                        <span className="font-medium text-[#0E233F]">Email:</span>{' '}
+                        <a
+                          href={`mailto:${dept.email.trim()}`}
+                          className="break-all text-[#1E242B] hover:text-[#7D1D25]"
+                        >
+                          {dept.email}
+                        </a>
+                      </p>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

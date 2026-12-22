@@ -135,7 +135,7 @@ export function CampusLifeGallery({
                     src={item.image}
                     alt={item.imageAlt}
                     fallbackTitle={item.title}
-                    loading="lazy"
+                    loading={idx < 4 ? 'eager' : 'lazy'}
                     className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.04]"
                   />
                   <span

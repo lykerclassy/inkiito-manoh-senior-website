@@ -854,7 +854,7 @@ export function AcademicsPage({
                       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                         <div className="max-w-3xl">
                           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-                            <span>{dept.pathwayLabel}</span>
+                            <span>{dept.pathwayLabel.replace(/\b(pathway)\s+\1\b/gi, '$1')}</span>
                             <span aria-hidden="true">·</span>
                             <span className="text-[#0E233F]">
                               {teachers.length}{' '}

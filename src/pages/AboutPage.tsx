@@ -152,94 +152,98 @@ export function AboutPage({
             </article>
           </div>
 
-          <div className="mt-10 border-t border-[#E4DFD5] pt-8">
-            <h3 className="font-serif text-lg font-bold text-[#0E233F]">
-              {coreValues.length > 0 ? `${coreValues.length} Core Values` : 'Core Values'}
-            </h3>
-            <ol className="mt-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 lg:grid-cols-7">
-              {coreValues.map((value) => (
-                <li key={value.index} className="flex items-baseline gap-2.5">
-                  <span className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
-                    {value.index}
-                  </span>
-                  <span className="font-serif text-base font-bold text-[#0E233F]">
-                    {value.name}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          {coreValues.length > 0 && (
+            <div className="mt-10 border-t border-[#E4DFD5] pt-8">
+              <h3 className="font-serif text-lg font-bold text-[#0E233F]">
+                {coreValues.length} Core Values
+              </h3>
+              <ol className="mt-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 lg:grid-cols-7">
+                {coreValues.map((value) => (
+                  <li key={value.index} className="flex items-baseline gap-2.5">
+                    <span className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
+                      {value.index}
+                    </span>
+                    <span className="font-serif text-base font-bold text-[#0E233F]">
+                      {value.name}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </ScrollReveal>
       </section>
 
       {/* Section 03: Senior Leadership Team */}
-      <section className="border-t border-[#E4DFD5] bg-[#F2EFE9] py-16 sm:py-20">
-        <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-                Administration &amp; Governance
-              </p>
-              <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-                Senior Leadership Team
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('admissions')}
-              className="inline-flex min-h-[44px] items-center gap-2 self-start text-sm font-semibold text-[#7D1D25] hover:text-[#5F1319] sm:self-auto"
-            >
-              <span>Book an Admissions Visit</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            {leadershipTeam.map((leader) => (
-              <article
-                key={leader.id}
-                className="flex flex-col gap-5 rounded-lg border border-[#E4DFD5] bg-white p-6 sm:flex-row sm:items-start sm:p-7"
+      {leadershipTeam.length > 0 && (
+        <section className="border-t border-[#E4DFD5] bg-[#F2EFE9] py-16 sm:py-20">
+          <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                  Administration &amp; Governance
+                </p>
+                <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
+                  Senior Leadership Team
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('admissions')}
+                className="inline-flex min-h-[44px] items-center gap-2 self-start text-sm font-semibold text-[#7D1D25] hover:text-[#5F1319] sm:self-auto"
               >
-                {leader.photo ? (
-                  <div className="aspect-[4/5] w-28 shrink-0 overflow-hidden rounded-md border border-[#E4DFD5] bg-[#FAF8F5] sm:w-32">
-                    <ImageWithFallback
-                      src={leader.photo}
-                      alt={leader.photoAlt?.trim() || `${leader.name} — ${leader.role}`}
-                      fallbackTitle={leader.name}
-                      className="h-full w-full object-cover object-top"
-                    />
-                  </div>
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    className="flex aspect-[4/5] w-24 shrink-0 flex-col items-center justify-center rounded-md border border-[#E4DFD5] bg-[#0E233F] text-center sm:w-28"
-                  >
-                    <span className="font-serif text-2xl font-bold tracking-tight text-white">
-                      {getLeaderInitials(leader.name)}
-                    </span>
-                    <span className="mt-1.5 h-0.5 w-7 bg-[#E5C17B]" />
-                  </div>
-                )}
+                <span>Book an Admissions Visit</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
 
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-[#7D1D25] uppercase">
-                    {leader.role} · {leader.department}
-                  </p>
-                  <h3 className="mt-2 font-serif text-xl font-bold text-[#0E233F]">
-                    {leader.name}
-                  </h3>
-                  {leader.credentials && (
-                    <p className="mt-1 text-xs font-medium text-[#4E5968]">
-                      {leader.credentials}
-                    </p>
+            <div className="mt-10 grid gap-6 md:grid-cols-2">
+              {leadershipTeam.map((leader) => (
+                <article
+                  key={leader.id}
+                  className="flex flex-col gap-5 rounded-lg border border-[#E4DFD5] bg-white p-6 sm:flex-row sm:items-start sm:p-7"
+                >
+                  {leader.photo ? (
+                    <div className="aspect-[4/5] w-28 shrink-0 overflow-hidden rounded-md border border-[#E4DFD5] bg-[#FAF8F5] sm:w-32">
+                      <ImageWithFallback
+                        src={leader.photo}
+                        alt={leader.photoAlt?.trim() || `${leader.name} — ${leader.role}`}
+                        fallbackTitle={leader.name}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className="flex aspect-[4/5] w-24 shrink-0 flex-col items-center justify-center rounded-md border border-[#E4DFD5] bg-[#0E233F] text-center sm:w-28"
+                    >
+                      <span className="font-serif text-2xl font-bold tracking-tight text-white">
+                        {getLeaderInitials(leader.name)}
+                      </span>
+                      <span className="mt-1.5 h-0.5 w-7 bg-[#E5C17B]" />
+                    </div>
                   )}
-                  <p className="mt-3 text-sm leading-relaxed text-[#4E5968]">{leader.bio}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </ScrollReveal>
-      </section>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-[#7D1D25] uppercase">
+                      {leader.role} · {leader.department}
+                    </p>
+                    <h3 className="mt-2 font-serif text-xl font-bold text-[#0E233F]">
+                      {leader.name}
+                    </h3>
+                    {leader.credentials && (
+                      <p className="mt-1 text-xs font-medium text-[#4E5968]">
+                        {leader.credentials}
+                      </p>
+                    )}
+                    <p className="mt-3 text-sm leading-relaxed text-[#4E5968]">{leader.bio}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </ScrollReveal>
+        </section>
+      )}
     </div>
   );
 }
