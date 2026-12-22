@@ -468,7 +468,7 @@ async function generateNoticePosterCanvasPng(
   schoolProfile: Pick<
     SchoolProfile,
     'name' | 'mottoDisplay' | 'postalAddress' | 'phone' | 'admissionsEmail' | 'location'
-  >
+  > & { generalEmail?: string }
 ): Promise<Blob | null> {
   const width = 1200;
   const paddingX = 80;
@@ -710,8 +710,9 @@ async function generateNoticePosterCanvasPng(
 
   ctx.fillStyle = '#4E5968';
   ctx.font = '500 18px system-ui, -apple-system, sans-serif';
+  const enquiryEmail = schoolProfile.admissionsEmail?.trim() || schoolProfile.generalEmail || '';
   ctx.fillText(
-    `Enquiries: ${schoolProfile.admissionsEmail}  ·  Published ${item.publishedDate}  ·  Official School Notice`,
+    `${enquiryEmail ? `Enquiries: ${enquiryEmail}  ·  ` : ''}Published ${item.publishedDate}  ·  Official School Notice`,
     paddingX,
     footerY + 80
   );
@@ -731,7 +732,7 @@ export async function downloadNoticePoster(
   schoolProfile: Pick<
     SchoolProfile,
     'name' | 'mottoDisplay' | 'postalAddress' | 'phone' | 'admissionsEmail' | 'location'
-  >
+  > & { generalEmail?: string }
 ): Promise<{ ok: boolean; filename?: string; error?: string }> {
   const baseName = `inkiito-manoh-${slugifyFilename(item.title)}`;
   const canvasBlob = await generateNoticePosterCanvasPng(item, schoolProfile);
@@ -747,7 +748,7 @@ export async function downloadNoticePoster(
 export function downloadEventIcs(evt: SchoolEvent, schoolName: string): void {
   const nowDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   const cleanDate = (evt.isoDate || nowDate).replace(/-/g, '');
-  const uid = `${evt.id}@inkiitomanoh.sc.ke`;
+  const uid = `${evt.id}@inkiitomanohseniorschool.co.ke`;
   const escapeIcs = (val: string) =>
     val.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 

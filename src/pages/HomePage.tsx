@@ -221,17 +221,29 @@ export function HomePage({
               </p>
 
               {/* Institutional Outcomes Strip */}
-              <div className="mt-8 grid grid-cols-2 gap-6 border-t border-[#E4DFD5] pt-8 sm:grid-cols-4">
-                {schoolProfile.metrics.map((metric) => (
-                  <div key={metric.label}>
-                    <p className="font-mono text-2xl font-semibold text-[#0E233F] tabular-nums">
-                      {metric.value}
-                    </p>
-                    <p className="mt-1 text-xs font-semibold text-[#7D1D25]">{metric.label}</p>
-                    <p className="mt-0.5 text-xs text-[#4E5968]">{metric.detail}</p>
+              {(() => {
+                const visibleMetrics = schoolProfile.metrics.filter(
+                  (m) => m.label?.trim() || m.value?.trim()
+                );
+                if (visibleMetrics.length === 0) return null;
+                return (
+                  <div
+                    className={`mt-8 grid grid-cols-2 gap-6 border-t border-[#E4DFD5] pt-8 ${
+                      visibleMetrics.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'
+                    }`}
+                  >
+                    {visibleMetrics.map((metric) => (
+                      <div key={metric.label || metric.value}>
+                        <p className="font-mono text-2xl font-semibold text-[#0E233F] tabular-nums">
+                          {metric.value}
+                        </p>
+                        <p className="mt-1 text-xs font-semibold text-[#7D1D25]">{metric.label}</p>
+                        <p className="mt-0.5 text-xs text-[#4E5968]">{metric.detail}</p>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                );
+              })()}
             </div>
           </div>
 
@@ -495,34 +507,36 @@ export function HomePage({
       />
 
       {/* 6. Community Voices & Admissions CTA */}
-      <section className="border-t border-[#E4DFD5] bg-white py-16 sm:py-20">
-        <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-            Voices of Inkiito Manoh
-          </p>
-          <h2 className="mt-3 max-w-2xl font-serif text-[clamp(1.65rem,2.6vw,2.25rem)] leading-tight font-bold text-[#0E233F]">
-            Trusted by Families Across Kajiado and Beyond
-          </h2>
+      {testimonials.length > 0 && (
+        <section className="border-t border-[#E4DFD5] bg-white py-16 sm:py-20">
+          <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+              Voices of Inkiito Manoh
+            </p>
+            <h2 className="mt-3 max-w-2xl font-serif text-[clamp(1.65rem,2.6vw,2.25rem)] leading-tight font-bold text-[#0E233F]">
+              Trusted by Families Across Kajiado and Beyond
+            </h2>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {testimonials.map((item) => (
-              <blockquote
-                key={item.id}
-                className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-7"
-              >
-                <p className="text-sm leading-relaxed text-[#1E242B]">“{item.quote}”</p>
-                <footer className="mt-6 border-t border-[#E4DFD5] pt-4">
-                  <p className="font-serif text-base font-bold text-[#0E233F]">
-                    {item.author}
-                  </p>
-                  <p className="mt-0.5 text-xs font-medium text-[#7D1D25]">{item.role}</p>
-                  <p className="mt-0.5 text-xs text-[#4E5968]">{item.context}</p>
-                </footer>
-              </blockquote>
-            ))}
-          </div>
-        </ScrollReveal>
-      </section>
+            <div className="mt-10 grid gap-6 md:grid-cols-3">
+              {testimonials.map((item) => (
+                <blockquote
+                  key={item.id}
+                  className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-7"
+                >
+                  <p className="text-sm leading-relaxed text-[#1E242B]">“{item.quote}”</p>
+                  <footer className="mt-6 border-t border-[#E4DFD5] pt-4">
+                    <p className="font-serif text-base font-bold text-[#0E233F]">
+                      {item.author}
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-[#7D1D25]">{item.role}</p>
+                    <p className="mt-0.5 text-xs text-[#4E5968]">{item.context}</p>
+                  </footer>
+                </blockquote>
+              ))}
+            </div>
+          </ScrollReveal>
+        </section>
+      )}
 
       {featuredPartners.length > 0 && (
         <section

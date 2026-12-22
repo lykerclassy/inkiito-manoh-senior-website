@@ -141,11 +141,15 @@ export function MaintenanceNoticeView({
                   <div className="min-w-0">
                     <dt className="text-xs font-semibold text-[#4A5568]">Admissions &amp; Office Email</dt>
                     <dd className="mt-0.5 break-all font-medium text-[#0E233F]">
-                      {schoolProfile.admissionsEmail}
+                      {schoolProfile.admissionsEmail?.trim() || schoolProfile.generalEmail}
                     </dd>
-                    <dd className="mt-0.5 break-all text-xs text-[#4A5568]">
-                      {schoolProfile.generalEmail}
-                    </dd>
+                    {schoolProfile.admissionsEmail?.trim() &&
+                      schoolProfile.generalEmail &&
+                      schoolProfile.admissionsEmail.trim() !== schoolProfile.generalEmail && (
+                        <dd className="mt-0.5 break-all text-xs text-[#4A5568]">
+                          {schoolProfile.generalEmail}
+                        </dd>
+                      )}
                   </div>
                 </div>
 

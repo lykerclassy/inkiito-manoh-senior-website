@@ -414,8 +414,11 @@ export function Footer({
               </li>
               <li className="flex min-w-0 items-start gap-2.5">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                <a href={`mailto:${schoolProfile.admissionsEmail}`} className="min-w-0 break-all hover:text-white">
-                  {schoolProfile.admissionsEmail}
+                <a
+                  href={`mailto:${schoolProfile.admissionsEmail?.trim() || schoolProfile.generalEmail}`}
+                  className="min-w-0 break-all hover:text-white"
+                >
+                  {schoolProfile.admissionsEmail?.trim() || schoolProfile.generalEmail}
                 </a>
               </li>
               <li className="flex items-start gap-2.5">

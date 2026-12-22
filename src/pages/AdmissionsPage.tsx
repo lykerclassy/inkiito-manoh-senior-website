@@ -207,8 +207,8 @@ export function AdmissionsPage({
                       className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5C17B]"
                     />
                     <span>
-                      Wet Chemistry &amp; Physics laboratories, 48-seat ICT &amp; Robotics Studio,
-                      and 91.4% University &amp; TVET transition rate.
+                      Science laboratories, ICT studio, and dedicated Senior School mentorship
+                      preparing learners for University and TVET pathways.
                     </span>
                   </li>
                 </ul>
@@ -330,10 +330,10 @@ export function AdmissionsPage({
                 </span>{' '}
                 or{' '}
                 <a
-                  href={`mailto:${schoolProfile.admissionsEmail}`}
+                  href={`mailto:${schoolProfile.admissionsEmail?.trim() || schoolProfile.generalEmail}`}
                   className="font-semibold text-[#7D1D25] hover:underline"
                 >
-                  {schoolProfile.admissionsEmail}
+                  {schoolProfile.admissionsEmail?.trim() || schoolProfile.generalEmail}
                 </a>
                 .
               </p>
@@ -620,7 +620,7 @@ export function AdmissionsPage({
                 </p>
                 <p>
                   <span className="font-semibold text-[#0E233F]">Email:</span>{' '}
-                  {schoolProfile.admissionsEmail}
+                  {schoolProfile.admissionsEmail?.trim() || schoolProfile.generalEmail}
                 </p>
                 <p>
                   <span className="font-semibold text-[#0E233F]">Visiting Hours:</span>{' '}

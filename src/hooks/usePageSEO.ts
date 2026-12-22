@@ -13,6 +13,20 @@ export interface ExtraPageSEO {
 const DEFAULT_KEYWORDS =
   'Inkiito Manoh Senior School, Inkiito Manoh Secondary School, Kenya Senior School, CBE Senior School Pathways, Kajiado School, KJSEA, Grade 10 Admissions Kenya';
 
+const CANONICAL_ORIGIN = 'https://inkiitomanohseniorschool.co.ke';
+
+function getCanonicalOrigin(): string {
+  if (typeof window === 'undefined') return CANONICAL_ORIGIN;
+  const { hostname, origin } = window.location;
+  if (
+    hostname === 'inkiitomanohseniorschool.co.ke' ||
+    hostname === 'www.inkiitomanohseniorschool.co.ke'
+  ) {
+    return CANONICAL_ORIGIN;
+  }
+  return origin;
+}
+
 export function usePageSEO(
   route: PageRoute,
   overrideConfig?: PageSEOConfig,
@@ -20,7 +34,10 @@ export function usePageSEO(
 ) {
   useEffect(() => {
     const config = overrideConfig ?? PAGE_SEO[route] ?? PAGE_SEO.home;
-    const effectivePath = extraSeo?.canonicalPath || config.path;
+    const rawPath = extraSeo?.canonicalPath || config.path || '/';
+    const effectivePath =
+      rawPath.length > 1 && rawPath.endsWith('/') ? rawPath.replace(/\/+$/, '') : rawPath;
+    const canonicalOrigin = getCanonicalOrigin();
     document.title = config.title;
 
     const updateMeta = (selector: string, content: string) => {
@@ -44,7 +61,7 @@ export function usePageSEO(
         : SCHOOL_LOGO_PATH;
     const absoluteImage = safeImage.startsWith('http')
       ? safeImage
-      : `${window.location.origin}${safeImage.startsWith('/') ? '' : '/'}${safeImage}`;
+      : `${canonicalOrigin}${safeImage.startsWith('/') ? '' : '/'}${safeImage}`;
     updateMeta('meta[property="og:image"]', absoluteImage);
     updateMeta('meta[name="twitter:image"]', absoluteImage);
 
@@ -56,7 +73,7 @@ export function usePageSEO(
     }
     robotsMeta.setAttribute('content', route === 'admin' ? 'noindex, nofollow' : 'index, follow');
 
-    const canonicalUrl = `${window.location.origin}${effectivePath}`;
+    const canonicalUrl = `${canonicalOrigin}${effectivePath}`;
     let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonicalLink) {
       canonicalLink = document.createElement('link');

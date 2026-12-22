@@ -240,7 +240,7 @@ export function AdminSecurityPanel({
                     required
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    placeholder="bursar@inkiitomanoh.sc.ke"
+                    placeholder="bursar@inkiitomanohseniorschool.co.ke"
                     className="mt-1.5 block min-h-[44px] w-full rounded-md border border-[#D4CEC2] bg-white px-3.5 py-2 text-sm text-[#0E233F]"
                   />
                 </div>

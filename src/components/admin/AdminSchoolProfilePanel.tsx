@@ -411,13 +411,13 @@ export function AdminSchoolProfilePanel({
       return;
     }
     if (!/^https?:\/\/.+/i.test(cleanUrl)) {
-      onNotifyError('Portal URL must start with https:// or http:// (e.g. https://portal.inkiitomanoh.sc.ke).');
+      onNotifyError('Portal URL must start with https:// or http:// (e.g. https://learn.inkiitomanohseniorschool.co.ke).');
       return;
     }
     try {
       new URL(cleanUrl);
     } catch {
-      onNotifyError('Enter a valid URL such as https://portal.inkiitomanoh.sc.ke.');
+      onNotifyError('Enter a valid URL such as https://learn.inkiitomanohseniorschool.co.ke.');
       return;
     }
 
@@ -1637,7 +1637,7 @@ export function AdminSchoolProfilePanel({
                 required
                 value={portalUrl}
                 onChange={(e) => setPortalUrl(e.target.value)}
-                placeholder="https://portal.inkiitomanoh.sc.ke"
+                placeholder="https://learn.inkiitomanohseniorschool.co.ke"
                 className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 font-mono text-sm"
               />
             </div>

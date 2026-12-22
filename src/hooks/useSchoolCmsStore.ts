@@ -722,13 +722,10 @@ export function useSchoolCmsStore() {
     }
   }, []);
 
-  // Background Firestore boot check + public site content hydration (zero blocking splash)
+  // Immediate public site content hydration (no blocking connection pre-flight)
   useEffect(() => {
     let active = true;
     (async () => {
-      const online = await testFirestoreConnection();
-      if (!online || !active) return;
-
       isFetchingLiveContentRef.current = true;
       try {
         const { patch, syncedCount, error } = await fetchLivePublicSiteContent();
@@ -736,6 +733,7 @@ export function useSchoolCmsStore() {
         if (!active) return;
 
         if (error) {
+          void testFirestoreConnection();
           setCloudSyncError(error);
           setCloudSyncStatus('error');
           return;

@@ -49,6 +49,15 @@ function slugifyTitle(title: string): string {
     .slice(0, 72);
 }
 
+const CANONICAL_ORIGIN = 'https://inkiitomanohseniorschool.co.ke';
+const SITE_SECTION_IDS = ['identity', 'academics', 'bulletins', 'media', 'settings'] as const;
+
+interface FirestoreDoc {
+  name?: string;
+  updateTime?: string;
+  fields?: Record<string, FirestoreValue>;
+}
+
 async function fetchSiteContentMetadata(): Promise<{
   sectionDates: Record<string, string>;
   articleEntries: Array<{ path: string; lastmod?: string }>;
@@ -57,24 +66,27 @@ async function fetchSiteContentMetadata(): Promise<{
   const articleEntries: Array<{ path: string; lastmod?: string }> = [];
 
   try {
-    const endpoint = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/site_content?pageSize=10`;
-    const response = await fetch(endpoint, {
-      headers: { Accept: 'application/json' },
-    });
-    if (!response.ok) return { sectionDates, articleEntries };
+    const baseUrl = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/site_content`;
+    const responses = await Promise.all(
+      SITE_SECTION_IDS.map(async (id) => {
+        try {
+          const response = await fetch(`${baseUrl}/${id}`, {
+            headers: { Accept: 'application/json' },
+          });
+          if (!response.ok) return null;
+          const doc = (await response.json()) as FirestoreDoc;
+          return { id, doc };
+        } catch {
+          return null;
+        }
+      })
+    );
 
-    const json = (await response.json()) as {
-      documents?: Array<{
-        name?: string;
-        updateTime?: string;
-        fields?: Record<string, FirestoreValue>;
-      }>;
-    };
-
-    for (const doc of json.documents ?? []) {
-      const id = doc.name?.split('/').pop();
+    for (const entry of responses) {
+      if (!entry) continue;
+      const { id, doc } = entry;
       const rawTime = doc.fields?.updatedAt?.timestampValue || doc.updateTime;
-      if (id && rawTime) {
+      if (rawTime) {
         const isoDay = rawTime.slice(0, 10);
         if (/^\d{4}-\d{2}-\d{2}$/.test(isoDay)) {
           sectionDates[id] = isoDay;
@@ -109,9 +121,8 @@ async function fetchSiteContentMetadata(): Promise<{
   return { sectionDates, articleEntries };
 }
 
-export async function onRequestGet(context: CloudflareContext): Promise<Response> {
-  const url = new URL(context.request.url);
-  const origin = url.origin;
+export async function onRequestGet(_context: CloudflareContext): Promise<Response> {
+  const origin = CANONICAL_ORIGIN;
   const fallbackDate = new Date().toISOString().slice(0, 10);
   const { sectionDates, articleEntries } = await fetchSiteContentMetadata();
   const latestOverall =

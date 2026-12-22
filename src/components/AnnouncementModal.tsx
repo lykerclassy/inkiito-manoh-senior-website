@@ -287,7 +287,7 @@ export function AnnouncementModal({
 
           <p className="mt-4 text-xs text-[#4E5968] tabular-nums">
             Published: {activeItem.publishedDate} · {schoolProfile.phone} ·{' '}
-            {schoolProfile.admissionsEmail}
+            {schoolProfile.admissionsEmail?.trim() || schoolProfile.generalEmail}
           </p>
 
           <div className="no-print mt-6 flex flex-col gap-3 border-t border-[#E4DFD5] pt-5 sm:flex-row sm:flex-wrap sm:items-center">
