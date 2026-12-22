@@ -107,37 +107,39 @@ export function CampusLifePage({
       />
 
       {/* Clubs & Co-Curricular Societies */}
-      <section className="border-t border-[#E4DFD5] bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-              Student Societies &amp; Athletics
-            </p>
-            <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
-              Afternoon Clubs &amp; Competitive Teams
-            </h2>
-          </div>
+      {studentSocieties.length > 0 && (
+        <section className="border-t border-[#E4DFD5] bg-white py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                Student Societies &amp; Athletics
+              </p>
+              <h2 className="mt-3 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
+                Afternoon Clubs &amp; Competitive Teams
+              </h2>
+            </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            {studentSocieties.map((club) => (
-              <div
-                key={club.id}
-                className="min-w-0 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-7"
-              >
-                <p className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
-                  {club.schedule}
-                </p>
-                <h3 className="mt-2 font-serif text-xl font-bold text-[#0E233F]">
-                  {club.name}
-                </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#4E5968]">
-                  {club.description}
-                </p>
-              </div>
-            ))}
+            <div className="mt-10 grid gap-6 md:grid-cols-2">
+              {studentSocieties.map((club) => (
+                <div
+                  key={club.id}
+                  className="min-w-0 rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-6 sm:p-7"
+                >
+                  <p className="font-mono text-xs font-semibold text-[#7D1D25] tabular-nums">
+                    {club.schedule}
+                  </p>
+                  <h3 className="mt-2 font-serif text-xl font-bold text-[#0E233F]">
+                    {club.name}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#4E5968]">
+                    {club.description}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

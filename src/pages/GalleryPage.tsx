@@ -261,7 +261,7 @@ export function GalleryPage({ items, onNavigate }: GalleryPageProps) {
                     src={item.image}
                     alt={item.imageAlt}
                     fallbackTitle={item.category}
-                    loading="lazy"
+                    loading={idx < 6 ? 'eager' : 'lazy'}
                     className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
                   />
                   <span

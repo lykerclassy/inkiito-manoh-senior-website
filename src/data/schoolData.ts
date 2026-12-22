@@ -1100,16 +1100,32 @@ export const GALLERY_CATEGORIES: GalleryCategory[] = [
 
 export const CAMPUS_SHOWCASE_ITEMS: CampusShowcaseItem[] = [
   {
-    id: 'campus-library',
-    title: 'Main Academic Library & Quiet Reading Room',
+    id: 'campus-cms-1797168318606',
+    title: 'Discipline and Leadership at the Administration Block',
     category: 'School Facilities',
-    location: 'North Academic Wing',
+    location: 'Main Campus',
     caption:
-      'Daylit timber and stone reading hall stocked with CBE reference texts, past papers, and silent evening prep desks.',
+      'Uniformed male learners stand neatly lined up in front of the main Administration Block during a campus assembly.',
     description:
-      'Open daily from 6:30 AM through supervised evening prep, our central library gives Grade 10–12 learners quiet individual study booths, curriculum textbooks across all three CBE pathways, and guided research tables.',
-    image: libraryGalleryImg,
-    imageAlt: 'Inkiito Manoh Senior School students studying quietly at oak tables in the main library',
+      'Serving as the operational hub of the school, the Administration Block supports Grade 10–12 learners with academic guidance, student leadership coordination, and daily pastoral care. Regular assemblies here reinforce core school values, personal discipline, and a strong sense of belonging across our boarding community.',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1797168311/Inkiito-Manoh/sqqig3eeavse4ykiac4m.jpg',
+    imageAlt:
+      'Eleven male students in white shirts, striped ties, and navy trousers standing in a neat line outside the Administration Block at Inkiito Manoh Senior School.',
+  },
+  {
+    id: 'campus-cms-1797168158296',
+    title: 'Practical Crop Production on the School Farm',
+    category: 'School Facilities',
+    location: 'Demonstration Farm',
+    caption:
+      'Students examine growing onion crops alongside their instructor during an outdoor practical session on our campus demonstration farm.',
+    description:
+      'Grade 10–12 learners in the STEM pathway apply classroom theory directly in the field through hands-on crop management, soil care, and irrigation practices. Guided by subject teachers, students also nurture environmental stewardship and teamwork through agriculture club activities.',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1797168149/Inkiito-Manoh/kewo630smhjq6bjc8jgh.jpg',
+    imageAlt:
+      'Male students in uniform and an instructor inspecting rows of green onion crops on the outdoor demonstration farm at Inkiito Manoh Senior School.',
   },
   {
     id: 'campus-chemistry-lab',
@@ -1120,131 +1136,90 @@ export const CAMPUS_SHOWCASE_ITEMS: CampusShowcaseItem[] = [
       'Dedicated wet-bench workstations supporting practical Chemistry investigations, titration trials, and safety-certified science sessions.',
     description:
       'Equipped with fume extraction, digital balances, and individual titration burette stations, Lab 02 hosts weekly hands-on Chemistry practicals that train learners in careful observation and laboratory safety.',
-    image: chemistryLabImg,
-    imageAlt: 'Senior school students in white lab coats and safety goggles performing chemistry titration experiments',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1797070083/Inkiito-Manoh/ksr7v6r1ylou5wvqn25q.png',
+    imageAlt:
+      'Senior school students in white lab coats and safety goggles performing chemistry titration experiments',
   },
   {
     id: 'campus-computer-lab',
-    title: 'ICT, Coding & Robotics Studio',
+    title: 'Hands-On Digital Learning in the ICT Lab',
     category: 'Student Labs',
     location: 'Technology Pavilion',
     caption:
-      'Modern computing studio equipped for Python programming, microcontroller prototyping, and digital literacy.',
+      'Grade 10 learners collaborate at desktop workstations during a practical Computer Studies lesson in our well-equipped ICT laboratory.',
     description:
-      'Students build software logic, sensor circuits, and solar automation prototypes during timetabled Computer Science lessons and afternoon Robotics Club clinics under faculty supervision.',
-    image: computerLabImg,
-    imageAlt: 'Students collaborating at desktop computers and robotics kits in the school ICT studio',
-  },
-  {
-    id: 'campus-track',
-    title: 'High-Altitude Track & Field Oval',
-    category: 'Sports & Activities',
-    location: 'Inkiito Stadium Grounds',
-    caption:
-      '400-metre athletics circuit where our regional medalists train daily for KSSSA sprints, relays, and cross-country championships.',
-    description:
-      'Every afternoon at 4:15 PM, varsity track squads and residential house teams gather on our red-earth oval for structured speed conditioning, middle-distance interval runs, and inter-house athletics trials.',
-    image: trackAthleticsImg,
-    imageAlt: 'Kenyan senior school track athletes in navy and maroon vests sprinting on the campus athletics track',
-  },
-  {
-    id: 'campus-quad',
-    title: 'Main Administration & Classroom Quadrangle',
-    category: 'School Facilities',
-    location: 'Central Campus',
-    caption:
-      'Masonry classroom wings shaded by indigenous acacia trees linking the administration offices, staffroom, and senior lecture blocks.',
-    description:
-      'Constructed during our September 4, 2018 foundational milestone, the central stone quadrangle anchors daily morning assemblies, mentor check-ins, and calm transitions between lessons.',
-    image: campusHeroImg,
-    imageAlt: 'Inkiito Manoh Senior School stone and maroon-roofed classroom blocks with students walking between classes',
-  },
-  {
-    id: 'campus-stem-fair',
-    title: 'KSEF Renewable Engineering Workshop',
-    category: 'Student Labs',
-    location: 'Applied Physics Bay',
-    caption:
-      'Student innovators testing solar-powered filtration prototypes ahead of the Kenya Science and Engineering Fair national finals.',
-    description:
-      'Applied Sciences learners partner with Physics and Agriculture teachers to design practical water purification and dryland drip-irrigation solutions tailored for Kajiado communities.',
-    image: stemHeroImg,
-    imageAlt: 'Three student finalists presenting their solar water purification prototype in the school lab',
-  },
-  {
-    id: 'campus-football',
-    title: 'Varsity Football Pitch & Team Training',
-    category: 'Sports & Activities',
-    location: 'Main Sports Field',
-    caption:
-      'Main sports field hosting inter-house tournaments, regional school fixtures, and daily athletics conditioning.',
-    description:
-      'Balancing disciplined academic prep with competitive teamwork, our football and netball academies nurture sportsmanship across Isavo, Mara, and Amboseli dormitories.',
-    image: athleticsHeroImg,
-    imageAlt: 'Senior school football squad celebrating on the grass pitch with their championship trophy',
-  },
-  {
-    id: 'campus-cultural',
-    title: 'Amphitheatre & Annual Cultural Festival',
-    category: 'Boarding & Student Life',
-    location: 'Main Quadrangle Lawn',
-    caption:
-      'Open-air gathering lawn hosting choral verse, traditional Maa beadwork showcases, and inter-dormitory performing arts.',
-    description:
-      'Students across all three residential dormitories (Isavo, Mara, and Amboseli) come together each term for choral verse rehearsals, Kenya Drama Festival staging, and Maasai heritage celebrations reflecting our motto From Here I Arise — Inyuat.',
-    image: culturalHeroImg,
-    imageAlt: 'Students in navy uniforms and traditional beadwork performing choral songs on the school quadrangle',
+      'Under guided mentorship, Grade 10–12 learners in the STEM pathway use our computer laboratory to master programming, digital literacy, and research skills. The space also supports ICT club projects and self-paced digital revision during evening boarding study hours.',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1797071357/Inkiito-Manoh/ygddo5nr6kxvbrjjds7r.png',
+    imageAlt:
+      'Students collaborating at desktop computers and robotics kits in the school ICT studio',
   },
 ];
 
 export const CAMPUS_GALLERY_ITEMS: CampusGalleryItem[] = [
   {
-    id: 'gal-campus-quad',
-    category: 'Campus Grounds & Architecture',
-    image: campusHeroImg,
-    imageAlt: 'Inkiito Manoh Senior School stone classroom complex and landscaped walkways',
+    id: 'gal-bulk-1797174096198-0-zrj4',
+    category: 'Form 4 Prayer Day 2026',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1797174095/Inkiito-Manoh/sq3tggpzghym5pojc2co.jpg',
+    imageAlt: 'Form 4 Prayer Day 2026 at Inkiito Manoh Senior School',
   },
   {
-    id: 'gal-library',
-    category: 'Library & Reading Rooms',
-    image: libraryGalleryImg,
-    imageAlt: 'Students reading inside the Inkiito Manoh academic library',
+    id: 'gal-bulk-1797174099149-1-7xxi',
+    category: 'Form 4 Prayer Day 2026',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1797174098/Inkiito-Manoh/uq1k0mmebujrdbllzyfq.jpg',
+    imageAlt: 'Form 4 Prayer Day 2026 gathering — Inkiito Manoh Senior School',
   },
   {
-    id: 'gal-chemistry-lab',
-    category: 'Science & Chemistry Labs',
-    image: chemistryLabImg,
-    imageAlt: 'Senior school learners conducting chemistry titration experiments in the lab',
+    id: 'gal-bulk-1797173614035-0-ak0e',
+    category: 'Grade 10 Trip 2026',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1797173613/Inkiito-Manoh/k8wqovjnaeuq4epvifyt.jpg',
+    imageAlt: 'Grade 10 Trip 2026 — Inkiito Manoh Senior School',
   },
   {
-    id: 'gal-computer-lab',
-    category: 'ICT, Coding & Robotics',
-    image: computerLabImg,
-    imageAlt: 'Students working at computers and robotics benches in the ICT studio',
+    id: 'gal-bulk-1797173616513-1-i37a',
+    category: 'Grade 10 Trip 2026',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1797173616/Inkiito-Manoh/qubgjqllmvc3yiybns0b.jpg',
+    imageAlt: 'Grade 10 learners during the 2026 school trip — Inkiito Manoh Senior School',
   },
   {
-    id: 'gal-stem-fair',
-    category: 'Clubs, Debate & Model UN',
-    image: stemHeroImg,
-    imageAlt: 'KSEF student innovators presenting a solar engineering project',
+    id: 'gal-bulk-1796986010139-0-wwbb',
+    category: 'Agriculture & Environmental Care',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1796986009/Inkiito-Manoh/c4chdhmivowtgcw2nacj.jpg',
+    imageAlt: 'Agriculture Project Grade 10 2026 — Inkiito Manoh Senior School',
   },
   {
-    id: 'gal-track',
-    category: 'Sports, Football & Athletics',
-    image: trackAthleticsImg,
-    imageAlt: 'Student track athletes sprinting on the campus 400m athletics oval',
+    id: 'gal-bulk-1796986015872-5-xju7',
+    category: 'Student Life & Mentorship',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1796986015/Inkiito-Manoh/f0gjqziip6lk5cxrk1ti.jpg',
+    imageAlt: 'Student life and mentorship at Inkiito Manoh Senior School',
   },
   {
-    id: 'gal-football',
+    id: 'gal-bulk-1796986017003-6-psbx',
+    category: 'Student Life & Mentorship',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1796986016/Inkiito-Manoh/zpnux2sek9kypstugt7e.jpg',
+    imageAlt: 'Learners during a campus mentorship activity — Inkiito Manoh Senior School',
+  },
+  {
+    id: 'gal-bulk-1796986026832-14-3725',
+    category: 'Ceremonies & Graduation',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1796986026/Inkiito-Manoh/rdiaofbiurtyniqwomhc.jpg',
+    imageAlt: 'School ceremony and celebration at Inkiito Manoh Senior School',
+  },
+  {
+    id: 'gal-bulk-1796986027654-15-n2u8',
     category: 'Student Leadership & Honours',
-    image: athleticsHeroImg,
-    imageAlt: 'Inkiito Manoh varsity squad celebrating with their regional trophy',
-  },
-  {
-    id: 'gal-cultural',
-    category: 'Music, Drama & Cultural Day',
-    image: culturalHeroImg,
-    imageAlt: 'Students in traditional beadwork and navy uniforms during Cultural Day choral performance',
+    image:
+      'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1796986027/Inkiito-Manoh/zhtqvqmp0vgnj89t9abc.jpg',
+    imageAlt: 'Student leadership and honours at Inkiito Manoh Senior School',
   },
 ];
 
