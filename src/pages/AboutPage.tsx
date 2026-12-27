@@ -114,8 +114,64 @@ export function AboutPage({
         </div>
       </section>
 
-      {/* Section 02: Guiding Charter — Mission, Vision & Core Values */}
-      <section className="border-t border-[#E4DFD5] bg-[#FAF8F5] py-16 sm:py-20">
+      {/* Section 02: Full Principal's Welcome Message */}
+      {schoolProfile.welcomeParagraphs.length > 0 && (
+        <section
+          id="principals-message"
+          className="border-t border-[#E4DFD5] bg-[#FAF8F5] py-14 sm:py-16"
+        >
+          <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
+              {schoolProfile.principalPhoto && (
+                <div className="lg:col-span-4">
+                  <figure className="overflow-hidden rounded-lg border border-[#E4DFD5] bg-white">
+                    <div className="aspect-[4/5] w-full overflow-hidden bg-[#F2EFE9]">
+                      <ImageWithFallback
+                        src={schoolProfile.principalPhoto}
+                        alt={
+                          schoolProfile.principalPhotoAlt?.trim() ||
+                          `${schoolProfile.welcomeAuthor} — ${schoolProfile.welcomeRole}`
+                        }
+                        fallbackTitle={schoolProfile.welcomeAuthor}
+                        className="h-full w-full object-cover object-top"
+                      />
+                    </div>
+                    <figcaption className="border-t border-[#E4DFD5] px-5 py-3.5">
+                      <p className="font-serif text-base font-bold text-[#0E233F]">
+                        {schoolProfile.welcomeAuthor}
+                      </p>
+                      <p className="text-xs font-medium text-[#4E5968]">
+                        {schoolProfile.welcomeRole}
+                      </p>
+                    </figcaption>
+                  </figure>
+                </div>
+              )}
+
+              <div className={schoolProfile.principalPhoto ? 'lg:col-span-8' : 'lg:col-span-12'}>
+                <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
+                  From the Principal’s Desk
+                </p>
+                <h2 className="mt-2.5 font-serif text-[clamp(1.65rem,2.6vw,2.35rem)] leading-tight font-bold text-[#0E233F]">
+                  {schoolProfile.welcomeTitle}
+                </h2>
+                <div className="mt-5 max-w-[68ch] space-y-4 text-base leading-[1.75] text-[#4E5968]">
+                  {schoolProfile.welcomeParagraphs.map((paragraph, idx) => (
+                    <p key={idx}>{paragraph}</p>
+                  ))}
+                </div>
+                <p className="mt-5 text-sm font-semibold text-[#0E233F]">
+                  {schoolProfile.welcomeAuthor}{' '}
+                  <span className="font-normal text-[#4E5968]">· {schoolProfile.welcomeRole}</span>
+                </p>
+              </div>
+            </div>
+          </ScrollReveal>
+        </section>
+      )}
+
+      {/* Section 03: Guiding Charter — Mission, Vision & Core Values */}
+      <section className="border-t border-[#E4DFD5] bg-white py-14 sm:py-16">
         <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
@@ -127,7 +183,7 @@ export function AboutPage({
           </div>
 
           <div className="mt-10 grid gap-6 lg:grid-cols-2">
-            <article className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-white p-7 sm:p-8">
+            <article className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-7 sm:p-8">
               <div>
                 <p className="font-mono text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
                   Our Mission
@@ -139,7 +195,7 @@ export function AboutPage({
               <div className="mt-6 h-0.5 w-12 bg-[#7D1D25]" aria-hidden="true" />
             </article>
 
-            <article className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-white p-7 sm:p-8">
+            <article className="flex flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-7 sm:p-8">
               <div>
                 <p className="font-mono text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
                   Our Vision

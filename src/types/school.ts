@@ -303,10 +303,10 @@ export interface TestimonialItem {
 
 export type NewsCategory =
   | 'Student Life'
-  | 'Staff Achievements'
-  | 'KJSEA & Placement'
-  | 'National Education & CBE'
-  | 'Policy & Ministry Updates'
+  | 'Academics & Study Tips'
+  | 'Co-Curricular & Sports'
+  | 'Guidance & Welfare'
+  | 'Staff & School Updates'
   | (string & {});
 
 export interface SchoolNewsPost {

@@ -468,7 +468,7 @@ export function AcademicsPage({
                   <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                     <div className="max-w-3xl">
                       <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-                        Ministry of Education Senior School Profile · Cluster C3 Mixed Boarding
+                        C3 Mixed Boarding · Senior School Pathways
                       </p>
                       <h3 className="mt-2 font-serif text-[clamp(1.5rem,2.4vw,2.1rem)] leading-tight font-bold text-[#0E233F]">
                         Official Subject Combinations Directory ({allCombinations.length}{' '}

@@ -104,9 +104,32 @@
   animation: heroSlideOutRight 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes partnerMarquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.partner-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: partnerMarquee 28s linear infinite;
+}
+
+.partner-marquee-viewport:hover .partner-marquee-track,
+.partner-marquee-viewport:focus-within .partner-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .partner-marquee-track {
+    animation: none;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

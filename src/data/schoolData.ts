@@ -51,7 +51,7 @@ export const PRIVACY_EFFECTIVE_DATE = '12 December 2026';
 export const SCHOOL_PROFILE: SchoolProfile = {
   name: 'Inkiito Manoh Senior School',
   shortName: 'Inkiito Manoh',
-  category: 'C3 Subcounty Mixed Boarding School',
+  category: 'C3 Mixed Boarding',
   curriculum: 'CBE Senior School (Grades 10–12)',
   motto: 'From Here I Arise',
   mottoLocal: 'Inyuat',
@@ -94,6 +94,7 @@ export const SCHOOL_PROFILE: SchoolProfile = {
   ],
   metrics: [
     { label: 'CBE Pathways Offered', value: '3 Pathways', detail: '11 Subject Combinations' },
+    { label: 'Student Population', value: '200+', detail: 'Mixed Boarding Learners' },
     { label: 'Residential Dormitories', value: '3 Dorms', detail: 'Isavo · Mara · Amboseli' },
     { label: 'Foundational Milestone', value: '2018', detail: 'Kajiado West, Kenya' },
   ],
@@ -110,12 +111,12 @@ export const SCHOOL_INFO = SCHOOL_PROFILE;
 
 export const SCHOOL_HISTORY: SchoolHistory = {
   milestoneDate: 'September 4, 2018',
-  category: 'C3 Subcounty Mixed Boarding School',
+  category: 'C3 Mixed Boarding',
   subcounty: 'Kajiado West',
   keyLeader: 'Hon. Sunkuyia',
   paragraphs: [
     "Inkiito Manoh Senior School, formerly Inkiito Manoh Secondary School, took a major step forward on September 4, 2018. On that day, the school community gathered with local leaders, including Hon. Sunkuyia, for the official completion ceremony of the school's foundational infrastructure.",
-    'The ceremony marked the start of a new chapter for education in Kajiado County. It gave our students a well-equipped, welcoming place to learn. Since then, the school has grown steadily into a respected C3 Subcounty boarding school. We keep expanding our academic programmes and facilities to serve the community and prepare the next generation of leaders.',
+    'The ceremony marked the start of a new chapter for education in Kajiado County. It gave our students a well-equipped, welcoming place to learn. Since then, the school has grown steadily into a respected C3 mixed boarding senior school. We keep expanding our academic programmes and facilities to serve the community and prepare the next generation of leaders.',
   ],
   image:
     'https://res.cloudinary.com/orsvxgex/image/upload/f_auto,q_auto,w_1600,c_limit/v1796997271/Inkiito-Manoh/mlmmf6y0yg2mwj8wzdyn.jpg',
@@ -173,13 +174,13 @@ export const PAGE_SEO: Record<PageRoute, PageSEOConfig> = {
   home: {
     title: 'Inkiito Manoh Senior School | From Here I Arise – Kenya',
     description:
-      'Inkiito Manoh Senior School is a C3 Subcounty Mixed Boarding School in Kajiado West, Kenya offering CBE pathways in STEM, Social Sciences, and Arts & Sports.',
+      'Inkiito Manoh Senior School is a C3 Mixed Boarding school in Kajiado West, Kenya offering CBE pathways in STEM, Social Sciences, and Arts & Sports.',
     path: '/',
   },
   about: {
     title: 'About Us, History, Mission & Values | Inkiito Manoh Senior School',
     description:
-      'Explore the history from September 4, 2018, Mission, Vision, Motto ("From Here I Arise - Inyuat"), and Core Values of Inkiito Manoh Senior School, a C3 Subcounty Mixed Boarding School in Kajiado West.',
+      'Explore the history from September 4, 2018, Mission, Vision, Motto ("From Here I Arise - Inyuat"), and Core Values of Inkiito Manoh Senior School, a C3 Mixed Boarding school in Kajiado West.',
     path: '/about',
   },
   academics: {
@@ -326,10 +327,10 @@ export function resolveNewsImage(post: SchoolNewsPost): string {
 
 export const NEWS_CATEGORIES: NewsCategory[] = [
   'Student Life',
-  'Staff Achievements',
-  'KJSEA & Placement',
-  'National Education & CBE',
-  'Policy & Ministry Updates',
+  'Academics & Study Tips',
+  'Co-Curricular & Sports',
+  'Guidance & Welfare',
+  'Staff & School Updates',
 ];
 
 export const INITIAL_NEWS_POSTS: SchoolNewsPost[] = [
@@ -337,7 +338,7 @@ export const INITIAL_NEWS_POSTS: SchoolNewsPost[] = [
     id: 'news-kjsea-2026-school-selection-guide',
     slug: 'kjsea-2026-results-grade-10-senior-school-selection-guide',
     title: 'KJSEA Results Released: Parent & Learner Guide to Grade 10 Senior School Selection',
-    category: 'KJSEA & Placement',
+    category: 'Guidance & Welfare',
     publishedDate: '9 Dec 2026',
     isoDate: '2026-12-09',
     readTime: '4 min read',
@@ -351,7 +352,7 @@ export const INITIAL_NEWS_POSTS: SchoolNewsPost[] = [
       'Following the release of the Kenya Junior School Education Assessment (KJSEA) results, Grade 9 learners, parents, and junior school heads are entering the Senior School selection and placement window for the 2027 academic year.',
       'Under Kenya’s Competency-Based Education (CBE) transition, Senior School placement considers a learner’s assessed strengths, career interests, and preferred learning pathway across three core pillars: STEM (Science, Technology, Engineering & Mathematics), Social Sciences, and Arts & Sports Science.',
       'Before locking in school choices, families are encouraged to review the learner’s Grade 7–9 continuous assessment profile alongside KJSEA performance bands, verify whether a target institution is accredited for their chosen pathway, and confirm boarding accommodation and regional proximity.',
-      'As a C3 Subcounty Mixed Boarding Senior School in Kajiado West, Inkiito Manoh Senior School offers all three CBE pathways within an accredited residential campus—guiding incoming Grade 10 learners from placement through orientation and subject selection.',
+      'As a C3 Mixed Boarding senior school in Kajiado West, Inkiito Manoh Senior School offers all three CBE pathways within an accredited residential campus—guiding incoming Grade 10 learners from placement through orientation and subject selection.',
     ],
     imageKey: 'campus',
     imageAlt:
@@ -364,7 +365,7 @@ export const INITIAL_NEWS_POSTS: SchoolNewsPost[] = [
     id: 'news-cbe-senior-school-pathways-update',
     slug: 'cbe-senior-school-pathways-stem-social-sciences-arts-guide',
     title: 'Understanding CBE Senior School Pathways Before Submitting Grade 10 Choices',
-    category: 'National Education & CBE',
+    category: 'Academics & Study Tips',
     publishedDate: '4 Dec 2026',
     isoDate: '2026-12-04',
     readTime: '4 min read',
@@ -397,7 +398,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     dateOrYear: 'Grade 10 Admissions',
     title: 'From Here I Arise',
     summary:
-      'A C3 Subcounty Mixed Boarding Senior School in Kajiado West offering STEM, Social Sciences, and Arts & Sports Science pathways in a disciplined residential community.',
+      'A C3 Mixed Boarding senior school in Kajiado West offering STEM, Social Sciences, and Arts & Sports Science pathways.',
     metricOrVenue: 'Mixed Boarding · 3 CBE Pathways',
     image: '/assets/aistudio/main-hero_9643a1d8.jpeg',
     imageAlt:
@@ -1254,9 +1255,9 @@ export const INITIAL_ANNOUNCEMENTS: SchoolAnnouncement[] = [
     publishedDate: '10 Dec 2026',
     effectiveDate: 'Expected Reporting: Jan 2027',
     body: 'Grade 10 placement is handled exclusively by the Ministry of Education following KJSEA results—not by individual schools. Learners placed at Inkiito Manoh Senior School should report with the documents stated in their official placement notification and must not pay any "admission" fee to secure a Grade 10 place.',
-    posterImage: campusHeroImg,
+    posterImage: '/assets/aistudio/grade-10-poster-2027-01_a8a859c1.jpeg',
     posterAlt:
-      'Inkiito Manoh Senior School campus buildings — 2027 Grade 10 Ministry Placement & Reporting Guidance',
+      'Inkiito Manoh Senior School — Admissions Open for Grade 10 2027 (C3 Mixed Boarding: STEM, Social Sciences, Arts and Sports Science)',
     ctaLabel: 'Placement & Fee Guide',
     targetRoute: 'admissions',
     pinned: true,

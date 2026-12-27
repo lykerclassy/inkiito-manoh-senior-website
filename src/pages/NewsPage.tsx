@@ -84,10 +84,10 @@ export function NewsPage({
   return (
     <div>
       <PageHeader
-        kicker="Education News, KJSEA & Campus Stories"
-        title="Kenya Education Updates, Placement Guidance & School Dispatches"
-        description={`Follow timely national CBE, KJSEA results, and Senior School selection updates alongside student innovation and staff honours at ${schoolName}.`}
-        currentPageLabel="News & Education Hub"
+        kicker="School News & Campus Stories"
+        title="Learner Updates & Campus Highlights"
+        description={`Follow student life, academic tips, sports, guidance, and school activities at ${schoolName}.`}
+        currentPageLabel="School News"
         onNavigate={onNavigate}
       />
 

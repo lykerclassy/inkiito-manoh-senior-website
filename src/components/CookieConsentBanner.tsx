@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ShieldCheck, SlidersHorizontal, X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import type { CookieConsentPreferences, PageRoute } from '../types/school';
 
 interface CookieConsentBannerProps {
@@ -57,57 +57,46 @@ export function CookieConsentBanner({
       {!hasDecided && !isPreferencesModalOpen && (
         <aside
           role="region"
-          aria-label="Cookie and privacy consent banner"
-          className="no-print fixed inset-x-0 bottom-0 z-50 border-t-2 border-[#7D1D25] bg-[#0E233F] text-slate-100 shadow-2xl"
+          aria-label="Cookie notice"
+          className="no-print fixed inset-x-3 bottom-3 z-50 rounded-lg border border-[#E4DFD5] bg-white/95 px-4 py-3 pr-10 text-[#1E242B] shadow-lg backdrop-blur-xs sm:right-auto sm:bottom-4 sm:left-4 sm:max-w-[380px]"
         >
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:px-8 lg:py-3.5">
-            <div className="min-w-0">
-              <p className="text-xs leading-relaxed text-slate-200 sm:text-[13px]">
-                <span className="font-semibold text-white">Privacy &amp; Cookies:</span>{' '}
-                {schoolName} uses strictly necessary browser storage to run official notices and
-                secure forms, plus optional preferences if accepted. No ad trackers are used.{' '}
-                <button
-                  type="button"
-                  onClick={() => onNavigate('privacy')}
-                  className="font-semibold text-[#E5C17B] underline decoration-[#E5C17B]/50 underline-offset-4 hover:text-white"
-                >
-                  Privacy Policy
-                </button>{' '}
-                ·{' '}
-                <button
-                  type="button"
-                  onClick={() => onNavigate('cookies')}
-                  className="font-semibold text-[#E5C17B] underline decoration-[#E5C17B]/50 underline-offset-4 hover:text-white"
-                >
-                  Cookie Notice
-                </button>
-              </p>
-            </div>
+          <button
+            type="button"
+            onClick={onAcceptEssentialOnly}
+            aria-label="Dismiss cookie notice"
+            title="Dismiss (essential only)"
+            className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-[#5B6573] transition-colors hover:bg-[#F2EFE9] hover:text-[#0E233F]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
 
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
-              <button
-                type="button"
-                onClick={onOpenPreferences}
-                className="col-span-2 inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-white/25 px-3 py-1.5 text-xs font-medium text-slate-100 transition-colors hover:bg-white/10 sm:col-span-1"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Preferences</span>
-              </button>
-              <button
-                type="button"
-                onClick={onAcceptEssentialOnly}
-                className="inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-md border border-white/30 bg-[#16355E] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E4478] sm:px-3.5"
-              >
-                Essential Only
-              </button>
-              <button
-                type="button"
-                onClick={onAcceptAll}
-                className="inline-flex min-h-[38px] items-center justify-center whitespace-nowrap rounded-md bg-[#7D1D25] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#5F1319] sm:px-4"
-              >
-                Accept All
-              </button>
-            </div>
+          <p className="text-xs leading-relaxed text-[#4E5968]">
+            We use cookies to improve your browsing experience. By continuing to use this website,
+            you agree to our use of cookies.{' '}
+            <button
+              type="button"
+              onClick={() => onNavigate('cookies')}
+              className="font-medium text-[#0E233F] underline decoration-[#0E233F]/30 underline-offset-2 transition-colors hover:text-[#7D1D25] hover:decoration-[#7D1D25]"
+            >
+              Learn more
+            </button>
+          </p>
+
+          <div className="mt-2.5 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={onOpenPreferences}
+              className="text-xs font-medium text-[#5B6573] transition-colors hover:text-[#0E233F]"
+            >
+              Preferences
+            </button>
+            <button
+              type="button"
+              onClick={onAcceptAll}
+              className="inline-flex min-h-[34px] items-center justify-center whitespace-nowrap rounded-md bg-[#7D1D25] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#5F1319]"
+            >
+              Accept
+            </button>
           </div>
         </aside>
       )}

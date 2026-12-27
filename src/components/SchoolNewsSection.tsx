@@ -45,19 +45,19 @@ export function SchoolNewsSection({
     <section
       id="school-news"
       aria-labelledby="school-news-heading"
-      className="border-t border-[#E4DFD5] bg-[#FAF8F5] py-16 sm:py-20 lg:py-24"
+      className="border-t border-[#E4DFD5] bg-[#FAF8F5] py-12 sm:py-16"
     >
       <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
-              News &amp; Education Dispatch
+              School News &amp; Learner Updates
             </p>
             <h2
               id="school-news-heading"
               className="mt-3 font-serif text-[clamp(1.75rem,2.8vw,2.5rem)] leading-[1.18] font-bold text-[#0E233F]"
             >
-              Campus Stories &amp; Kenya Education Updates
+              Latest Stories from Inkiito Manoh
             </h2>
           </div>
 

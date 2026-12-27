@@ -449,7 +449,6 @@ export default function App() {
         {currentRoute === 'home' && (
           <HomePage
             schoolProfile={cms.schoolProfile}
-            coreValues={cms.coreValues}
             academicPathways={cms.academicPathways}
             testimonials={cms.testimonials}
             announcements={cms.announcements}
@@ -457,8 +456,6 @@ export default function App() {
             newsPosts={cms.newsPosts}
             campusShowcaseItems={cms.campusShowcaseItems}
             events={cms.events}
-            achievements={cms.achievements}
-            externalPortals={cms.externalPortals}
             schoolPartners={cms.schoolPartners}
             onNavigate={navigate}
             onOpenRsvp={(evt) => setRsvpEvent(evt)}

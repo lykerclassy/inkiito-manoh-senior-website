@@ -130,7 +130,7 @@ export function AdminNewsPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
-  const [category, setCategory] = useState<SchoolNewsPost['category']>('KJSEA & Placement');
+  const [category, setCategory] = useState<SchoolNewsPost['category']>('Student Life');
   const [author, setAuthor] = useState('Inkiito Manoh Editorial Desk');
   const [authorRole, setAuthorRole] = useState('School & Education Communications');
   const [sourceName, setSourceName] = useState('');
@@ -158,7 +158,7 @@ export function AdminNewsPanel({
     setEditingId(null);
     setTitle('');
     setSlug('');
-    setCategory('KJSEA & Placement');
+    setCategory('Student Life');
     setAuthor('Inkiito Manoh Editorial Desk');
     setAuthorRole('School & Education Communications');
     setSourceName('');
@@ -196,7 +196,7 @@ export function AdminNewsPanel({
       id: editingId ?? `news-cms-${Date.now()}`,
       slug: normalizedSlug || undefined,
       title: title.trim(),
-      category: category || 'National Education & CBE',
+      category: category || 'Student Life',
       publishedDate: formatKenyanDate(isoDate),
       isoDate: isoDate || new Date().toISOString().split('T')[0],
       readTime: readTime.trim() || '3 min read',
@@ -903,8 +903,8 @@ export function AdminNoticesPanel({
             {isCloudinaryConfigured(cloudinaryConfig) ? '(Cloudinary HD)' : '(Auto-Optimized)'}
           </label>
           <p className="mt-0.5 text-[11px] text-[#4A5568]">
-            Any uploaded image is automatically framed inside the downloadable school notice poster
-            PNG together with your headline, deadline, and full notice details.
+            Upload your finished poster or flyer (JPEG, PNG, or WebP). Visitors view and download
+            the exact original image with no automatic framing.
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <label className="relative inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-md border border-[#D4CEC2] bg-white px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#FAF8F5]">
@@ -933,6 +933,21 @@ export function AdminNoticesPanel({
                 className="sr-only"
               />
             </label>
+            <button
+              type="button"
+              onClick={() => {
+                setPosterImage('/assets/aistudio/grade-10-poster-2027-01_a8a859c1.jpeg');
+                if (!posterAlt.trim()) {
+                  setPosterAlt(
+                    'Inkiito Manoh Senior School — Admissions Open for Grade 10 2027 (C3 Mixed Boarding)'
+                  );
+                }
+                setPosterUploadNote('Attached official Grade 10 2027 Admissions poster.');
+              }}
+              className="inline-flex min-h-[40px] items-center rounded-md border border-[#D4CEC2] bg-[#FAF8F5] px-3 text-xs font-semibold text-[#0E233F] hover:bg-[#F2EFE9]"
+            >
+              Use Grade 10 Poster
+            </button>
             <input
               type="url"
               value={posterImage}
@@ -952,7 +967,7 @@ export function AdminNoticesPanel({
                 <ImageWithFallback
                   src={posterImage}
                   alt={posterAlt || 'Uploaded poster preview'}
-                  className="h-14 w-14 shrink-0 rounded border border-[#E4DFD5] object-cover"
+                  className="h-20 w-16 shrink-0 rounded border border-[#E4DFD5] bg-white object-contain"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-[#0E233F]">Attached Poster Image</p>

@@ -124,7 +124,7 @@ export function AdmissionsPage({
       <PageHeader
         kicker={schoolProfile.intakeLabel}
         title={`Grade 10 Selection, Revision & Reporting at ${schoolProfile.name}`}
-        description={`Learners, parents, and Junior Schools play a central role in Senior School selection before Ministry placement and during the Selection Revision window. Explore why families choose our ${schoolProfile.category} in ${schoolProfile.location}, how to revise your Grade 10 choice, and our transparent KES fee schedule.`}
+        description={`Learners, parents, and Junior Schools play a central role in Senior School selection before Ministry placement and during the Selection Revision window. Explore why families choose our ${/school$/i.test(schoolProfile.category.trim()) ? schoolProfile.category.trim() : `${schoolProfile.category.trim()} school`} in ${schoolProfile.location}, how to revise your Grade 10 choice, and our transparent KES fee schedule.`}
         currentPageLabel="Placement & Fees"
         onNavigate={onNavigate}
       />

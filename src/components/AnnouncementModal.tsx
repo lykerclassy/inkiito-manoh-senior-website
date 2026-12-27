@@ -255,8 +255,8 @@ export function AnnouncementModal({
                   fallbackTitle={activeItem.title}
                   className={`w-full transition-all duration-200 ${
                     posterExpanded
-                      ? 'max-h-[62dvh] object-contain'
-                      : 'max-h-56 object-contain sm:max-h-72'
+                      ? 'max-h-[75dvh] object-contain'
+                      : 'max-h-[380px] object-contain sm:max-h-[460px]'
                   }`}
                 />
                 <button
@@ -302,26 +302,28 @@ export function AnnouncementModal({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleDownloadPoster}
-              disabled={downloadingPoster}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[#0E233F] bg-[#0E233F] px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#17365E] disabled:opacity-60 sm:w-auto"
-            >
-              {posterSaved ? (
-                <>
-                  <Check className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
-                  <span>Poster Saved</span>
-                </>
-              ) : (
-                <>
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {downloadingPoster ? 'Preparing Poster...' : 'Download Poster'}
-                  </span>
-                </>
-              )}
-            </button>
+            {activeItem.posterImage && (
+              <button
+                type="button"
+                onClick={handleDownloadPoster}
+                disabled={downloadingPoster}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-[#0E233F] bg-[#0E233F] px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#17365E] disabled:opacity-60 sm:w-auto"
+              >
+                {posterSaved ? (
+                  <>
+                    <Check className="h-4 w-4 text-[#E5C17B]" aria-hidden="true" />
+                    <span>Poster Saved</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {downloadingPoster ? 'Saving Poster...' : 'Download Poster'}
+                    </span>
+                  </>
+                )}
+              </button>
+            )}
 
             <button
               type="button"

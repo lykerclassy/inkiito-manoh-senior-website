@@ -47,7 +47,7 @@ export function CampusLifeGallery({
     <section
       id="campus-life"
       aria-labelledby="campus-life-heading"
-      className="border-t border-[#E4DFD5] bg-[#F2EFE9] py-16 sm:py-20 lg:py-24"
+      className="border-t border-[#E4DFD5] bg-[#F2EFE9] py-12 sm:py-16"
     >
       <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">

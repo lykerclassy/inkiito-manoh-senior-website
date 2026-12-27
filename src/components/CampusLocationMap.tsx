@@ -115,10 +115,12 @@ export function CampusLocationMap({
   const originMarkerRef = useRef<L.Marker | null>(null);
   const routePolylineRef = useRef<L.Polyline | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const gestureHintTimerRef = useRef<number | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const [mapLayer, setMapLayer] = useState<'street' | 'satellite'>('street');
   const [copied, setCopied] = useState(false);
+  const [showTwoFingerHint, setShowTwoFingerHint] = useState(false);
   const [originInput, setOriginInput] = useState('');
   const [activeOriginLabel, setActiveOriginLabel] = useState<string | null>(null);
   const [routeSummary, setRouteSummary] = useState<RouteSummary | null>(null);
@@ -132,6 +134,9 @@ export function CampusLocationMap({
     return () => {
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
+      }
+      if (gestureHintTimerRef.current !== null) {
+        window.clearTimeout(gestureHintTimerRef.current);
       }
       abortControllerRef.current?.abort();
     };
@@ -193,12 +198,64 @@ export function CampusLocationMap({
 
     campusMarker.bindPopup(popupHtml).openPopup();
 
+    const showGestureNotice = () => {
+      setShowTwoFingerHint(true);
+      if (gestureHintTimerRef.current !== null) {
+        window.clearTimeout(gestureHintTimerRef.current);
+      }
+      gestureHintTimerRef.current = window.setTimeout(() => {
+        setShowTwoFingerHint(false);
+      }, 1800);
+    };
+
+    const isTouchPrimary =
+      typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+    if (isTouchPrimary) {
+      map.dragging.disable();
+      container.style.touchAction = 'pan-y';
+    }
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        map.dragging.enable();
+        map.touchZoom.enable();
+        container.style.touchAction = 'none';
+        setShowTwoFingerHint(false);
+      } else if (e.touches.length === 1) {
+        map.dragging.disable();
+        container.style.touchAction = 'pan-y';
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 1 && isTouchPrimary) {
+        showGestureNotice();
+      }
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (isTouchPrimary && e.touches.length < 2) {
+        map.dragging.disable();
+        container.style.touchAction = 'pan-y';
+      }
+    };
+
+    container.addEventListener('touchstart', handleTouchStart, { passive: true });
+    container.addEventListener('touchmove', handleTouchMove, { passive: true });
+    container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    container.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
     mapRef.current = map;
     streetLayerRef.current = streetLayer;
     satelliteLayerRef.current = satelliteLayer;
     campusMarkerRef.current = campusMarker;
 
     return () => {
+      container.removeEventListener('touchstart', handleTouchStart);
+      container.removeEventListener('touchmove', handleTouchMove);
+      container.removeEventListener('touchend', handleTouchEnd);
+      container.removeEventListener('touchcancel', handleTouchEnd);
       map.remove();
       mapRef.current = null;
       streetLayerRef.current = null;
@@ -528,6 +585,16 @@ export function CampusLocationMap({
           className="h-full w-full"
           aria-label={`Interactive campus map for ${schoolProfile.name} at ${plusCode}`}
         />
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-[1000] flex items-center justify-center bg-[#08162B]/40 transition-opacity duration-200 ${
+            showTwoFingerHint ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <span className="rounded-md bg-[#0E233F]/90 px-4 py-2 text-xs font-semibold text-white shadow-md">
+            Use two fingers to move the map
+          </span>
+        </div>
       </div>
 
       {/* Key-Free Driving Route Preview Bar (OSRM + OpenStreetMap) */}

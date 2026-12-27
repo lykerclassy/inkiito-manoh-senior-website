@@ -402,347 +402,61 @@ function slugifyFilename(title: string): string {
   return slug || 'official-notice';
 }
 
-function wrapCanvasText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number
-): string[] {
-  const paragraphs = text.split(/\n+/);
-  const lines: string[] = [];
-
-  for (const para of paragraphs) {
-    const words = para.trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0) continue;
-    let currentLine = words[0];
-
-    for (let i = 1; i < words.length; i += 1) {
-      const testLine = `${currentLine} ${words[i]}`;
-      if (ctx.measureText(testLine).width <= maxWidth) {
-        currentLine = testLine;
-      } else {
-        lines.push(currentLine);
-        currentLine = words[i];
-      }
-    }
-    lines.push(currentLine);
-    lines.push('');
+function inferImageExtension(src: string, contentType?: string | null): string {
+  const mime = (contentType || '').toLowerCase();
+  if (mime.includes('png')) return 'png';
+  if (mime.includes('webp')) return 'webp';
+  if (mime.includes('jpeg') || mime.includes('jpg')) return 'jpg';
+  const match = src.split('?')[0]?.match(/\.(png|jpe?g|webp|gif)$/i);
+  if (match?.[1]) {
+    const ext = match[1].toLowerCase();
+    return ext === 'jpeg' ? 'jpg' : ext;
   }
-
-  if (lines[lines.length - 1] === '') lines.pop();
-  return lines;
-}
-
-async function loadCanvasImage(src?: string): Promise<HTMLImageElement | null> {
-  if (!src) return null;
-  let objectUrl: string | null = null;
-  try {
-    let imageSrc = src;
-    if (!src.startsWith('data:')) {
-      const response = await fetch(src);
-      if (!response.ok) return null;
-      const blob = await response.blob();
-      objectUrl = URL.createObjectURL(blob);
-      imageSrc = objectUrl;
-    }
-
-    return await new Promise<HTMLImageElement | null>((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-        resolve(img);
-      };
-      img.onerror = () => {
-        if (objectUrl) URL.revokeObjectURL(objectUrl);
-        resolve(null);
-      };
-      img.src = imageSrc;
-    });
-  } catch {
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    return null;
-  }
-}
-
-async function generateNoticePosterCanvasPng(
-  item: SchoolAnnouncement,
-  schoolProfile: Pick<
-    SchoolProfile,
-    'name' | 'mottoDisplay' | 'postalAddress' | 'phone' | 'admissionsEmail' | 'location'
-  > & { generalEmail?: string }
-): Promise<Blob | null> {
-  const width = 1200;
-  const paddingX = 80;
-  const contentWidth = width - paddingX * 2;
-  const measureCanvas = document.createElement('canvas');
-  const mCtx = measureCanvas.getContext('2d');
-  if (!mCtx) return null;
-
-  const [crestImg, visualImg] = await Promise.all([
-    loadCanvasImage('/assets/aistudio/school_logo_7fa854e5.jpg'),
-    item.posterImage ? loadCanvasImage(item.posterImage) : Promise.resolve(null),
-  ]);
-
-  // Pre-measure wrapped lines so height fits cleanly without clipping any text
-  mCtx.font = '700 44px Georgia, "Times New Roman", serif';
-  const titleLines = wrapCanvasText(mCtx, item.title, contentWidth);
-
-  mCtx.font = '400 28px system-ui, -apple-system, sans-serif';
-  const bodyLines = wrapCanvasText(mCtx, item.body, contentWidth);
-
-  const realtime = getAnnouncementRealtimeStatus(item);
-  const hasTenderBlock = realtime.isTender;
-
-  // Calculate visual banner height (preserve natural aspect within sensible poster frame bounds)
-  let visualFrameH = 0;
-  if (visualImg && visualImg.naturalWidth > 0 && visualImg.naturalHeight > 0) {
-    const ratio = visualImg.naturalHeight / visualImg.naturalWidth;
-    visualFrameH = Math.round(Math.min(540, Math.max(300, contentWidth * ratio)));
-  }
-
-  const titleAdvance = titleLines.reduce((acc, line) => acc + (line === '' ? 20 : 56), 0);
-  const visualAdvance = visualFrameH > 0 ? 8 + visualFrameH + 36 : 52;
-  const tenderAdvance = hasTenderBlock ? 216 : 0;
-  const bodyAdvance = bodyLines.reduce((acc, line) => acc + (line === '' ? 20 : 42), 0);
-  const finalContentY = 278 + 34 + 66 + titleAdvance + visualAdvance + tenderAdvance + bodyAdvance;
-
-  const totalHeight = Math.max(1120, finalContentY + 188);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = totalHeight;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  // Warm archival paper background
-  ctx.fillStyle = '#FAF8F5';
-  ctx.fillRect(0, 0, width, totalHeight);
-
-  // Outer institutional frame border
-  ctx.strokeStyle = '#D6CFC2';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(24, 24, width - 48, totalHeight - 48);
-
-  // Header band (#0E233F)
-  ctx.fillStyle = '#0E233F';
-  ctx.fillRect(24, 24, width - 48, 184);
-
-  // Crimson rule (#7D1D25)
-  ctx.fillStyle = '#7D1D25';
-  ctx.fillRect(24, 208, width - 48, 10);
-
-  // School crest badge on the left of masthead
-  let mastheadTextX = paddingX;
-  if (crestImg) {
-    const crestSize = 112;
-    const crestX = paddingX;
-    const crestY = 60;
-    const centerX = crestX + crestSize / 2;
-    const centerY = crestY + crestSize / 2;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, crestSize / 2, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.clip();
-    ctx.drawImage(crestImg, crestX + 4, crestY + 4, crestSize - 8, crestSize - 8);
-    ctx.restore();
-
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, crestSize / 2, 0, Math.PI * 2);
-    ctx.strokeStyle = '#E5C17B';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    mastheadTextX = crestX + crestSize + 28;
-  }
-
-  // Masthead typography
-  ctx.fillStyle = '#E5C17B';
-  ctx.font = '700 19px system-ui, -apple-system, sans-serif';
-  ctx.fillText('OFFICIAL SCHOOL BULLETIN & PUBLIC NOTICE POSTER', mastheadTextX, 88);
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 38px Georgia, "Times New Roman", serif';
-  ctx.fillText(schoolProfile.name, mastheadTextX, 136);
-
-  ctx.fillStyle = '#CBD5E1';
-  ctx.font = '500 20px system-ui, -apple-system, sans-serif';
-  ctx.fillText(
-    `“${schoolProfile.mottoDisplay}” · ${schoolProfile.location}`,
-    mastheadTextX,
-    174
-  );
-
-  // Category & real-time status metadata row
-  let y = 278;
-  const metaParts = [
-    item.kind.toUpperCase(),
-    realtime.label ? realtime.label.toUpperCase() : '',
-    item.tenderRef || '',
-    item.effectiveDate,
-  ].filter(Boolean);
-
-  ctx.fillStyle = '#7D1D25';
-  ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText(metaParts.join('  ·  '), paddingX, y);
-
-  y += 34;
-  ctx.fillStyle = '#4E5968';
-  ctx.font = '500 20px system-ui, -apple-system, sans-serif';
-  const statusLine = realtime.countdownText
-    ? `Audience: ${item.audience}  ·  ${realtime.countdownText}`
-    : `Audience: ${item.audience}  ·  Published ${item.publishedDate}`;
-  ctx.fillText(statusLine, paddingX, y);
-
-  // Headline
-  y += 66;
-  ctx.fillStyle = '#0E233F';
-  ctx.font = '700 44px Georgia, "Times New Roman", serif';
-  for (const line of titleLines) {
-    if (line === '') {
-      y += 20;
-    } else {
-      ctx.fillText(line, paddingX, y);
-      y += 56;
-    }
-  }
-
-  // Optional embedded poster visual / campus photo framed neatly inside the poster
-  if (visualImg && visualFrameH > 0) {
-    y += 8;
-    ctx.fillStyle = '#F2EFE9';
-    ctx.fillRect(paddingX, y, contentWidth, visualFrameH);
-
-    // Draw image cleanly with cover-style centering inside the frame so there are no awkward gaps
-    const imgRatio = visualImg.naturalWidth / visualImg.naturalHeight;
-    const frameRatio = contentWidth / visualFrameH;
-    let drawW = contentWidth;
-    let drawH = visualFrameH;
-    let drawX = paddingX;
-    let drawY = y;
-
-    if (imgRatio > frameRatio) {
-      drawW = visualFrameH * imgRatio;
-      drawX = paddingX - (drawW - contentWidth) / 2;
-    } else {
-      drawH = contentWidth / imgRatio;
-      drawY = y - (drawH - visualFrameH) / 2;
-    }
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(paddingX, y, contentWidth, visualFrameH);
-    ctx.clip();
-    ctx.drawImage(visualImg, drawX, drawY, drawW, drawH);
-    ctx.restore();
-
-    ctx.strokeStyle = '#D6CFC2';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(paddingX, y, contentWidth, visualFrameH);
-
-    y += visualFrameH + 36;
-  } else {
-    y += 10;
-    ctx.fillStyle = '#E4DFD5';
-    ctx.fillRect(paddingX, y, contentWidth, 2);
-    y += 42;
-  }
-
-  // Tender details box if applicable
-  if (hasTenderBlock) {
-    ctx.fillStyle = '#F2EFE9';
-    ctx.fillRect(paddingX, y, contentWidth, 174);
-    ctx.strokeStyle = '#D6CFC2';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(paddingX, y, contentWidth, 174);
-
-    ctx.fillStyle = '#7D1D25';
-    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText('PROCUREMENT & TENDER SPECIFICATION', paddingX + 28, y + 40);
-
-    ctx.fillStyle = '#0E233F';
-    ctx.font = '600 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(
-      `Reference: ${item.tenderRef || 'School Procurement'}   |   Category: ${item.tenderCategory || 'General'}`,
-      paddingX + 28,
-      y + 84
-    );
-    ctx.fillText(
-      `Submission Desk: ${item.submissionPlace || 'Administration & Bursar Block'}`,
-      paddingX + 28,
-      y + 124
-    );
-    ctx.fillStyle = '#4E5968';
-    ctx.font = '500 19px system-ui, -apple-system, sans-serif';
-    ctx.fillText(
-      `Closing Schedule (EAT): ${item.effectiveDate}${realtime.label ? ` — ${realtime.label}` : ''}`,
-      paddingX + 28,
-      y + 156
-    );
-    y += 216;
-  }
-
-  // Full Notice Body Text
-  ctx.fillStyle = '#1E242B';
-  ctx.font = '400 28px system-ui, -apple-system, sans-serif';
-  for (const line of bodyLines) {
-    if (line === '') {
-      y += 20;
-    } else {
-      ctx.fillText(line, paddingX, y);
-      y += 42;
-    }
-  }
-
-  // Official Footer Band
-  const footerY = totalHeight - 138;
-  ctx.fillStyle = '#D6CFC2';
-  ctx.fillRect(paddingX, footerY, contentWidth, 2);
-
-  ctx.fillStyle = '#0E233F';
-  ctx.font = '600 20px system-ui, -apple-system, sans-serif';
-  ctx.fillText(
-    `${schoolProfile.name} · ${schoolProfile.postalAddress} · Tel: ${schoolProfile.phone}`,
-    paddingX,
-    footerY + 46
-  );
-
-  ctx.fillStyle = '#4E5968';
-  ctx.font = '500 18px system-ui, -apple-system, sans-serif';
-  const enquiryEmail = schoolProfile.admissionsEmail?.trim() || schoolProfile.generalEmail || '';
-  ctx.fillText(
-    `${enquiryEmail ? `Enquiries: ${enquiryEmail}  ·  ` : ''}Published ${item.publishedDate}  ·  Official School Notice`,
-    paddingX,
-    footerY + 80
-  );
-
-  return new Promise((resolve) => {
-    canvas.toBlob((blob) => resolve(blob), 'image/png', 0.95);
-  });
+  return 'jpg';
 }
 
 /**
- * Generates and downloads a complete, print-ready official notice/tender PNG poster
- * containing the school crest, title, deadline/status, optional photo banner, tender box,
- * full notice body text, and school contact footer.
+ * Downloads the exact uploaded poster image file directly without re-rendering or wrapping it
+ * in an auto-generated canvas layout.
  */
 export async function downloadNoticePoster(
   item: SchoolAnnouncement,
-  schoolProfile: Pick<
+  _schoolProfile?: Pick<
     SchoolProfile,
     'name' | 'mottoDisplay' | 'postalAddress' | 'phone' | 'admissionsEmail' | 'location'
   > & { generalEmail?: string }
 ): Promise<{ ok: boolean; filename?: string; error?: string }> {
-  const baseName = `inkiito-manoh-${slugifyFilename(item.title)}`;
-  const canvasBlob = await generateNoticePosterCanvasPng(item, schoolProfile);
-  if (canvasBlob) {
-    const filename = `${baseName}-poster.png`;
-    triggerBlobDownload(canvasBlob, filename);
-    return { ok: true, filename };
+  const posterUrl = item.posterImage?.trim();
+  if (!posterUrl) {
+    return { ok: false, error: 'No poster image has been uploaded for this notice.' };
   }
 
-  return { ok: false, error: 'Unable to generate downloadable poster file in this browser.' };
+  const baseName = `inkiito-manoh-${slugifyFilename(item.title)}`;
+
+  try {
+    const response = await fetch(posterUrl);
+    if (response.ok) {
+      const blob = await response.blob();
+      const ext = inferImageExtension(posterUrl, blob.type || response.headers.get('content-type'));
+      const filename = `${baseName}-poster.${ext}`;
+      triggerBlobDownload(blob, filename);
+      return { ok: true, filename };
+    }
+  } catch {
+    // Fall through to direct link download if CORS blocks fetch
+  }
+
+  const ext = inferImageExtension(posterUrl);
+  const filename = `${baseName}-poster.${ext}`;
+  const link = document.createElement('a');
+  link.href = posterUrl;
+  link.download = filename;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  return { ok: true, filename };
 }
 
 export function downloadEventIcs(evt: SchoolEvent, schoolName: string): void {

@@ -91,7 +91,7 @@ export function PublicBulletinHub({
   return (
     <section
       aria-label="Official noticeboard, procurement tenders, and upcoming school events"
-      className="border-b border-[#E4DFD5] bg-white py-12 sm:py-16"
+      className="border-b border-[#E4DFD5] bg-white py-10 sm:py-12"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
@@ -226,20 +226,22 @@ export function PublicBulletinHub({
                             <span>{realtime.isTender ? 'Tender Brief' : 'Read Notice'}</span>
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadPoster(item)}
-                            disabled={isDownloading}
-                            title={`Download poster for ${item.title}`}
-                            aria-label={`Download poster for ${item.title}`}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#D6CFC2] bg-white text-[#0E233F] transition-colors hover:bg-[#F2EFE9] disabled:opacity-60"
-                          >
-                            {isSaved ? (
-                              <Check className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
-                            ) : (
-                              <Download className="h-4 w-4" aria-hidden="true" />
-                            )}
-                          </button>
+                          {item.posterImage && (
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadPoster(item)}
+                              disabled={isDownloading}
+                              title={`Download poster for ${item.title}`}
+                              aria-label={`Download poster for ${item.title}`}
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#D6CFC2] bg-white text-[#0E233F] transition-colors hover:bg-[#F2EFE9] disabled:opacity-60"
+                            >
+                              {isSaved ? (
+                                <Check className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                              ) : (
+                                <Download className="h-4 w-4" aria-hidden="true" />
+                              )}
+                            </button>
+                          )}
                         </div>
                       </article>
                     );

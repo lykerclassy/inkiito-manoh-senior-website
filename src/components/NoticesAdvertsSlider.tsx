@@ -90,12 +90,12 @@ export function NoticesAdvertsSlider({
                 type="button"
                 onClick={() => onOpenModal(currentNotice)}
                 aria-label={`View notice: ${currentNotice.title}`}
-                className="mt-0.5 h-16 w-20 shrink-0 overflow-hidden rounded-md border border-[#E4DFD5] bg-[#FAF8F5] transition-opacity hover:opacity-90 sm:h-20 sm:w-28"
+                className="mt-0.5 h-20 w-16 shrink-0 overflow-hidden rounded-md border border-[#E4DFD5] bg-white transition-opacity hover:opacity-90 sm:h-24 sm:w-20"
               >
                 <ImageWithFallback
                   src={currentNotice.posterImage}
                   alt={currentNotice.posterAlt || `${currentNotice.title} poster`}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               </button>
             ) : (

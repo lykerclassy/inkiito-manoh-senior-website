@@ -246,7 +246,7 @@ export function AnnouncementsPage({
                             type="button"
                             onClick={() => onOpenModal(item)}
                             aria-label={`View full poster for ${item.title}`}
-                            className="mt-4 block h-48 w-full overflow-hidden rounded-md border border-[#E4DFD5] bg-[#F2EFE9] transition-opacity hover:opacity-90 sm:h-52"
+                            className="mt-4 block h-64 w-full overflow-hidden rounded-md border border-[#E4DFD5] bg-[#FAF8F5] transition-opacity hover:opacity-90 sm:h-72"
                           >
                             <ImageWithFallback
                               src={item.posterImage}
@@ -297,24 +297,26 @@ export function AnnouncementsPage({
                             <span>{item.posterImage ? 'View Poster' : 'Open Notice'}</span>
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadPoster(item)}
-                            disabled={isDownloading}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#0E233F] bg-[#0E233F] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#17365E] disabled:opacity-60"
-                          >
-                            {isSaved ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-[#E5C17B]" aria-hidden="true" />
-                                <span>Saved</span>
-                              </>
-                            ) : (
-                              <>
-                                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{isDownloading ? 'Saving...' : 'Download Poster'}</span>
-                              </>
-                            )}
-                          </button>
+                          {item.posterImage && (
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadPoster(item)}
+                              disabled={isDownloading}
+                              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#0E233F] bg-[#0E233F] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#17365E] disabled:opacity-60"
+                            >
+                              {isSaved ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-[#E5C17B]" aria-hidden="true" />
+                                  <span>Saved</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{isDownloading ? 'Saving...' : 'Download Poster'}</span>
+                                </>
+                              )}
+                            </button>
+                          )}
                         </div>
 
                         {item.ctaLabel && item.targetRoute && !realtime.isClosed && (
