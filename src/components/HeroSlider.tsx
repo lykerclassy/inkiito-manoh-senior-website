@@ -1,11 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { SCHOOL_PROFILE } from '../data/schoolData';
-import type { HeroSlide, HeroSlideCropBox, PageRoute, SchoolProfile } from '../types/school';
+import type {
+  HeroSlide,
+  HeroSlideCropBox,
+  PageRoute,
+  SchoolEvent,
+  SchoolProfile,
+} from '../types/school';
+import {
+  getEventRealtimeStatus,
+  getEventStartEndMs,
+  isEventUpcoming,
+} from '../utils/schoolUtils';
 import { ImageWithFallback } from './ImageWithFallback';
 
 interface HeroSliderProps {
   slides: HeroSlide[];
+  events?: SchoolEvent[];
   schoolProfile?: SchoolProfile;
   onNavigate: (route: PageRoute) => void;
 }
@@ -43,8 +55,114 @@ interface SlideTrackerState {
   direction: 'next' | 'prev';
 }
 
+function HeroEventCountdown({
+  events,
+  onNavigate,
+}: {
+  events: SchoolEvent[];
+  onNavigate: (route: PageRoute) => void;
+}) {
+  const hasEnabled = events.some((evt) => Boolean(evt.showInHeroCountdown));
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    if (!hasEnabled) return;
+    const sync = () => setNowMs(Date.now());
+    const timer = window.setInterval(sync, 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') sync();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [hasEnabled]);
+
+  if (!hasEnabled) return null;
+
+  const upcomingEnabled = events
+    .filter((evt) => Boolean(evt.showInHeroCountdown) && isEventUpcoming(evt, nowMs))
+    .map((evt) => ({ evt, ...getEventStartEndMs(evt) }))
+    .sort((a, b) => {
+      const aTime = a.startMs ?? Number.MAX_SAFE_INTEGER;
+      const bTime = b.startMs ?? Number.MAX_SAFE_INTEGER;
+      return aTime - bTime;
+    });
+
+  const next = upcomingEnabled[0];
+  if (!next) return null;
+
+  const status = getEventRealtimeStatus(next.evt, nowMs);
+  const diffSec =
+    status.phase === 'upcoming' && next.startMs !== null
+      ? Math.max(0, Math.floor((next.startMs - nowMs) / 1000))
+      : null;
+
+  const days = diffSec !== null ? Math.floor(diffSec / 86_400) : 0;
+  const hours = diffSec !== null ? Math.floor((diffSec % 86_400) / 3600) : 0;
+  const minutes = diffSec !== null ? Math.floor((diffSec % 3600) / 60) : 0;
+  const seconds = diffSec !== null ? diffSec % 60 : 0;
+
+  return (
+    <div className="border-t border-white/10 bg-[#0E233F] text-white">
+      <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-[#E5C17B] uppercase">
+            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{status.phase === 'ongoing' ? 'Happening Today' : 'Next Event'}</span>
+          </span>
+          <span className="truncate text-sm font-semibold text-white">{next.evt.title}</span>
+          <span className="text-xs text-slate-300 tabular-nums">
+            {next.evt.date} · {next.evt.venue}
+          </span>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-3 sm:gap-4">
+          {status.phase === 'ongoing' ? (
+            <span className="font-mono text-xs font-semibold text-[#E5C17B]">
+              In Progress Today
+            </span>
+          ) : diffSec !== null ? (
+            <div
+              aria-label={`Countdown: ${days} days, ${hours} hours, ${minutes} minutes, ${seconds} seconds`}
+              className="flex items-center gap-1.5 font-mono text-xs font-semibold text-white tabular-nums sm:text-sm"
+            >
+              {days > 0 && (
+                <>
+                  <span>{String(days).padStart(2, '0')}d</span>
+                  <span className="text-slate-400">:</span>
+                </>
+              )}
+              <span>{String(hours).padStart(2, '0')}h</span>
+              <span className="text-slate-400">:</span>
+              <span>{String(minutes).padStart(2, '0')}m</span>
+              <span className="text-slate-400">:</span>
+              <span>{String(seconds).padStart(2, '0')}s</span>
+            </div>
+          ) : (
+            <span className="font-mono text-xs font-semibold text-[#E5C17B] tabular-nums">
+              {status.countdownText}
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigate('events')}
+            className="inline-flex min-h-[36px] items-center gap-1 whitespace-nowrap rounded border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-[#7D1D25] hover:border-[#7D1D25]"
+          >
+            <span>View Event</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function HeroSlider({
   slides,
+  events = [],
   schoolProfile = SCHOOL_PROFILE,
   onNavigate,
 }: HeroSliderProps) {
@@ -130,6 +248,7 @@ export function HeroSlider({
             </button>
           </div>
         </div>
+        <HeroEventCountdown events={events} onNavigate={onNavigate} />
       </section>
     );
   }
@@ -522,6 +641,8 @@ export function HeroSlider({
           </div>
         </div>
       )}
+
+      <HeroEventCountdown events={events} onNavigate={onNavigate} />
     </section>
   );
 }

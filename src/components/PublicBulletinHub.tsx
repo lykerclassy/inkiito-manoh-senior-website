@@ -25,6 +25,7 @@ import {
   getAnnouncementRealtimeStatus,
   getEventRealtimeStatus,
   getEventRsvpEligibility,
+  isEventUpcoming,
   sortAnnouncementsByRealtime,
   sortEventsChronologically,
 } from '../utils/schoolUtils';
@@ -75,7 +76,12 @@ export function PublicBulletinHub({
 
   const orderedAnnouncements = sortAnnouncementsByRealtime(filteredAnnouncements, nowMs);
   const visibleAnnouncements = orderedAnnouncements.slice(0, 3);
-  const orderedEvents = sortEventsChronologically(events, nowMs).slice(0, 3);
+  const orderedEvents = sortEventsChronologically(events, nowMs)
+    .filter((evt) => isEventUpcoming(evt, nowMs))
+    .slice(0, 3);
+
+  const hasAnnouncements = announcements.length > 0;
+  const hasUpcomingEvents = orderedEvents.length > 0;
 
   const handleDownloadPoster = async (item: SchoolAnnouncement) => {
     if (downloadingId) return;
@@ -88,15 +94,28 @@ export function PublicBulletinHub({
     }
   };
 
+  if (!hasAnnouncements && !hasUpcomingEvents) {
+    return null;
+  }
+
   return (
     <section
-      aria-label="Official noticeboard, procurement tenders, and upcoming school events"
+      aria-label={
+        hasUpcomingEvents
+          ? 'Official noticeboard, procurement tenders, and upcoming school events'
+          : 'Official noticeboard and procurement tenders'
+      }
       className="border-b border-[#E4DFD5] bg-white py-10 sm:py-12"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left Column: Official Noticeboard & Procurement Tenders */}
-          <div className="flex min-w-0 flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-5 sm:p-7 lg:col-span-7">
+          {hasAnnouncements && (
+            <div
+              className={`flex min-w-0 flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-5 sm:p-7 ${
+                hasUpcomingEvents ? 'lg:col-span-7' : 'lg:col-span-12'
+              }`}
+            >
             <div>
               <div className="flex flex-col justify-between gap-4 border-b border-[#E4DFD5] pb-5 sm:flex-row sm:items-end">
                 <div>
@@ -200,8 +219,12 @@ export function PublicBulletinHub({
                                 <span className="font-mono text-[#0E233F]">{item.tenderRef}</span>
                               </>
                             )}
-                            <span aria-hidden="true">·</span>
-                            <span className="tabular-nums">{item.effectiveDate}</span>
+                            {item.effectiveDate && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="tabular-nums">{item.effectiveDate}</span>
+                              </>
+                            )}
                           </p>
 
                           <button
@@ -212,9 +235,11 @@ export function PublicBulletinHub({
                             {item.title}
                           </button>
 
-                          <p className="mt-1 line-clamp-2 max-w-[65ch] text-xs leading-relaxed text-[#4E5968] sm:text-sm">
-                            {item.body}
-                          </p>
+                          {item.body && (
+                            <p className="mt-1 line-clamp-2 max-w-[65ch] text-xs leading-relaxed text-[#4E5968] sm:text-sm">
+                              {item.body}
+                            </p>
+                          )}
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2 pt-1">
@@ -223,7 +248,13 @@ export function PublicBulletinHub({
                             onClick={() => onOpenAnnouncement(item)}
                             className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-md border border-[#D6CFC2] bg-white px-3.5 py-2 text-xs font-semibold text-[#0E233F] transition-colors hover:border-[#0E233F] hover:bg-[#0E233F] hover:text-white"
                           >
-                            <span>{realtime.isTender ? 'Tender Brief' : 'Read Notice'}</span>
+                            <span>
+                              {item.posterImage && !item.body.trim()
+                                ? 'View Poster'
+                                : realtime.isTender
+                                  ? 'Tender Brief'
+                                  : 'Read Notice'}
+                            </span>
                           </button>
 
                           {item.posterImage && (
@@ -284,9 +315,15 @@ export function PublicBulletinHub({
               )}
             </div>
           </div>
+          )}
 
-          {/* Right Column: Upcoming School Events Calendar */}
-          <div className="flex min-w-0 flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-5 sm:p-7 lg:col-span-5">
+          {/* Right Column: Upcoming School Events Calendar (hidden when no upcoming events exist) */}
+          {hasUpcomingEvents && (
+          <div
+            className={`flex min-w-0 flex-col justify-between rounded-lg border border-[#E4DFD5] bg-[#FAF8F5] p-5 sm:p-7 ${
+              hasAnnouncements ? 'lg:col-span-5' : 'lg:col-span-12'
+            }`}
+          >
             <div>
               <div className="flex items-end justify-between gap-3 border-b border-[#E4DFD5] pb-5">
                 <div>
@@ -404,6 +441,7 @@ export function PublicBulletinHub({
               </button>
             </div>
           </div>
+          )}
         </div>
       </div>
     </section>

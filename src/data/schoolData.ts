@@ -1261,6 +1261,7 @@ export const INITIAL_ANNOUNCEMENTS: SchoolAnnouncement[] = [
     ctaLabel: 'Placement & Fee Guide',
     targetRoute: 'admissions',
     pinned: true,
+    promoteAsModal: true,
     closingIsoDate: '2027-01-11',
     closingTime: '08:00',
   },

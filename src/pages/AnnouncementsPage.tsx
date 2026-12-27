@@ -231,10 +231,14 @@ export function AnnouncementsPage({
                           <span>{item.audience}</span>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">Posted {item.publishedDate}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-[#0E233F] tabular-nums">
-                            {item.effectiveDate}
-                          </span>
+                          {item.effectiveDate && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-semibold text-[#0E233F] tabular-nums">
+                                {item.effectiveDate}
+                              </span>
+                            </>
+                          )}
                         </p>
 
                         <h2 className="mt-3 font-serif text-xl leading-snug font-bold text-[#0E233F] sm:text-2xl">
@@ -256,9 +260,11 @@ export function AnnouncementsPage({
                           </button>
                         )}
 
-                        <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-[#4E5968] sm:text-base">
-                          {item.body}
-                        </p>
+                        {item.body && (
+                          <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-[#4E5968] sm:text-base">
+                            {item.body}
+                          </p>
+                        )}
 
                         {realtime.isTender && (item.tenderCategory || item.submissionPlace) && (
                           <dl className="mt-4 grid gap-3 rounded-md border border-[#E4DFD5] bg-[#FAF8F5] p-3.5 text-xs sm:grid-cols-2">

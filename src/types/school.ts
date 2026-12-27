@@ -262,6 +262,7 @@ export interface SchoolEvent {
   rsvpAvailable: boolean;
   allowedRsvpRoles?: EventRsvpRole[];
   rsvpEligibilityNote?: string;
+  showInHeroCountdown?: boolean;
 }
 
 export interface LeadershipMember {
@@ -396,6 +397,8 @@ export interface SchoolAnnouncement {
   targetRoute?: PageRoute;
   pinned?: boolean;
   isCustom?: boolean;
+  isPosterOnly?: boolean;
+  promoteAsModal?: boolean;
   tenderRef?: string;
   tenderCategory?:
     | 'Supply of Goods'

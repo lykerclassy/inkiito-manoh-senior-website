@@ -131,6 +131,7 @@ export function HomePage({
       {/* 1. Hero Studio Showcase + Slim Institutional Facts Strip */}
       <HeroSlider
         slides={heroSlides}
+        events={events}
         schoolProfile={schoolProfile}
         onNavigate={onNavigate}
       />

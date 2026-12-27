@@ -648,6 +648,7 @@ export function AdminNoticesPanel({
   onNotifyError,
 }: AdminNoticesPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [isPosterOnly, setIsPosterOnly] = useState(false);
   const [kind, setKind] = useState<AnnouncementKind>('Announcement');
   const [title, setTitle] = useState('');
   const [audience, setAudience] = useState('All School Community');
@@ -660,6 +661,7 @@ export function AdminNoticesPanel({
   const [ctaLabel, setCtaLabel] = useState('');
   const [targetRoute, setTargetRoute] = useState<PageRoute>('admissions');
   const [pinned, setPinned] = useState(true);
+  const [promoteAsModal, setPromoteAsModal] = useState(false);
   const [tenderRef, setTenderRef] = useState('');
   const [tenderCategory, setTenderCategory] =
     useState<NonNullable<SchoolAnnouncement['tenderCategory']>>('Supply of Goods');
@@ -672,16 +674,19 @@ export function AdminNoticesPanel({
 
   const resetForm = () => {
     setEditingId(null);
+    setIsPosterOnly(false);
     setKind('Announcement');
     setTitle('');
     setAudience('All School Community');
     setEffectiveDate('');
     setBody('');
     setPosterImage('');
+    setPosterUploadNote('');
     setPosterAlt('');
     setCtaLabel('');
     setTargetRoute('admissions');
     setPinned(true);
+    setPromoteAsModal(false);
     setTenderRef('');
     setTenderCategory('Supply of Goods');
     setClosingIsoDate('');
@@ -692,27 +697,42 @@ export function AdminNoticesPanel({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !effectiveDate.trim() || !body.trim()) {
-      onNotifyError('Please enter the notice title, deadline/effective date, and full notice details.');
+    const cleanPoster = posterImage.trim();
+
+    if (isPosterOnly) {
+      if (!title.trim() || !cleanPoster) {
+        onNotifyError('Please enter a poster title and upload or attach a poster image.');
+        return;
+      }
+    } else if (!title.trim() || !body.trim()) {
+      onNotifyError('Please enter the notice title and full notice text.');
       return;
     }
-    const cleanPoster = posterImage.trim();
-    const isTender = kind === 'Tender / Recruitment';
+
+    const isTender = !isPosterOnly && kind === 'Tender / Recruitment';
     const cleanClosingDate = closingIsoDate.trim();
+    const computedEffectiveDate = isPosterOnly
+      ? cleanClosingDate
+        ? `Until ${cleanClosingDate}`
+        : ''
+      : effectiveDate.trim();
+
     const payload: SchoolAnnouncement = {
       id: editingId ?? `ann-cms-${Date.now()}`,
       kind,
       title: title.trim(),
-      audience: audience.trim() || 'All School Community',
+      audience: isPosterOnly ? 'All School Community' : audience.trim() || 'All School Community',
       publishedDate: formatKenyanDate(),
-      effectiveDate: effectiveDate.trim(),
-      body: body.trim(),
+      effectiveDate: computedEffectiveDate,
+      body: isPosterOnly ? '' : body.trim(),
       posterImage: cleanPoster || undefined,
       posterAlt: cleanPoster ? posterAlt.trim() || title.trim() : undefined,
       ctaLabel: ctaLabel.trim() || undefined,
       targetRoute: ctaLabel.trim() ? targetRoute : undefined,
       pinned,
       isCustom: true,
+      isPosterOnly: isPosterOnly ? true : undefined,
+      promoteAsModal: cleanPoster && promoteAsModal ? true : undefined,
       tenderRef: isTender ? tenderRef.trim() || undefined : undefined,
       tenderCategory: isTender ? tenderCategory : undefined,
       closingIsoDate: cleanClosingDate || undefined,
@@ -729,8 +749,8 @@ export function AdminNoticesPanel({
       });
     } else {
       onAdd(payload);
-      onNotifySuccess(`Published notice “${payload.title}”.`, {
-        action: 'Published Notice',
+      onNotifySuccess(`Published ${isPosterOnly ? 'poster' : 'notice'} “${payload.title}”.`, {
+        action: isPosterOnly ? 'Published Poster' : 'Published Notice',
         section: 'Notices & Adverts',
       });
     }
@@ -743,10 +763,52 @@ export function AdminNoticesPanel({
         onSubmit={handleSubmit}
         className="min-w-0 space-y-4 rounded-lg border border-[#E4DFD5] bg-[#F2EFE9] p-4 sm:p-6 lg:col-span-5"
       >
-        <h2 className="font-serif text-xl font-bold text-[#0E233F]">
-          {editingId ? 'Edit Official Notice' : 'Publish Notice or Advert'}
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-3">
+          <h2 className="font-serif text-xl font-bold text-[#0E233F]">
+            {editingId
+              ? isPosterOnly
+                ? 'Edit Uploaded Poster'
+                : 'Edit Official Notice'
+              : isPosterOnly
+                ? 'Upload School Poster'
+                : 'Publish Notice or Advert'}
+          </h2>
+
+          <div
+            role="radiogroup"
+            aria-label="Notice format"
+            className="grid grid-cols-2 rounded-md border border-[#D4CEC2] bg-white p-1"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!isPosterOnly}
+              onClick={() => setIsPosterOnly(false)}
+              className={`min-h-[38px] rounded px-3 text-xs font-semibold transition-colors ${
+                !isPosterOnly
+                  ? 'bg-[#0E233F] text-white'
+                  : 'text-[#4A5568] hover:text-[#0E233F]'
+              }`}
+            >
+              Text Notice
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={isPosterOnly}
+              onClick={() => setIsPosterOnly(true)}
+              className={`min-h-[38px] rounded px-3 text-xs font-semibold transition-colors ${
+                isPosterOnly
+                  ? 'bg-[#7D1D25] text-white'
+                  : 'text-[#4A5568] hover:text-[#0E233F]'
+              }`}
+            >
+              Poster Upload
+            </button>
+          </div>
+        </div>
+
+        <div className={`grid gap-3 ${isPosterOnly ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
           <div>
             <label className="block text-xs font-semibold text-[#0E233F]">Category</label>
             <select
@@ -760,83 +822,59 @@ export function AdminNoticesPanel({
               <option value="Tender / Recruitment">Tender / Recruitment</option>
             </select>
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-[#0E233F]">Deadline / Effective Date *</label>
-            <input
-              type="text"
-              required
-              value={effectiveDate}
-              onChange={(e) => setEffectiveDate(e.target.value)}
-              placeholder="e.g. Jan 12, 2027"
-              className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
-            />
-          </div>
+          {!isPosterOnly && (
+            <div>
+              <label className="block text-xs font-semibold text-[#0E233F]">
+                Display Date / Deadline (Optional)
+              </label>
+              <input
+                type="text"
+                value={effectiveDate}
+                onChange={(e) => setEffectiveDate(e.target.value)}
+                placeholder="e.g. Jan 12, 2027"
+                className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
+              />
+            </div>
+          )}
         </div>
         <div>
-          <label className="block text-xs font-semibold text-[#0E233F]">Notice Headline *</label>
+          <label className="block text-xs font-semibold text-[#0E233F]">
+            {isPosterOnly ? 'Poster Title *' : 'Notice Headline *'}
+          </label>
           <input
             type="text"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            placeholder={isPosterOnly ? 'e.g. Grade 10 Admissions 2027' : undefined}
             className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-sm"
           />
         </div>
-        <div>
-          <label className="block text-xs font-semibold text-[#0E233F]">Target Audience</label>
-          <input
-            type="text"
-            value={audience}
-            onChange={(e) => setAudience(e.target.value)}
-            className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-[#0E233F]">Notice Text *</label>
-          <textarea
-            rows={4}
-            required
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            className="mt-1 w-full rounded-md border border-[#D4CEC2] bg-white p-2.5 text-sm"
-          />
-        </div>
-
-        <div className="space-y-3 rounded-md border border-[#D4CEC2] bg-white p-4">
-          <p className="text-xs font-semibold tracking-wider text-[#0E233F] uppercase">
-            Auto-Close Schedule (East Africa Time)
-          </p>
-          <p className="text-[11px] leading-relaxed text-[#4A5568]">
-            Set an exact closing date and time so tenders, admissions adverts, or event notices close
-            automatically in real time.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
+        {!isPosterOnly && (
+          <>
             <div>
-              <label className="block text-xs font-semibold text-[#0E233F]">
-                Auto-Close Date (EAT)
-              </label>
+              <label className="block text-xs font-semibold text-[#0E233F]">Target Audience</label>
               <input
-                type="date"
-                value={closingIsoDate}
-                onChange={(e) => setClosingIsoDate(e.target.value)}
-                className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] px-3 font-mono text-xs"
+                type="text"
+                value={audience}
+                onChange={(e) => setAudience(e.target.value)}
+                className="mt-1 min-h-[40px] w-full rounded-md border border-[#D4CEC2] bg-white px-3 text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#0E233F]">
-                Closing Time (EAT, 24h)
-              </label>
-              <input
-                type="time"
-                value={closingTime}
-                onChange={(e) => setClosingTime(e.target.value)}
-                className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] px-3 font-mono text-xs"
+              <label className="block text-xs font-semibold text-[#0E233F]">Notice Text *</label>
+              <textarea
+                rows={4}
+                required
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                className="mt-1 w-full rounded-md border border-[#D4CEC2] bg-white p-2.5 text-sm"
               />
             </div>
-          </div>
-        </div>
+          </>
+        )}
 
-        {kind === 'Tender / Recruitment' && (
+        {!isPosterOnly && kind === 'Tender / Recruitment' && (
           <div className="space-y-3 rounded-md border border-[#D4CEC2] bg-white p-4">
             <p className="text-xs font-semibold tracking-wider text-[#7D1D25] uppercase">
               Procurement &amp; Tender Details
@@ -899,7 +937,7 @@ export function AdminNoticesPanel({
 
         <div>
           <label className="block text-xs font-semibold text-[#0E233F]">
-            Optional Poster Image Upload{' '}
+            {isPosterOnly ? 'Poster Image * ' : 'Optional Poster Image Upload '}
             {isCloudinaryConfigured(cloudinaryConfig) ? '(Cloudinary HD)' : '(Auto-Optimized)'}
           </label>
           <p className="mt-0.5 text-[11px] text-[#4A5568]">
@@ -1000,6 +1038,51 @@ export function AdminNoticesPanel({
             </div>
           )}
         </div>
+        <div className="space-y-3 rounded-md border border-[#D4CEC2] bg-white p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold tracking-wider text-[#0E233F] uppercase">
+              Optional Auto-Stop / Deadline (EAT)
+            </p>
+            {closingIsoDate && (
+              <button
+                type="button"
+                onClick={() => setClosingIsoDate('')}
+                className="text-[11px] font-semibold text-[#7D1D25] hover:underline"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] leading-relaxed text-[#4A5568]">
+            Leave blank to keep this {isPosterOnly ? 'poster' : 'notice'} active until you turn it
+            off here.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-[#0E233F]">
+                Stop Date (EAT)
+              </label>
+              <input
+                type="date"
+                value={closingIsoDate}
+                onChange={(e) => setClosingIsoDate(e.target.value)}
+                className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] px-3 font-mono text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#0E233F]">
+                Stop Time (24h)
+              </label>
+              <input
+                type="time"
+                value={closingTime}
+                onChange={(e) => setClosingTime(e.target.value)}
+                className="mt-1 min-h-[38px] w-full rounded border border-[#D4CEC2] px-3 font-mono text-xs"
+              />
+            </div>
+          </div>
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold text-[#0E233F]">Button Label (optional)</label>
@@ -1026,22 +1109,51 @@ export function AdminNoticesPanel({
             </select>
           </div>
         </div>
-        <label className="flex items-center gap-2 text-xs font-semibold text-[#0E233F]">
-          <input
-            type="checkbox"
-            checked={pinned}
-            onChange={(e) => setPinned(e.target.checked)}
-            className="h-4 w-4 accent-[#7D1D25]"
-          />
-          <span>Pin as featured homepage notice</span>
-        </label>
+
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-xs font-semibold text-[#0E233F]">
+            <input
+              type="checkbox"
+              checked={pinned}
+              onChange={(e) => setPinned(e.target.checked)}
+              className="h-4 w-4 accent-[#7D1D25]"
+            />
+            <span>Pin as featured homepage notice</span>
+          </label>
+          {(isPosterOnly || posterImage.trim()) && (
+            <label className="flex items-start gap-2 rounded-md border border-[#D4CEC2] bg-white p-3 text-xs font-semibold text-[#0E233F]">
+              <input
+                type="checkbox"
+                checked={promoteAsModal}
+                onChange={(e) => setPromoteAsModal(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#7D1D25]"
+              />
+              <span>
+                Promote poster as popup modal on website visit
+                <span className="mt-0.5 block text-[11px] font-normal text-[#4A5568]">
+                  Visitors can dismiss it with ×. Stops automatically when turned off here or when
+                  the optional deadline passes.
+                </span>
+              </span>
+            </label>
+          )}
+        </div>
+
         <div className="flex gap-2">
           <button
             type="submit"
             className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-md bg-[#7D1D25] px-4 py-2 text-xs font-semibold text-white hover:bg-[#61141B]"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{editingId ? 'Save Notice' : 'Publish Notice'}</span>
+            <span>
+              {editingId
+                ? isPosterOnly
+                  ? 'Save Poster'
+                  : 'Save Notice'
+                : isPosterOnly
+                  ? 'Publish Poster'
+                  : 'Publish Notice'}
+            </span>
           </button>
           {editingId && (
             <button
@@ -1068,18 +1180,59 @@ export function AdminNoticesPanel({
                 key={item.id}
                 className="flex flex-col justify-between gap-3 rounded-lg border border-[#E4DFD5] bg-white p-4 sm:flex-row sm:items-start sm:p-5"
               >
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#7D1D25]">
-                    {item.kind}
-                    {realtime.label ? ` · ${realtime.label}` : ''}
-                    {realtime.countdownText ? ` (${realtime.countdownText})` : ''}
-                    {item.tenderRef ? ` · ${item.tenderRef}` : ''} · {item.effectiveDate}
-                    {item.pinned ? ' · Pinned' : ''}
-                  </p>
-                  <h3 className="font-serif text-base font-bold text-[#0E233F]">{item.title}</h3>
-                  <p className="mt-1 text-xs text-[#4A5568]">{item.body}</p>
+                <div className="flex min-w-0 items-start gap-3">
+                  {item.posterImage && (
+                    <ImageWithFallback
+                      src={item.posterImage}
+                      alt={item.posterAlt || item.title}
+                      className="h-16 w-12 shrink-0 rounded border border-[#E4DFD5] bg-white object-contain"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#7D1D25]">
+                      {item.kind}
+                      {item.posterImage ? ' · Poster' : ''}
+                      {item.promoteAsModal
+                        ? realtime.isClosed
+                          ? ' · Popup Expired'
+                          : ' · Popup Active'
+                        : ''}
+                      {realtime.label ? ` · ${realtime.label}` : ''}
+                      {realtime.countdownText ? ` (${realtime.countdownText})` : ''}
+                      {item.tenderRef ? ` · ${item.tenderRef}` : ''}
+                      {item.effectiveDate ? ` · ${item.effectiveDate}` : ''}
+                      {item.pinned ? ' · Pinned' : ''}
+                    </p>
+                    <h3 className="font-serif text-base font-bold text-[#0E233F]">{item.title}</h3>
+                    {item.body && <p className="mt-1 text-xs text-[#4A5568]">{item.body}</p>}
+                  </div>
                 </div>
-                <div className="flex shrink-0 gap-1.5">
+                <div className="flex shrink-0 flex-wrap gap-1.5">
+                  {item.posterImage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextPromote = !item.promoteAsModal;
+                        onUpdate({ ...item, promoteAsModal: nextPromote || undefined });
+                        onNotifySuccess(
+                          nextPromote
+                            ? `Promoting “${item.title}” as visit popup.`
+                            : `Stopped popup promotion for “${item.title}”.`,
+                          {
+                            action: nextPromote ? 'Promoted Poster Popup' : 'Stopped Poster Popup',
+                            section: 'Notices & Adverts',
+                          }
+                        );
+                      }}
+                      className={`inline-flex min-h-[36px] items-center rounded border px-2.5 text-xs font-semibold transition-colors ${
+                        item.promoteAsModal && !realtime.isClosed
+                          ? 'border-[#0F766E] bg-[#F0FDFA] text-[#0F766E] hover:bg-[#CCFBF1]'
+                          : 'border-[#D4CEC2] text-[#0E233F] hover:bg-[#FAF8F5]'
+                      }`}
+                    >
+                      {item.promoteAsModal ? 'Stop Popup' : 'Promote Popup'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onTogglePin(item.id)}
@@ -1097,6 +1250,9 @@ export function AdminNoticesPanel({
                     type="button"
                     onClick={() => {
                       setEditingId(item.id);
+                      setIsPosterOnly(
+                        Boolean(item.isPosterOnly || (item.posterImage && !item.body.trim()))
+                      );
                       setKind(item.kind);
                       setTitle(item.title);
                       setAudience(item.audience);
@@ -1108,6 +1264,7 @@ export function AdminNoticesPanel({
                       setCtaLabel(item.ctaLabel ?? '');
                       setTargetRoute(item.targetRoute ?? 'admissions');
                       setPinned(Boolean(item.pinned));
+                      setPromoteAsModal(Boolean(item.promoteAsModal));
                       setTenderRef(item.tenderRef ?? '');
                       setTenderCategory(item.tenderCategory ?? 'Supply of Goods');
                       setClosingIsoDate(item.closingIsoDate ?? '');
@@ -1181,6 +1338,7 @@ export function AdminEventsHonoursPanel({
   const [evtAudience, setEvtAudience] = useState('Students, Parents & Community');
   const [evtDesc, setEvtDesc] = useState('');
   const [evtRsvp, setEvtRsvp] = useState(true);
+  const [evtShowInHeroCountdown, setEvtShowInHeroCountdown] = useState(false);
   const [evtAllowedRoles, setEvtAllowedRoles] = useState<EventRsvpRole[]>([...EVENT_RSVP_ROLES]);
   const [evtEligibilityNote, setEvtEligibilityNote] = useState('');
 
@@ -1195,6 +1353,7 @@ export function AdminEventsHonoursPanel({
     setEvtAudience('Students, Parents & Community');
     setEvtDesc('');
     setEvtRsvp(true);
+    setEvtShowInHeroCountdown(false);
     setEvtAllowedRoles([...EVENT_RSVP_ROLES]);
     setEvtEligibilityNote('');
   };
@@ -1231,6 +1390,7 @@ export function AdminEventsHonoursPanel({
       ...(evtEligibilityNote.trim()
         ? { rsvpEligibilityNote: evtEligibilityNote.trim() }
         : {}),
+      ...(evtShowInHeroCountdown ? { showInHeroCountdown: true } : {}),
     };
     if (editingEvtId) {
       onUpdateEvent(payload);
@@ -1400,6 +1560,20 @@ export function AdminEventsHonoursPanel({
             />
             <span>Enable public visitor RSVP button</span>
           </label>
+          <label className="flex items-start gap-2 text-xs font-semibold text-[#0E233F]">
+            <input
+              type="checkbox"
+              checked={evtShowInHeroCountdown}
+              onChange={(e) => setEvtShowInHeroCountdown(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[#7D1D25]"
+            />
+            <span>
+              Show live countdown inside Hero section
+              <span className="block text-[11px] font-normal text-[#4A5568]">
+                Automatically hides once the event ends.
+              </span>
+            </span>
+          </label>
 
           <div className="space-y-2 rounded border border-[#D4CEC2] bg-white p-3">
             <p className="text-[11px] font-semibold tracking-wider text-[#0E233F] uppercase">
@@ -1472,6 +1646,7 @@ export function AdminEventsHonoursPanel({
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[#7D1D25]">
                     {evt.category} · {evt.date} · {evt.venue} · {evt.audience}
+                    {evt.showInHeroCountdown ? ' · Hero Countdown' : ''}
                   </p>
                   <p className="font-serif font-bold text-[#0E233F]">{evt.title}</p>
                   <p className="mt-1 text-xs text-[#4A5568]">{evt.description}</p>
@@ -1496,6 +1671,7 @@ export function AdminEventsHonoursPanel({
                       setEvtAudience(evt.audience);
                       setEvtDesc(evt.description);
                       setEvtRsvp(evt.rsvpAvailable);
+                      setEvtShowInHeroCountdown(Boolean(evt.showInHeroCountdown));
                       setEvtAllowedRoles(getEventRsvpEligibility(evt).allowedRoles);
                       setEvtEligibilityNote(evt.rsvpEligibilityNote ?? '');
                     }}

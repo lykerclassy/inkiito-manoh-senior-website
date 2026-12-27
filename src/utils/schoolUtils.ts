@@ -253,6 +253,20 @@ export function getEventRealtimeStatus(
   };
 }
 
+export function getEventStartEndMs(evt: SchoolEvent): {
+  startMs: number | null;
+  endMs: number | null;
+} {
+  if (!evt.isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(evt.isoDate.trim())) {
+    return { startMs: null, endMs: null };
+  }
+  const { startHHMM, endHHMM } = extractEventTimeWindow(evt.time);
+  return {
+    startMs: parseEatTimestamp(evt.isoDate, startHHMM),
+    endMs: parseEatTimestamp(evt.isoDate, endHHMM),
+  };
+}
+
 export function isEventUpcoming(evt: SchoolEvent, nowMs = Date.now()): boolean {
   return getEventRealtimeStatus(evt, nowMs).isUpcoming;
 }

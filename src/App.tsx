@@ -9,6 +9,7 @@ import { Navbar } from './components/Navbar';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
 import { PAGE_SEO, SCHOOL_LOGO_PATH, resolveNewsImage } from './data/schoolData';
 import { useCookieConsent } from './hooks/useCookieConsent';
+import { useLiveClock } from './hooks/useLiveClock';
 import { usePageSEO, type ExtraPageSEO } from './hooks/usePageSEO';
 import { useSchoolCmsStore } from './hooks/useSchoolCmsStore';
 import { AboutPage } from './pages/AboutPage';
@@ -33,6 +34,7 @@ import type {
 } from './types/school';
 import {
   findNewsPostBySlug,
+  getAnnouncementRealtimeStatus,
   getNewsPostSlug,
   sortNewsPostsForDisplay,
 } from './utils/schoolUtils';
@@ -97,6 +99,17 @@ export default function App() {
   const [announcementFilter, setAnnouncementFilter] = useState<'All' | AnnouncementKind>('All');
   const [rsvpEvent, setRsvpEvent] = useState<SchoolEvent | null>(null);
   const [activeAnnouncementId, setActiveAnnouncementId] = useState<string | null>(null);
+  const [dismissedPromotedIds, setDismissedPromotedIds] = useState<string[]>(() => {
+    try {
+      const raw = sessionStorage.getItem('inkiito_dismissed_posters_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const liveClockNowMs = useLiveClock(60_000);
   const [showAdminReturnBar, setShowAdminReturnBar] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem('imss_admin_return') === '1';
@@ -404,6 +417,40 @@ export default function App() {
   const pinnedAnnouncement =
     cms.announcements.find((a) => a.pinned) ?? cms.announcements[0];
 
+  const promotedPosterAnnouncement = useMemo(() => {
+    if (currentRoute === 'admin') return null;
+    const eligible = cms.announcements.filter(
+      (item) =>
+        Boolean(item.posterImage?.trim()) &&
+        Boolean(item.promoteAsModal) &&
+        !dismissedPromotedIds.includes(item.id) &&
+        !getAnnouncementRealtimeStatus(item, liveClockNowMs).isClosed
+    );
+    return eligible.find((item) => item.pinned) ?? eligible[0] ?? null;
+  }, [cms.announcements, currentRoute, dismissedPromotedIds, liveClockNowMs]);
+
+  const isShowingPromotedPopup = !activeAnnouncementId && Boolean(promotedPosterAnnouncement);
+  const effectiveAnnouncementModalId =
+    activeAnnouncementId ?? (isShowingPromotedPopup ? promotedPosterAnnouncement!.id : null);
+
+  const handleCloseAnnouncementModal = () => {
+    if (isShowingPromotedPopup && promotedPosterAnnouncement) {
+      const dismissedId = promotedPosterAnnouncement.id;
+      setDismissedPromotedIds((prev) => {
+        if (prev.includes(dismissedId)) return prev;
+        const next = [...prev, dismissedId];
+        try {
+          sessionStorage.setItem('inkiito_dismissed_posters_v1', JSON.stringify(next));
+        } catch {
+          // Ignore storage restrictions
+        }
+        return next;
+      });
+      return;
+    }
+    setActiveAnnouncementId(null);
+  };
+
   const isMaintenanceBlocked =
     currentRoute !== 'admin' &&
     cms.siteAvailability.maintenanceMode &&
@@ -682,9 +729,10 @@ export default function App() {
       <AnnouncementModal
         schoolProfile={cms.schoolProfile}
         announcements={cms.announcements}
-        activeId={activeAnnouncementId}
+        activeId={effectiveAnnouncementModalId}
+        isPromotedPopup={isShowingPromotedPopup}
         onSelectId={(id) => setActiveAnnouncementId(id)}
-        onClose={() => setActiveAnnouncementId(null)}
+        onClose={handleCloseAnnouncementModal}
         onNavigate={navigate}
       />
 
