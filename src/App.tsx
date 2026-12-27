@@ -6,7 +6,7 @@ import { EventRsvpModal } from './components/EventRsvpModal';
 import { Footer } from './components/Footer';
 import { MaintenanceNoticeView } from './components/MaintenanceNoticeView';
 import { Navbar } from './components/Navbar';
-import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
+import { TawkToWidget } from './components/TawkToWidget';
 import { PAGE_SEO, SCHOOL_LOGO_PATH, resolveNewsImage } from './data/schoolData';
 import { useCookieConsent } from './hooks/useCookieConsent';
 import { useLiveClock } from './hooks/useLiveClock';
@@ -109,6 +109,9 @@ export default function App() {
       return [];
     }
   });
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
+  );
   const liveClockNowMs = useLiveClock(60_000);
   const [showAdminReturnBar, setShowAdminReturnBar] = useState<boolean>(() => {
     try {
@@ -332,6 +335,15 @@ export default function App() {
       window.removeEventListener('hashchange', handleHashOrPop);
       window.removeEventListener('popstate', handleHashOrPop);
     };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = (event: MediaQueryListEvent) => setIsMobileViewport(event.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
   }, []);
 
   const handleSelectAcademicsSubpage = (sub: AcademicsSubpage) => {
@@ -736,9 +748,15 @@ export default function App() {
         onNavigate={navigate}
       />
 
-      {currentRoute !== 'admin' && (hasCookieDecided || currentRoute === 'cookies') && (
-        <WhatsAppFloatingButton schoolProfile={cms.schoolProfile} />
-      )}
+      <TawkToWidget
+        enabled={currentRoute !== 'admin'}
+        hidden={
+          Boolean(effectiveAnnouncementModalId) ||
+          Boolean(rsvpEvent) ||
+          isPreferencesModalOpen ||
+          (isMobileViewport && !hasCookieDecided && currentRoute !== 'cookies')
+        }
+      />
 
       {currentRoute !== 'admin' && (
         <CookieConsentBanner

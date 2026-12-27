@@ -143,7 +143,9 @@
     background: #ffffff !important;
     color: #000000 !important;
   }
-  .no-print {
+  .no-print,
+  iframe[title*="chat" i],
+  div[id^="tawk-"] {
     display: none !important;
   }
 }
