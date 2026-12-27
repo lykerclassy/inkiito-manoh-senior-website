@@ -1265,6 +1265,14 @@ export function useSchoolCmsStore() {
     }));
   };
 
+  const replaceHeroSlides = (slides: HeroSlide[]) => {
+    mutateSection('media', (prev) => ({
+      ...prev,
+      heroSlides: slides,
+      lastUpdated: stamp(),
+    }));
+  };
+
   const addCampusShowcaseItem = (item: CampusShowcaseItem) => {
     mutateSection('media', (prev) => ({
       ...prev,
@@ -1706,6 +1714,7 @@ export function useSchoolCmsStore() {
     addHeroSlide,
     updateHeroSlide,
     deleteHeroSlide,
+    replaceHeroSlides,
     addCampusShowcaseItem,
     updateCampusShowcaseItem,
     deleteCampusShowcaseItem,

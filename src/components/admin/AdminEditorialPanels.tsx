@@ -16,7 +16,7 @@ import {
   Upload,
   Wrench,
 } from 'lucide-react';
-import { MEDIA_PRESETS, NEWS_CATEGORIES, resolveNewsImage } from '../../data/schoolData';
+import { HERO_SLIDES, MEDIA_PRESETS, NEWS_CATEGORIES, resolveNewsImage } from '../../data/schoolData';
 import type {
   AchievementItem,
   AnnouncementKind,
@@ -1729,6 +1729,7 @@ interface AdminMediaPanelProps {
   onAddHeroSlide: (slide: HeroSlide) => void;
   onUpdateHeroSlide: (slide: HeroSlide) => void;
   onDeleteHeroSlide: (id: string) => void;
+  onReplaceHeroSlides: (slides: HeroSlide[]) => void;
   onOpenGalleryTab: () => void;
   onNotifySuccess: (msg: string, auditInfo?: { action: string; section: string }) => void;
   onNotifyError: (msg: string) => void;
@@ -1742,6 +1743,7 @@ export function AdminMediaPanel({
   onAddHeroSlide,
   onUpdateHeroSlide,
   onDeleteHeroSlide,
+  onReplaceHeroSlides,
   onOpenGalleryTab,
   onNotifySuccess,
   onNotifyError,
@@ -1813,6 +1815,7 @@ export function AdminMediaPanel({
       ? heroSlides.findIndex((s) => s.id === editingHeroId)
       : -1;
     const slideNumber = existingIndex >= 0 ? existingIndex + 1 : heroSlides.length + 1;
+    const existingSlide = existingIndex >= 0 ? heroSlides[existingIndex] : undefined;
     const payload: HeroSlide = {
       id: editingHeroId ?? `slide-cms-${Date.now()}`,
       kind: heroKind,
@@ -1828,6 +1831,8 @@ export function AdminMediaPanel({
       tabLabel:
         heroTabLabel.trim() ||
         `${String(slideNumber).padStart(2, '0')} · ${heroTitle.trim().slice(0, 18)}`,
+      ...(existingSlide?.layout ? { layout: existingSlide.layout } : {}),
+      ...(existingSlide?.cropBox ? { cropBox: existingSlide.cropBox } : {}),
     };
     if (editingHeroId) {
       onUpdateHeroSlide(payload);
@@ -2152,9 +2157,27 @@ export function AdminMediaPanel({
         </form>
 
         <div className="min-w-0 space-y-3 lg:col-span-7">
-          <h3 className="font-serif text-lg font-bold text-[#0E233F]">
-            Active Homepage Hero Slides ({heroSlides.length})
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-serif text-lg font-bold text-[#0E233F]">
+              Active Homepage Hero Slides ({heroSlides.length})
+            </h3>
+            {heroSlides.map((s) => s.id).join('|') !== HERO_SLIDES.map((s) => s.id).join('|') && (
+              <button
+                type="button"
+                onClick={() => {
+                  onReplaceHeroSlides(HERO_SLIDES);
+                  onNotifySuccess(
+                    'Replaced homepage hero slides with the 5 official studio photos and synced to the database.',
+                    { action: 'Replaced Hero Slides', section: 'Hero Slider' }
+                  );
+                }}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#7D1D25] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#5F1319]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Apply 5 Official Studio Photos</span>
+              </button>
+            )}
+          </div>
           {heroSlides.length === 0 ? (
             <div className="rounded-lg border border-dashed border-[#D4CEC2] bg-white p-8 text-center text-xs text-[#4A5568]">
               Hero slider is currently empty — public homepage displays the static institutional
@@ -2170,7 +2193,11 @@ export function AdminMediaPanel({
                   <ImageWithFallback
                     src={slide.image}
                     alt={slide.imageAlt}
-                    className="h-14 w-20 shrink-0 rounded object-cover"
+                    className={`h-14 w-20 shrink-0 rounded border border-[#E4DFD5] ${
+                      slide.layout === 'studio' || slide.image.startsWith('/assets/aistudio/')
+                        ? 'bg-white object-contain'
+                        : 'object-cover'
+                    }`}
                   />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-[#7D1D25]">{slide.kicker}</p>

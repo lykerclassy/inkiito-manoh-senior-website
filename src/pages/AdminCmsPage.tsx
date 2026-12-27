@@ -134,6 +134,7 @@ interface AdminCmsPageProps {
   onAddHeroSlide: (slide: HeroSlide) => void;
   onUpdateHeroSlide: (slide: HeroSlide) => void;
   onDeleteHeroSlide: (id: string) => void;
+  onReplaceHeroSlides: (slides: HeroSlide[]) => void;
   onAddCampusShowcaseItem: (item: CampusShowcaseItem) => void;
   onUpdateCampusShowcaseItem: (item: CampusShowcaseItem) => void;
   onDeleteCampusShowcaseItem: (id: string) => void;
@@ -312,6 +313,7 @@ export function AdminCmsPage({
   onAddHeroSlide,
   onUpdateHeroSlide,
   onDeleteHeroSlide,
+  onReplaceHeroSlides,
   onAddCampusShowcaseItem,
   onUpdateCampusShowcaseItem,
   onDeleteCampusShowcaseItem,
@@ -1041,6 +1043,7 @@ export function AdminCmsPage({
               onAddHeroSlide={onAddHeroSlide}
               onUpdateHeroSlide={onUpdateHeroSlide}
               onDeleteHeroSlide={onDeleteHeroSlide}
+              onReplaceHeroSlides={onReplaceHeroSlides}
               onOpenGalleryTab={() => handleSelectTab('gallery')}
               onNotifySuccess={notifySuccess}
               onNotifyError={notifyError}

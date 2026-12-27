@@ -1,20 +1,24 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { ImageOff } from 'lucide-react';
 
 interface ImageWithFallbackProps {
   src: string;
   alt: string;
   className?: string;
+  style?: CSSProperties;
   fallbackTitle?: string;
   loading?: 'eager' | 'lazy';
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 export function ImageWithFallback({
   src,
   alt,
   className = '',
+  style,
   fallbackTitle = 'Inkiito Manoh Senior School',
   loading = 'eager',
+  fetchPriority,
 }: ImageWithFallbackProps) {
   const [hasError, setHasError] = useState(false);
 
@@ -38,9 +42,11 @@ export function ImageWithFallback({
       src={src}
       alt={alt}
       loading={loading}
+      fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={className}
+      style={style}
     />
   );
 }

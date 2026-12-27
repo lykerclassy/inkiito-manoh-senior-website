@@ -170,6 +170,7 @@ export default function App() {
     addHeroSlide,
     updateHeroSlide,
     deleteHeroSlide,
+    replaceHeroSlides,
     addCampusShowcaseItem,
     updateCampusShowcaseItem,
     deleteCampusShowcaseItem,
@@ -638,6 +639,7 @@ export default function App() {
               onAddHeroSlide={addHeroSlide}
               onUpdateHeroSlide={updateHeroSlide}
               onDeleteHeroSlide={deleteHeroSlide}
+              onReplaceHeroSlides={replaceHeroSlides}
               onAddCampusShowcaseItem={addCampusShowcaseItem}
               onUpdateCampusShowcaseItem={updateCampusShowcaseItem}
               onDeleteCampusShowcaseItem={deleteCampusShowcaseItem}

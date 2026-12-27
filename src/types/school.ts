@@ -146,6 +146,13 @@ export interface StudentSocietyItem {
   description: string;
 }
 
+export interface HeroSlideCropBox {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
 export interface HeroSlide {
   id: string;
   kind: 'achievement' | 'event';
@@ -159,6 +166,8 @@ export interface HeroSlide {
   ctaLabel: string;
   targetRoute: PageRoute;
   tabLabel: string;
+  layout?: 'studio' | 'scenic';
+  cropBox?: HeroSlideCropBox;
 }
 
 export interface SubjectCombinationItem {
