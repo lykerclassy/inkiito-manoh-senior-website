@@ -4,6 +4,7 @@ import { AnnouncementModal } from './components/AnnouncementModal';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { EventRsvpModal } from './components/EventRsvpModal';
 import { Footer } from './components/Footer';
+import { GoogleAnalytics } from './components/GoogleAnalytics';
 import { MaintenanceNoticeView } from './components/MaintenanceNoticeView';
 import { Navbar } from './components/Navbar';
 import { TawkToWidget } from './components/TawkToWidget';
@@ -746,6 +747,20 @@ export default function App() {
         onSelectId={(id) => setActiveAnnouncementId(id)}
         onClose={handleCloseAnnouncementModal}
         onNavigate={navigate}
+      />
+
+      <GoogleAnalytics
+        currentRoute={currentRoute}
+        pagePath={
+          currentRoute === 'home'
+            ? '/'
+            : currentRoute === 'academics' && academicsSubpage !== 'pathways'
+              ? `/academics/${academicsSubpage}`
+              : currentRoute === 'news' && newsSlug
+                ? `/news/${newsSlug}`
+                : `/${currentRoute}`
+        }
+        analyticsAllowed={cookiePreferences.functional}
       />
 
       <TawkToWidget
