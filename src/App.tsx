@@ -7,11 +7,6 @@ import { Footer } from './components/Footer';
 import { GoogleAnalytics } from './components/GoogleAnalytics';
 import { MaintenanceNoticeView } from './components/MaintenanceNoticeView';
 import { Navbar } from './components/Navbar';
-import {
-  NY_CELEBRATION_END_MS,
-  NY_COUNTDOWN_START_MS,
-  NewYearCelebrationOverlay,
-} from './components/NewYearCelebrationOverlay';
 import { TawkToWidget } from './components/TawkToWidget';
 import { PAGE_SEO, SCHOOL_LOGO_PATH, resolveNewsImage } from './data/schoolData';
 import { useCookieConsent } from './hooks/useCookieConsent';
@@ -118,10 +113,6 @@ export default function App() {
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
   );
-  const [isNewYearCampaignActive, setIsNewYearCampaignActive] = useState<boolean>(() => {
-    const now = Date.now();
-    return now >= NY_COUNTDOWN_START_MS && now < NY_CELEBRATION_END_MS;
-  });
   const liveClockNowMs = useLiveClock(60_000);
   const [showAdminReturnBar, setShowAdminReturnBar] = useState<boolean>(() => {
     try {
@@ -451,8 +442,7 @@ export default function App() {
     return eligible.find((item) => item.pinned) ?? eligible[0] ?? null;
   }, [cms.announcements, currentRoute, dismissedPromotedIds, liveClockNowMs]);
 
-  const isShowingPromotedPopup =
-    !activeAnnouncementId && !isNewYearCampaignActive && Boolean(promotedPosterAnnouncement);
+  const isShowingPromotedPopup = !activeAnnouncementId && Boolean(promotedPosterAnnouncement);
   const effectiveAnnouncementModalId =
     activeAnnouncementId ?? (isShowingPromotedPopup ? promotedPosterAnnouncement!.id : null);
 
@@ -771,12 +761,6 @@ export default function App() {
                 : `/${currentRoute}`
         }
         analyticsAllowed={cookiePreferences.functional}
-      />
-
-      <NewYearCelebrationOverlay
-        schoolProfile={cms.schoolProfile}
-        isAdminRoute={currentRoute === 'admin'}
-        onPromotionPauseChange={setIsNewYearCampaignActive}
       />
 
       <TawkToWidget
